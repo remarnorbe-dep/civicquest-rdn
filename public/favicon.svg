@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="CivicQuest by RDN App Icon">
+  <title>CivicQuest by RDN</title>
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0B63CE" />
+      <stop offset="55%" stop-color="#0038A8" />
+      <stop offset="100%" stop-color="#002575" />
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="50%" cy="43%" r="45%">
+      <stop offset="0%" stop-color="#3B8EFF" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#0038A8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE44D" />
+      <stop offset="55%" stop-color="#FCD116" />
+      <stop offset="100%" stop-color="#E0A800" />
+    </linearGradient>
+    <linearGradient id="torchGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FCE068" />
+      <stop offset="48%" stop-color="#E5AE19" />
+      <stop offset="100%" stop-color="#B88208" />
+    </linearGradient>
+    <linearGradient id="flameOuter" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E6192E" />
+      <stop offset="100%" stop-color="#B00D1E" />
+    </linearGradient>
+    <linearGradient id="flameInner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF9E1B" />
+      <stop offset="100%" stop-color="#FFE66D" />
+    </linearGradient>
+  </defs>
+
+  
+  <rect x="0" y="0" width="512" height="512" fill="url(#bgGrad)" />
+  <rect x="0" y="0" width="512" height="512" fill="url(#sunGlow)" />
+
+  
+  <rect x="18" y="18" width="476" height="476" rx="96" ry="96" fill="none" stroke="#6BA8FF" stroke-width="2" opacity="0.22" />
+
+  <g transform="translate(256, 256) scale(0.95) translate(-256, -256)">
+    <g id="light-beams">
+      <line x1="256" y1="222" x2="80.1" y2="164.8" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="99.1" y2="124.0" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="163.5" y2="61.8" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="205.0" y2="44.2" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="307.0" y2="44.2" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="348.5" y2="61.8" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="412.9" y2="124.0" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="431.9" y2="164.8" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="72.0" y2="241.3" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+      <line x1="256" y1="222" x2="440.0" y2="241.3" stroke="#6BA8FF" stroke-width="1.5" opacity="0.24" />
+    </g>
+
+    <g id="philippine-stars">
+      <polygon points="256.0,77.0 260.2,88.2 272.2,88.7 262.8,96.2 266.0,107.8 256.0,101.2 246.0,107.8 249.2,96.2 239.8,88.7 251.8,88.2" fill="url(#goldGrad)" stroke="#05337A" stroke-width="1.5" stroke-linejoin="round" />
+      <polygon points="150.0,156.0 154.0,166.5 165.2,167.1 156.5,174.1 159.4,184.9 150.0,178.8 140.6,184.9 143.5,174.1 134.8,167.1 146.0,166.5" fill="url(#goldGrad)" stroke="#05337A" stroke-width="1.5" stroke-linejoin="round" />
+      <polygon points="362.0,156.0 366.0,166.5 377.2,167.1 368.5,174.1 371.4,184.9 362.0,178.8 352.6,184.9 355.5,174.1 346.8,167.1 358.0,166.5" fill="url(#goldGrad)" stroke="#05337A" stroke-width="1.5" stroke-linejoin="round" />
+    </g>
+
+    <g id="philippine-sun">
+      <g transform="translate(256,222) rotate(-112)">
+        <polygon points="-10.5,-49.0 -18.2,-95.8 -14.2,-97.3 -7.8,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="7.8,-49.0 14.2,-97.3 18.2,-95.8 10.5,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="-5.8,-50.0 -8.6,-102.0 0.0,-105.5 8.6,-102.0 5.8,-50.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <g transform="translate(256,222) rotate(-90)">
+        <polygon points="-10.5,-49.0 -18.2,-95.8 -14.2,-97.3 -7.8,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="7.8,-49.0 14.2,-97.3 18.2,-95.8 10.5,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="-5.8,-50.0 -8.6,-102.0 0.0,-105.5 8.6,-102.0 5.8,-50.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <g transform="translate(256,222) rotate(-45)">
+        <polygon points="-10.5,-49.0 -18.2,-95.8 -14.2,-97.3 -7.8,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="7.8,-49.0 14.2,-97.3 18.2,-95.8 10.5,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="-5.8,-50.0 -8.6,-102.0 0.0,-105.5 8.6,-102.0 5.8,-50.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <g transform="translate(256,222) rotate(0)">
+        <polygon points="-10.5,-49.0 -18.2,-95.8 -14.2,-97.3 -7.8,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="7.8,-49.0 14.2,-97.3 18.2,-95.8 10.5,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="-5.8,-50.0 -8.6,-102.0 0.0,-105.5 8.6,-102.0 5.8,-50.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <g transform="translate(256,222) rotate(45)">
+        <polygon points="-10.5,-49.0 -18.2,-95.8 -14.2,-97.3 -7.8,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="7.8,-49.0 14.2,-97.3 18.2,-95.8 10.5,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="-5.8,-50.0 -8.6,-102.0 0.0,-105.5 8.6,-102.0 5.8,-50.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <g transform="translate(256,222) rotate(90)">
+        <polygon points="-10.5,-49.0 -18.2,-95.8 -14.2,-97.3 -7.8,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="7.8,-49.0 14.2,-97.3 18.2,-95.8 10.5,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="-5.8,-50.0 -8.6,-102.0 0.0,-105.5 8.6,-102.0 5.8,-50.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <g transform="translate(256,222) rotate(112)">
+        <polygon points="-10.5,-49.0 -18.2,-95.8 -14.2,-97.3 -7.8,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="7.8,-49.0 14.2,-97.3 18.2,-95.8 10.5,-49.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+        <polygon points="-5.8,-50.0 -8.6,-102.0 0.0,-105.5 8.6,-102.0 5.8,-50.0" fill="url(#goldGrad)" stroke="#063B8C" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <circle cx="256" cy="222" r="45" fill="url(#goldGrad)" stroke="#05337A" stroke-width="3" />
+    </g>
+
+    <g id="open-book">
+      <path d="M 174 247 L 174 316 L 246 316 L 246 254 Z" fill="#D99B00" stroke="#05337A" stroke-width="2" stroke-linejoin="round" />
+      <path d="M 338 247 L 338 316 L 266 316 L 266 254 Z" fill="#D99B00" stroke="#05337A" stroke-width="2" stroke-linejoin="round" />
+      <path d="M 182 240 C 210 240, 234 246, 248 258 L 248 310 C 232 298, 208 294, 182 294 Z" fill="#FFFFFF" stroke="#05337A" stroke-width="2" stroke-linejoin="round" />
+      <path d="M 330 240 C 302 240, 278 246, 264 258 L 264 310 C 280 298, 304 294, 330 294 Z" fill="#FFFFFF" stroke="#05337A" stroke-width="2" stroke-linejoin="round" />
+      <path d="M 194 256 C 212 257, 228 261, 240 269" fill="none" stroke="#E0A800" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+      <path d="M 194 270 C 212 271, 228 275, 240 283" fill="none" stroke="#E0A800" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+      <path d="M 318 256 C 300 257, 284 261, 272 269" fill="none" stroke="#E0A800" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+      <path d="M 318 270 C 300 271, 284 275, 272 283" fill="none" stroke="#E0A800" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+    </g>
+
+    <g id="civic-torch">
+      <path d="M 256 180 C 268 194, 280 206, 278 223 C 277 234, 268 242, 256 242 C 243 242, 234 233, 234 221 C 234 210, 241 202, 244 196 C 244 203, 247 206, 249 206 C 248 196, 252 187, 256 180 Z" fill="url(#flameOuter)" stroke="#8A0816" stroke-width="1.4" stroke-linejoin="round" />
+      <path d="M 256 203 C 263 212, 268 219, 266 229 C 265 236, 261 240, 256 240 C 250 240, 246 235, 246 228 C 246 220, 251 212, 256 203 Z" fill="url(#flameInner)" />
+      <path d="M 244 263 L 268 263 L 261 335 C 260 339, 252 339, 251 335 Z" fill="url(#torchGrad)" stroke="#05337A" stroke-width="2" stroke-linejoin="round" />
+      <rect x="234" y="241" width="44" height="9" rx="4.5" fill="url(#torchGrad)" stroke="#05337A" stroke-width="2" />
+      <rect x="239" y="254" width="34" height="8" rx="4" fill="url(#torchGrad)" stroke="#05337A" stroke-width="2" />
+    </g>
+
+    <g id="bayanihan-hands">
+      <path d="M 223 338 C 222 323, 214 313, 198 304 C 182 295, 169 280, 162 260 C 160 255, 166 252, 170 257 C 178 271, 189 283, 203 291 C 211 295, 217 291, 213 284 C 207 277, 202 272, 206 269 C 211 266, 223 276, 234 291 C 243 304, 247 319, 247 338 Z" fill="#FFFFFF" stroke="#05337A" stroke-width="2.2" stroke-linejoin="round" />
+      <path d="M 289 338 C 290 323, 298 313, 314 304 C 330 295, 343 280, 350 260 C 352 255, 346 252, 342 257 C 334 271, 323 283, 309 291 C 301 295, 295 291, 299 284 C 305 277, 310 272, 306 269 C 301 266, 289 276, 278 291 C 269 304, 265 319, 265 338 Z" fill="#FFFFFF" stroke="#05337A" stroke-width="2.2" stroke-linejoin="round" />
+    </g>
+
+    <g id="app-title">
+      <path d="M172.8 391.2Q170.5 392.4 168.1 393.0Q165.6 393.6 162.9 393.6Q154.9 393.6 150.2 389.1Q145.5 384.7 145.5 377.0Q145.5 369.3 150.2 364.8Q154.9 360.3 162.9 360.3Q165.6 360.3 168.1 360.9Q170.5 361.5 172.8 362.7L172.8 369.4Q170.5 367.8 168.3 367.1Q166.0 366.3 163.6 366.3Q159.1 366.3 156.6 369.2Q154.1 372.0 154.1 377.0Q154.1 382.0 156.6 384.8Q159.1 387.6 163.6 387.6Q166.0 387.6 168.3 386.9Q170.5 386.2 172.8 384.6L172.8 391.2ZM173.4 368.9L181.1 368.9L181.1 393.0L173.4 393.0L173.4 368.9ZM173.4 359.6L181.1 359.6L181.1 365.8L173.4 365.8L173.4 359.6ZM181.7 368.9L189.4 368.9L195.4 385.6L201.3 368.9L209.1 368.9L199.6 393.0L191.1 393.0L181.7 368.9ZM209.7 368.9L217.3 368.9L217.3 393.0L209.7 393.0L209.7 368.9ZM209.7 359.6L217.3 359.6L217.3 365.8L209.7 365.8L209.7 359.6ZM239.2 369.7L239.2 376.0Q237.6 374.9 236.0 374.4Q234.5 373.9 232.8 373.9Q229.5 373.9 227.8 375.7Q226.0 377.6 226.0 381.0Q226.0 384.4 227.8 386.2Q229.5 388.1 232.8 388.1Q234.6 388.1 236.2 387.6Q237.8 387.0 239.2 386.0L239.2 392.3Q237.4 393.0 235.5 393.3Q233.7 393.6 231.8 393.6Q225.3 393.6 221.6 390.3Q217.9 386.9 217.9 381.0Q217.9 375.0 221.6 371.7Q225.3 368.4 231.8 368.4Q233.7 368.4 235.5 368.7Q237.4 369.0 239.2 369.7ZM257.2 393.6L256.5 393.6Q248.6 393.6 244.2 389.2Q239.8 384.8 239.8 377.0Q239.8 369.2 244.2 364.8Q248.6 360.3 256.3 360.3Q264.1 360.3 268.4 364.7Q272.8 369.1 272.8 377.0Q272.8 382.4 270.5 386.3Q268.2 390.2 263.8 392.2L270.3 399.4L262.4 399.4L257.2 393.6ZM256.3 366.3Q252.5 366.3 250.4 369.1Q248.3 371.9 248.3 377.0Q248.3 382.2 250.4 384.9Q252.4 387.6 256.3 387.6Q260.1 387.6 262.2 384.8Q264.3 382.0 264.3 377.0Q264.3 371.9 262.2 369.1Q260.1 366.3 256.3 366.3ZM273.4 383.6L273.4 368.9L281.1 368.9L281.1 371.3Q281.1 373.3 281.1 376.3Q281.1 379.2 281.1 380.2Q281.1 383.1 281.2 384.4Q281.4 385.7 281.8 386.2Q282.2 387.0 283.0 387.4Q283.7 387.8 284.7 387.8Q287.1 387.8 288.5 386.0Q289.9 384.1 289.9 380.8L289.9 368.9L297.6 368.9L297.6 393.0L289.9 393.0L289.9 389.5Q288.2 391.6 286.2 392.6Q284.3 393.6 281.9 393.6Q277.8 393.6 275.6 391.1Q273.4 388.5 273.4 383.6ZM324.0 380.9L324.0 383.1L306.0 383.1Q306.3 385.8 308.0 387.2Q309.7 388.5 312.7 388.5Q315.1 388.5 317.6 387.8Q320.2 387.1 322.9 385.6L322.9 391.5Q320.1 392.6 317.4 393.1Q314.7 393.6 312.0 393.6Q305.4 393.6 301.8 390.3Q298.2 387.0 298.2 381.0Q298.2 375.1 301.7 371.7Q305.3 368.4 311.5 368.4Q317.2 368.4 320.6 371.8Q324.0 375.2 324.0 380.9ZM316.1 378.3Q316.1 376.2 314.8 374.8Q313.5 373.5 311.5 373.5Q309.2 373.5 307.9 374.7Q306.5 376.0 306.1 378.3L316.1 378.3ZM344.8 369.7L344.8 375.5Q342.4 374.5 340.1 374.0Q337.8 373.5 335.7 373.5Q333.5 373.5 332.5 374.0Q331.4 374.6 331.4 375.7Q331.4 376.6 332.2 377.1Q333.0 377.6 335.1 377.9L336.4 378.0Q342.4 378.8 344.4 380.5Q346.4 382.2 346.4 385.9Q346.4 389.8 343.6 391.7Q340.8 393.6 335.1 393.6Q332.8 393.6 330.2 393.2Q327.7 392.9 325.0 392.1L325.0 386.3Q327.3 387.4 329.7 388.0Q332.1 388.5 334.6 388.5Q336.9 388.5 338.0 387.9Q339.1 387.3 339.1 386.0Q339.1 385.0 338.4 384.5Q337.6 384.0 335.2 383.7L333.9 383.5Q328.7 382.9 326.7 381.2Q324.6 379.4 324.6 375.9Q324.6 372.1 327.2 370.2Q329.9 368.4 335.3 368.4Q337.4 368.4 339.7 368.7Q342.1 369.0 344.8 369.7ZM358.6 362.1L358.6 368.9L366.5 368.9L366.5 374.4L358.6 374.4L358.6 384.6Q358.6 386.3 359.2 386.9Q359.9 387.5 361.9 387.5L365.8 387.5L365.8 393.0L359.2 393.0Q354.7 393.0 352.8 391.1Q350.9 389.2 350.9 384.6L350.9 374.4L347.0 374.4L347.0 368.9L350.9 368.9L350.9 362.1L358.6 362.1Z" fill="#FFFFFF" />
+      <line x1="162.8" y1="418" x2="204.8" y2="418" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.88" />
+      <path d="M221.6 416.6Q222.3 416.6 222.7 416.3Q223.1 416.0 223.1 415.4Q223.1 414.7 222.7 414.4Q222.3 414.1 221.6 414.1L219.9 414.1L219.9 416.6L221.6 416.6ZM221.7 421.9Q222.7 421.9 223.1 421.5Q223.6 421.1 223.6 420.3Q223.6 419.5 223.1 419.1Q222.7 418.7 221.7 418.7L219.9 418.7L219.9 421.9L221.7 421.9ZM224.6 417.6Q225.6 417.9 226.1 418.6Q226.7 419.4 226.7 420.6Q226.7 422.3 225.5 423.1Q224.3 424.0 221.9 424.0L216.8 424.0L216.8 412.0L221.5 412.0Q224.0 412.0 225.1 412.7Q226.2 413.5 226.2 415.2Q226.2 416.0 225.8 416.6Q225.4 417.3 224.6 417.6ZM230.3 412.0L233.7 412.0L236.4 416.3L239.2 412.0L242.6 412.0L238.0 418.9L238.0 424.0L234.9 424.0L234.9 418.9L230.3 412.0ZM259.5 417.3Q260.4 417.3 260.9 416.9Q261.3 416.6 261.3 415.8Q261.3 414.9 260.9 414.6Q260.4 414.2 259.5 414.2L258.1 414.2L258.1 417.3L259.5 417.3ZM258.1 419.4L258.1 424.0L255.0 424.0L255.0 412.0L259.8 412.0Q262.2 412.0 263.3 412.8Q264.4 413.6 264.4 415.3Q264.4 416.5 263.8 417.2Q263.2 418.0 262.1 418.4Q262.7 418.5 263.2 419.0Q263.7 419.5 264.2 420.6L265.9 424.0L262.6 424.0L261.1 421.0Q260.7 420.1 260.2 419.8Q259.8 419.4 259.0 419.4L258.1 419.4ZM272.6 414.3L272.6 421.7L273.7 421.7Q275.6 421.7 276.6 420.7Q277.6 419.8 277.6 418.0Q277.6 416.2 276.6 415.3Q275.6 414.3 273.7 414.3L272.6 414.3ZM269.5 412.0L272.8 412.0Q275.5 412.0 276.9 412.4Q278.2 412.8 279.2 413.7Q280.0 414.5 280.4 415.6Q280.8 416.6 280.8 418.0Q280.8 419.3 280.4 420.4Q280.0 421.5 279.2 422.3Q278.2 423.2 276.8 423.6Q275.5 424.0 272.8 424.0L269.5 424.0L269.5 412.0ZM284.4 412.0L287.9 412.0L292.3 420.2L292.3 412.0L295.2 412.0L295.2 424.0L291.7 424.0L287.4 415.8L287.4 424.0L284.4 424.0L284.4 412.0Z" fill="#FFFFFF" />
+      <line x1="307.2" y1="418" x2="349.2" y2="418" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.88" />
+    </g>
+  </g>
+</svg>
