@@ -609,17 +609,56 @@ export async function teacherSaveReviewer(
 
 export async function teacherSaveWeeklyQuiz(
   quiz: WeeklyQuiz
-): Promise<WeeklyQuiz> {
+): Promise<{ quiz: WeeklyQuiz; synced: boolean; error?: string }> {
   const stamped: WeeklyQuiz = {
     ...quiz,
     id: 'active-weekly-quiz',
+    xp_per_question: Math.max(1, Number(quiz.xp_per_question) || 10),
     updated_at: new Date().toISOString()
   };
   saveLocalQuiz(stamped);
-  if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.from('weekly_quizzes').upsert(stamped);
+
+  if (!isCloudConfigured || !supabase) {
+    return {
+      quiz: stamped,
+      synced: false,
+      error: 'Offline/Local Mode — saved only on this device.'
+    };
   }
-  return stamped;
+
+  if (!navigator.onLine) {
+    return {
+      quiz: stamped,
+      synced: false,
+      error: 'Device is offline — saved locally only.'
+    };
+  }
+
+  const { data, error } = await supabase.rpc('save_weekly_quiz', {
+    p_quiz: stamped
+  });
+
+  if (!error && data && (data as { ok?: boolean }).ok) {
+    const serverQuiz =
+      ((data as { quiz?: WeeklyQuiz }).quiz as WeeklyQuiz) || stamped;
+    saveLocalQuiz(serverQuiz);
+    return { quiz: serverQuiz, synced: true };
+  }
+
+  // Fallback direct upsert if RPC isn't present yet
+  const { error: upsertErr } = await supabase
+    .from('weekly_quizzes')
+    .upsert(stamped);
+
+  if (!upsertErr) {
+    return { quiz: stamped, synced: true };
+  }
+
+  return {
+    quiz: stamped,
+    synced: false,
+    error: error?.message || upsertErr.message || 'Server rejected quiz save.'
+  };
 }
 
 export async function teacherCreateSpecialTask(

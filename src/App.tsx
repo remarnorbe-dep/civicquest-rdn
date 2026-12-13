@@ -2751,14 +2751,18 @@ export default function App() {
                         className="btn btn-primary"
                         style={{ marginBottom: 12 }}
                         onClick={async () => {
-                          const saved = await teacherSaveWeeklyQuiz({
+                          const res = await teacherSaveWeeklyQuiz({
                             ...quiz,
                             week_label: quizWeekEdit,
                             title: quizTitleEdit,
                             xp_per_question: Math.max(1, quizXpPerQEdit)
                           });
-                          setQuiz(saved);
-                          alert('Quiz settings & XP per question saved!');
+                          setQuiz(res.quiz);
+                          alert(
+                            res.synced
+                              ? 'Quiz settings & XP per question synced to server!'
+                              : `Saved locally, but server sync failed: ${res.error}`
+                          );
                         }}
                       >
                         Save Quiz Settings ({quiz.questions.length} Items ×{' '}
@@ -2852,7 +2856,7 @@ export default function App() {
                                     imported.xp_per_question ||
                                     Math.max(1, quizXpPerQEdit);
 
-                                  const saved = await teacherSaveWeeklyQuiz({
+                                  const res = await teacherSaveWeeklyQuiz({
                                     ...quiz,
                                     week_label: nextWeek,
                                     title: nextTitle,
@@ -2862,13 +2866,17 @@ export default function App() {
                                       ...imported.questions
                                     ]
                                   });
-                                  setQuiz(saved);
-                                  setQuizWeekEdit(nextWeek);
-                                  setQuizTitleEdit(nextTitle);
-                                  setQuizXpPerQEdit(nextXp);
+                                  setQuiz(res.quiz);
+                                  setQuizWeekEdit(res.quiz.week_label);
+                                  setQuizTitleEdit(res.quiz.title);
+                                  setQuizXpPerQEdit(
+                                    res.quiz.xp_per_question || 10
+                                  );
                                   setQuizCodeInput('');
                                   alert(
-                                    `Appended ${imported.questions.length} questions (${saved.questions.length} total) & synced!`
+                                    res.synced
+                                      ? `Appended ${imported.questions.length} questions (${res.quiz.questions.length} total) & synced to server!`
+                                      : `Appended locally, but server sync failed: ${res.error}`
                                   );
                                 } catch (err) {
                                   alert(
@@ -2896,20 +2904,24 @@ export default function App() {
                                     imported.xp_per_question ||
                                     Math.max(1, quizXpPerQEdit);
 
-                                  const saved = await teacherSaveWeeklyQuiz({
+                                  const res = await teacherSaveWeeklyQuiz({
                                     ...quiz,
                                     week_label: nextWeek,
                                     title: nextTitle,
                                     xp_per_question: nextXp,
                                     questions: imported.questions
                                   });
-                                  setQuiz(saved);
-                                  setQuizWeekEdit(nextWeek);
-                                  setQuizTitleEdit(nextTitle);
-                                  setQuizXpPerQEdit(nextXp);
+                                  setQuiz(res.quiz);
+                                  setQuizWeekEdit(res.quiz.week_label);
+                                  setQuizTitleEdit(res.quiz.title);
+                                  setQuizXpPerQEdit(
+                                    res.quiz.xp_per_question || 10
+                                  );
                                   setQuizCodeInput('');
                                   alert(
-                                    `Published "${nextTitle}" (${imported.questions.length} items) to all students!`
+                                    res.synced
+                                      ? `Published "${res.quiz.title}" (${res.quiz.questions.length} items) to server!`
+                                      : `Saved locally, but server sync failed: ${res.error}`
                                   );
                                 } catch (err) {
                                   alert(
@@ -3012,18 +3024,22 @@ export default function App() {
                                 newExplain.trim() ||
                                 'Aligned with SHS Citizenship & Civic Engagement.'
                             };
-                            const saved = await teacherSaveWeeklyQuiz({
+                            const res = await teacherSaveWeeklyQuiz({
                               ...quiz,
                               week_label: quizWeekEdit,
                               title: quizTitleEdit,
                               xp_per_question: Math.max(1, quizXpPerQEdit),
                               questions: [...quiz.questions, added]
                             });
-                            setQuiz(saved);
+                            setQuiz(res.quiz);
                             setNewQText('');
                             setNewOpts(['', '', '', '']);
                             setNewExplain('');
-                            alert('Question added & synced!');
+                            alert(
+                              res.synced
+                                ? 'Question added & synced!'
+                                : 'Saved locally: ' + res.error
+                            );
                           }}
                         >
                           <PlusCircle size={15} /> Add Question
@@ -3052,11 +3068,17 @@ export default function App() {
                                 const filtered = quiz.questions.filter(
                                   (q) => q.id !== item.id
                                 );
-                                const saved = await teacherSaveWeeklyQuiz({
+                                const res = await teacherSaveWeeklyQuiz({
                                   ...quiz,
                                   questions: filtered
                                 });
-                                setQuiz(saved);
+                                setQuiz(res.quiz);
+                                if (!res.synced) {
+                                  alert(
+                                    res.error ||
+                                      'Quiz saved locally, but server sync failed.'
+                                  );
+                                }
                               }}
                             >
                               <Trash2 size={13} />
