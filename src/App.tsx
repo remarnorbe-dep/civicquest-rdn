@@ -363,14 +363,21 @@ export default function App() {
       handleSync();
     };
     const handleOffline = () => setIsOnline(false);
+    const handleVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        handleSync();
+      }
+    };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisible);
     handleSync();
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisible);
     };
   }, []);
 
@@ -3514,35 +3521,50 @@ export default function App() {
       <nav className="bottom-nav">
         <button
           className={`nav-item ${tab === 'home' ? 'active' : ''}`}
-          onClick={() => setTab('home')}
+          onClick={() => {
+            setTab('home');
+            if (navigator.onLine) handleSync();
+          }}
         >
           <Home size={18} />
           Home
         </button>
         <button
           className={`nav-item ${tab === 'lessons' ? 'active' : ''}`}
-          onClick={() => setTab('lessons')}
+          onClick={() => {
+            setTab('lessons');
+            if (navigator.onLine) handleSync();
+          }}
         >
           <FileText size={18} />
           Lessons
         </button>
         <button
           className={`nav-item ${tab === 'quiz' ? 'active' : ''}`}
-          onClick={() => setTab('quiz')}
+          onClick={() => {
+            setTab('quiz');
+            if (navigator.onLine) handleSync();
+          }}
         >
           <Zap size={18} />
           Quiz
         </button>
         <button
           className={`nav-item ${tab === 'quests' ? 'active' : ''}`}
-          onClick={() => setTab('quests')}
+          onClick={() => {
+            setTab('quests');
+            if (navigator.onLine) handleSync();
+          }}
         >
           <Compass size={18} />
           Quests
         </button>
         <button
           className={`nav-item ${tab === 'hub' ? 'active' : ''}`}
-          onClick={() => setTab('hub')}
+          onClick={() => {
+            setTab('hub');
+            if (navigator.onLine) handleSync();
+          }}
         >
           <Trophy size={18} />
           Hub

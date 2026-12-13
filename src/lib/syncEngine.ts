@@ -171,12 +171,16 @@ export async function syncWithCloud(): Promise<{
   try {
     let student = getLocalStudent();
     const queue = getPendingQueue();
+    let syncWarning = '';
 
     // 1. Push any locally queued special task submissions via RPC
     const myLocalSubs = getMySpecialTaskSubmissions();
     if (myLocalSubs.length > 0) {
       for (const sub of myLocalSubs) {
-        await supabase.rpc('submit_special_task', { p_sub: sub });
+        const { error: stErr } = await supabase.rpc('submit_special_task', {
+          p_sub: sub
+        });
+        if (stErr) syncWarning = stErr.message;
       }
     }
 
@@ -252,7 +256,11 @@ export async function syncWithCloud(): Promise<{
         }
       );
 
-      if (!syncErr && syncData?.ok) {
+      if (syncErr) {
+        syncWarning = syncErr.message;
+      } else if (syncData && !syncData.ok) {
+        syncWarning = syncData.error || 'Failed to sync student progress.';
+      } else if (syncData?.ok) {
         localStorage.setItem(KEYS.QUEUE, JSON.stringify([]));
 
         if (Array.isArray(syncData.completed_ids)) {
@@ -280,24 +288,34 @@ export async function syncWithCloud(): Promise<{
       }
     }
 
-    // 4. Pull teacher-controlled Modules (Quests)
-    const { data: remoteModules } = await supabase
-      .from('modules')
-      .select('*')
-      .order('sort_order', { ascending: true });
+    // 4. Pull teacher-controlled Modules (Quests) via RPC (bypasses RLS)
+    const { data: remoteModules, error: modErr } = await supabase.rpc(
+      'get_all_modules'
+    );
 
-    if (remoteModules && remoteModules.length > 0) {
-      saveLocalModules(remoteModules as CurriculumModule[]);
+    if (!modErr && Array.isArray(remoteModules)) {
+      if (remoteModules.length > 0) {
+        saveLocalModules(remoteModules as CurriculumModule[]);
+      } else {
+        for (const seedMod of SEED_MODULES) {
+          await supabase.rpc('save_module', { p_module: seedMod });
+        }
+      }
     }
 
-    // 5. Pull teacher-controlled Lessons
-    const { data: remoteReviewers } = await supabase
-      .from('reviewers')
-      .select('*')
-      .order('sort_order', { ascending: true });
+    // 5. Pull teacher-controlled Lessons via RPC (bypasses RLS)
+    const { data: remoteReviewers, error: revErr } = await supabase.rpc(
+      'get_all_reviewers'
+    );
 
-    if (remoteReviewers && remoteReviewers.length > 0) {
-      saveLocalReviewers(remoteReviewers as ReviewerTopic[]);
+    if (!revErr && Array.isArray(remoteReviewers)) {
+      if (remoteReviewers.length > 0) {
+        saveLocalReviewers(remoteReviewers as ReviewerTopic[]);
+      } else {
+        for (const seedRev of SEED_REVIEWERS) {
+          await supabase.rpc('save_lesson', { p_lesson: seedRev });
+        }
+      }
     }
 
     // 6. Pull teacher-controlled Weekly Quiz via RPC (bypasses RLS)
@@ -307,27 +325,30 @@ export async function syncWithCloud(): Promise<{
 
     if (!rpcQuizErr && rpcQuiz && typeof rpcQuiz === 'object') {
       saveLocalQuiz(rpcQuiz as WeeklyQuiz);
-    } else {
-      const { data: remoteQuiz } = await supabase
-        .from('weekly_quizzes')
-        .select('*')
-        .eq('id', 'active-weekly-quiz')
-        .maybeSingle();
+    }
 
-      if (remoteQuiz) {
-        saveLocalQuiz(remoteQuiz as WeeklyQuiz);
+    // 7. Pull active Special Tasks via RPC (bypasses RLS)
+    const { data: remoteTasks, error: taskErr } = await supabase.rpc(
+      'get_active_special_tasks'
+    );
+
+    if (!taskErr && Array.isArray(remoteTasks)) {
+      if (remoteTasks.length > 0) {
+        saveLocalSpecialTasks(remoteTasks as SpecialTask[]);
+      } else {
+        for (const seedTask of SEED_SPECIAL_TASKS) {
+          await supabase.rpc('create_special_task', { p_task: seedTask });
+        }
       }
     }
 
-    // 7. Pull active Special Tasks
-    const { data: remoteTasks } = await supabase
-      .from('special_tasks')
-      .select('*')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
-
-    if (remoteTasks && remoteTasks.length > 0) {
-      saveLocalSpecialTasks(remoteTasks as SpecialTask[]);
+    if (syncWarning) {
+      return {
+        ok: false,
+        message: `Sync warning: ${syncWarning}`,
+        newAdjustments,
+        newlyApprovedTasks
+      };
     }
 
     return {
@@ -336,10 +357,13 @@ export async function syncWithCloud(): Promise<{
       newAdjustments,
       newlyApprovedTasks
     };
-  } catch {
+  } catch (err) {
     return {
       ok: false,
-      message: 'Sync paused — offline cache active',
+      message:
+        err instanceof Error
+          ? `Sync error: ${err.message}`
+          : 'Sync paused — offline cache active',
       newAdjustments: [],
       newlyApprovedTasks: []
     };
@@ -490,7 +514,8 @@ export async function teacherSaveModule(
     : [...existing, mod];
   saveLocalModules(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.rpc('save_module', { p_module: mod });
+    const { error } = await supabase.rpc('save_module', { p_module: mod });
+    if (error) alert(`Quest server sync error: ${error.message}`);
   }
   return updated;
 }
@@ -501,7 +526,10 @@ export async function teacherDeleteModule(
   const updated = getLocalModules().filter((m) => m.id !== moduleId);
   saveLocalModules(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.rpc('delete_module', { p_module_id: moduleId });
+    const { error } = await supabase.rpc('delete_module', {
+      p_module_id: moduleId
+    });
+    if (error) alert(`Delete quest server error: ${error.message}`);
   }
   return updated;
 }
@@ -555,7 +583,8 @@ export async function teacherSaveReviewer(
     : [...existing, rev];
   saveLocalReviewers(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.rpc('save_lesson', { p_lesson: rev });
+    const { error } = await supabase.rpc('save_lesson', { p_lesson: rev });
+    if (error) alert(`Lesson server sync error: ${error.message}`);
   }
   return updated;
 }
@@ -620,7 +649,10 @@ export async function teacherCreateSpecialTask(
   const updated = [task, ...getLocalSpecialTasks()];
   saveLocalSpecialTasks(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.rpc('create_special_task', { p_task: task });
+    const { error } = await supabase.rpc('create_special_task', {
+      p_task: task
+    });
+    if (error) alert(`Special task server sync error: ${error.message}`);
   }
   return updated;
 }
@@ -643,10 +675,11 @@ export async function teacherReviewSpecialTaskSub(
   status: 'approved' | 'rejected'
 ): Promise<void> {
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.rpc('review_special_task_sub', {
+    const { error } = await supabase.rpc('review_special_task_sub', {
       p_sub_id: subId,
       p_status: status
     });
+    if (error) alert(`Review sync error: ${error.message}`);
   }
 }
 
@@ -654,7 +687,10 @@ export async function teacherCreateXpAdjustment(
   adj: XpAdjustment
 ): Promise<void> {
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.rpc('create_xp_adjustment', { p_adj: adj });
+    const { error } = await supabase.rpc('create_xp_adjustment', {
+      p_adj: adj
+    });
+    if (error) alert(`Bonus/Penalty sync error: ${error.message}`);
   }
 }
 
