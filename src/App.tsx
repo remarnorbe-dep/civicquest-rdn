@@ -7,6 +7,7 @@ import {
   Code,
   Compass,
   Copy,
+  Crown,
   Download,
   Edit3,
   FileText,
@@ -14,10 +15,12 @@ import {
   Gift,
   Home,
   Lock,
+  Medal,
   PlusCircle,
   RefreshCw,
   Shield,
   Sparkles,
+  Swords,
   Trash2,
   Trophy,
   Unlock,
@@ -1570,39 +1573,337 @@ export default function App() {
           </div>
 
           {hubSubTab === 'ranks' ? (
-            <div className="card">
-              <div className="row-between" style={{ marginBottom: 10 }}>
-                <h3 style={{ margin: 0 }}>Classroom Leaderboard</h3>
-                <button className="btn btn-ghost" onClick={handleSync}>
-                  <RefreshCw size={14} /> Refresh
-                </button>
-              </div>
-              {(leaderboard.length > 0 ? leaderboard : [student]).map(
-                (s, idx) => (
-                  <div
-                    key={s.id}
-                    className="row-between"
-                    style={{
-                      padding: '10px 0',
-                      borderBottom: '1px solid var(--border)'
-                    }}
-                  >
-                    <div>
-                      <strong>
-                        #{idx + 1} {s.full_name}
-                      </strong>
+            (() => {
+              const rankedList =
+                leaderboard.length > 0 ? leaderboard : [student];
+              const topXp = Math.max(1, rankedList[0]?.xp || 1);
+              const first = rankedList[0];
+              const second = rankedList[1];
+              const third = rankedList[2];
+              const restOfRoster = rankedList.slice(3);
+
+              const guildTotals = new Map<string, number>();
+              for (const member of rankedList) {
+                const g = member.guild || 'Independent';
+                guildTotals.set(g, (guildTotals.get(g) || 0) + member.xp);
+              }
+              const sortedGuilds = Array.from(guildTotals.entries()).sort(
+                (a, b) => b[1] - a[1]
+              );
+              const topGuildXp = Math.max(1, sortedGuilds[0]?.[1] || 1);
+
+              const renderPodiumCard = (
+                entry: StudentProfile | undefined,
+                place: 1 | 2 | 3
+              ) => {
+                if (!entry) {
+                  return (
+                    <div
+                      key={`empty-${place}`}
+                      className="podium-slot"
+                      style={{ opacity: 0.45 }}
+                    >
                       <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                        {s.section} • {s.guild} • Lv.{' '}
-                        {getLevelProgress(s.xp).level}
+                        #{place} Open
                       </div>
+                      <div style={{ fontSize: 11, marginTop: 4 }}>—</div>
                     </div>
-                    <span className="badge" style={{ color: '#f59e0b' }}>
-                      {s.xp.toLocaleString()} XP
-                    </span>
+                  );
+                }
+
+                const isMe = entry.id === student.id;
+                const slotClass =
+                  place === 1
+                    ? 'podium-slot podium-first'
+                    : place === 2
+                    ? 'podium-slot podium-second'
+                    : 'podium-slot podium-third';
+                const accent =
+                  place === 1
+                    ? '#fbbf24'
+                    : place === 2
+                    ? '#e2e8f0'
+                    : '#fb923c';
+
+                return (
+                  <div key={entry.id} className={slotClass}>
+                    <div style={{ marginBottom: 4 }}>
+                      {place === 1 && (
+                        <span className="crown-float">
+                          <Crown size={24} color="#fbbf24" fill="#f59e0b" />
+                        </span>
+                      )}
+                      {place === 2 && (
+                        <Trophy size={20} color="#cbd5e1" />
+                      )}
+                      {place === 3 && (
+                        <Medal size={20} color="#d97706" />
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 800,
+                        color: accent,
+                        letterSpacing: 0.5
+                      }}
+                    >
+                      {place === 1
+                        ? 'CHAMPION #1'
+                        : place === 2
+                        ? 'RUNNER-UP #2'
+                        : '3RD PLACE'}
+                    </div>
+
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        fontSize: place === 1 ? 14 : 12.5,
+                        marginTop: 4,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                      }}
+                    >
+                      {entry.full_name}
+                    </div>
+
+                    {isMe && (
+                      <span
+                        className="badge"
+                        style={{
+                          fontSize: 9,
+                          padding: '1px 6px',
+                          color: '#60a5fa',
+                          marginTop: 3,
+                          display: 'inline-block'
+                        }}
+                      >
+                        YOU
+                      </span>
+                    )}
+
+                    <div
+                      style={{
+                        fontSize: 10,
+                        color: 'var(--muted)',
+                        marginTop: 3
+                      }}
+                    >
+                      Lv. {getLevelProgress(entry.xp).level} • {entry.section}
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: 6,
+                        fontWeight: 800,
+                        fontSize: place === 1 ? 13 : 12,
+                        color: accent
+                      }}
+                    >
+                      {entry.xp.toLocaleString()} XP
+                    </div>
                   </div>
-                )
-              )}
-            </div>
+                );
+              };
+
+              return (
+                <>
+                  {sortedGuilds.length > 0 && (
+                    <div className="card" style={{ padding: '12px 14px' }}>
+                      <div className="row-between" style={{ marginBottom: 8 }}>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 800,
+                            color: '#f59e0b',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6
+                          }}
+                        >
+                          <Swords size={14} /> GUILD WAR SUPREMACY
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          Combined Squad XP
+                        </span>
+                      </div>
+                      {sortedGuilds.slice(0, 4).map(([guildName, gXp], i) => (
+                        <div key={guildName} style={{ marginBottom: 6 }}>
+                          <div
+                            className="row-between"
+                            style={{ fontSize: 11.5 }}
+                          >
+                            <span>
+                              <strong>#{i + 1}</strong> {guildName}
+                            </span>
+                            <span
+                              style={{
+                                fontWeight: 700,
+                                color: i === 0 ? '#fbbf24' : 'var(--text)'
+                              }}
+                            >
+                              {gXp.toLocaleString()} XP
+                            </span>
+                          </div>
+                          <div
+                            className="xp-track"
+                            style={{ height: 5, marginTop: 3 }}
+                          >
+                            <div
+                              style={{
+                                width: `${Math.max(
+                                  6,
+                                  (gXp / topGuildXp) * 100
+                                )}%`,
+                                height: '100%',
+                                background:
+                                  i === 0
+                                    ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
+                                    : '#3b82f6'
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="card">
+                    <div className="row-between">
+                      <div>
+                        <div
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            color: '#f59e0b',
+                            letterSpacing: 0.6
+                          }}
+                        >
+                          LIVE RANKING ARENA
+                        </div>
+                        <h3 style={{ margin: '2px 0 0' }}>
+                          Classroom Leaderboard
+                        </h3>
+                      </div>
+                      <button
+                        className="btn btn-ghost"
+                        style={{ width: 'auto', padding: '6px 10px' }}
+                        onClick={handleSync}
+                      >
+                        <RefreshCw size={14} /> Refresh
+                      </button>
+                    </div>
+
+                    <div className="podium-grid">
+                      {renderPodiumCard(second, 2)}
+                      {renderPodiumCard(first, 1)}
+                      {renderPodiumCard(third, 3)}
+                    </div>
+
+                    {restOfRoster.length > 0 && (
+                      <div style={{ marginTop: 6 }}>
+                        {restOfRoster.map((s, idx) => {
+                          const rankNum = idx + 4;
+                          const prevStudent = rankedList[rankNum - 2];
+                          const gap = prevStudent
+                            ? Math.max(0, prevStudent.xp - s.xp)
+                            : 0;
+                          const isMe = s.id === student.id;
+                          const powerPct = Math.min(
+                            100,
+                            Math.max(4, (s.xp / topXp) * 100)
+                          );
+
+                          return (
+                            <div
+                              key={s.id}
+                              className={`rank-row ${
+                                isMe ? 'rank-row-you' : ''
+                              }`}
+                            >
+                              <div
+                                className="rank-power-fill"
+                                style={{ width: `${powerPct}%` }}
+                              />
+                              <div
+                                className="row-between"
+                                style={{ position: 'relative', zIndex: 1 }}
+                              >
+                                <div>
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 6,
+                                      flexWrap: 'wrap'
+                                    }}
+                                  >
+                                    <strong style={{ fontSize: 13.5 }}>
+                                      #{rankNum} {s.full_name}
+                                    </strong>
+                                    {isMe && (
+                                      <span
+                                        className="badge"
+                                        style={{
+                                          fontSize: 9.5,
+                                          padding: '1px 6px',
+                                          color: '#60a5fa'
+                                        }}
+                                      >
+                                        YOU
+                                      </span>
+                                    )}
+                                    {rankNum <= 10 && (
+                                      <span
+                                        style={{
+                                          fontSize: 10,
+                                          color: '#fb923c',
+                                          fontWeight: 700
+                                        }}
+                                      >
+                                        🔥 Top 10
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 11,
+                                      color: 'var(--muted)',
+                                      marginTop: 2
+                                    }}
+                                  >
+                                    {s.section} • {s.guild} • Lv.{' '}
+                                    {getLevelProgress(s.xp).level}
+                                    {gap > 0 && (
+                                      <span style={{ color: '#94a3b8' }}>
+                                        {' '}
+                                        • {gap} XP behind #{rankNum - 1}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <span
+                                  className="badge"
+                                  style={{
+                                    color: '#f59e0b',
+                                    fontWeight: 800
+                                  }}
+                                >
+                                  {s.xp.toLocaleString()} XP
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })()
           ) : (
             /* TEACHER COMMAND CENTER */
             <div className="card">

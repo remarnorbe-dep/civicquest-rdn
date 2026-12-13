@@ -236,3 +236,79 @@ body {
 .nav-item.active {
   color: var(--accent);
 }
+
+/* ================= INTENSE RPG LEADERBOARD ================= */
+@keyframes crownFloat {
+  0%, 100% { transform: translateY(0px) rotate(-3deg); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+
+@keyframes championPulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(245, 158, 11, 0.28); }
+  50% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.55); }
+}
+
+.podium-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 8px;
+  align-items: end;
+  margin: 14px 0 16px;
+}
+
+.podium-slot {
+  background: var(--card-alt);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.podium-first {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.22) 0%, #162038 100%);
+  border: 1.5px solid #f59e0b;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  animation: championPulse 2.8s ease-in-out infinite;
+}
+
+.podium-second {
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.16) 0%, #141d31 100%);
+  border-color: #94a3b8;
+}
+
+.podium-third {
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.16) 0%, #141d31 100%);
+  border-color: #b45309;
+}
+
+.crown-float {
+  display: inline-flex;
+  animation: crownFloat 2.4s ease-in-out infinite;
+}
+
+.rank-row {
+  position: relative;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card-alt);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.rank-row-you {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+}
+
+.rank-power-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.16), rgba(245, 158, 11, 0.12));
+  pointer-events: none;
+}
