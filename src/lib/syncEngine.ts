@@ -172,16 +172,15 @@ export async function syncWithCloud(): Promise<{
     let student = getLocalStudent();
     const queue = getPendingQueue();
 
-    // 1. Push any locally queued special task submissions
+    // 1. Push any locally queued special task submissions via RPC
     const myLocalSubs = getMySpecialTaskSubmissions();
     if (myLocalSubs.length > 0) {
-      await supabase.from('special_task_submissions').upsert(myLocalSubs, {
-        onConflict: 'id',
-        ignoreDuplicates: true
-      });
+      for (const sub of myLocalSubs) {
+        await supabase.rpc('submit_special_task', { p_sub: sub });
+      }
     }
 
-    // 2. Check for new Teacher Bonus / Penalties & Approved Special Tasks
+    // 2. Check for new Teacher Bonus / Penalties & Approved Special Tasks via RPC
     const newAdjustments: XpAdjustment[] = [];
     const newlyApprovedTasks: SpecialTaskSubmission[] = [];
 
@@ -189,14 +188,11 @@ export async function syncWithCloud(): Promise<{
       const seenAdjIds = new Set<string>(
         JSON.parse(localStorage.getItem(KEYS.SEEN_ADJUSTMENTS) || '[]')
       );
-      const { data: adjRows } = await supabase
-        .from('xp_adjustments')
-        .select('*')
-        .eq('student_id', student.id)
-        .eq('is_seen', false)
-        .order('created_at', { ascending: true });
+      const { data: adjRows } = await supabase.rpc('get_unseen_adjustments', {
+        p_student_id: student.id
+      });
 
-      if (adjRows && adjRows.length > 0) {
+      if (Array.isArray(adjRows) && adjRows.length > 0) {
         let updatedXp = student.xp;
         for (const row of adjRows as XpAdjustment[]) {
           if (!seenAdjIds.has(row.id)) {
@@ -213,12 +209,12 @@ export async function syncWithCloud(): Promise<{
         );
       }
 
-      const { data: remoteMySubs } = await supabase
-        .from('special_task_submissions')
-        .select('*')
-        .eq('student_id', student.id);
+      const { data: remoteMySubs } = await supabase.rpc(
+        'get_student_special_task_subs',
+        { p_student_id: student.id }
+      );
 
-      if (remoteMySubs) {
+      if (Array.isArray(remoteMySubs)) {
         saveMySpecialTaskSubmissions(remoteMySubs as SpecialTaskSubmission[]);
         const creditedIds = new Set<string>(
           JSON.parse(localStorage.getItem(KEYS.CREDITED_STASKS) || '[]')
@@ -292,8 +288,6 @@ export async function syncWithCloud(): Promise<{
 
     if (remoteModules && remoteModules.length > 0) {
       saveLocalModules(remoteModules as CurriculumModule[]);
-    } else {
-      await supabase.from('modules').upsert(SEED_MODULES);
     }
 
     // 5. Pull teacher-controlled Lessons
@@ -304,8 +298,6 @@ export async function syncWithCloud(): Promise<{
 
     if (remoteReviewers && remoteReviewers.length > 0) {
       saveLocalReviewers(remoteReviewers as ReviewerTopic[]);
-    } else {
-      await supabase.from('reviewers').upsert(SEED_REVIEWERS);
     }
 
     // 6. Pull teacher-controlled Weekly Quiz via RPC (bypasses RLS)
@@ -316,7 +308,7 @@ export async function syncWithCloud(): Promise<{
     if (!rpcQuizErr && rpcQuiz && typeof rpcQuiz === 'object') {
       saveLocalQuiz(rpcQuiz as WeeklyQuiz);
     } else {
-      const { data: remoteQuiz, error: directQuizErr } = await supabase
+      const { data: remoteQuiz } = await supabase
         .from('weekly_quizzes')
         .select('*')
         .eq('id', 'active-weekly-quiz')
@@ -324,8 +316,6 @@ export async function syncWithCloud(): Promise<{
 
       if (remoteQuiz) {
         saveLocalQuiz(remoteQuiz as WeeklyQuiz);
-      } else if (!rpcQuizErr && !directQuizErr) {
-        await supabase.from('weekly_quizzes').upsert(SEED_WEEKLY_QUIZ);
       }
     }
 
@@ -338,8 +328,6 @@ export async function syncWithCloud(): Promise<{
 
     if (remoteTasks && remoteTasks.length > 0) {
       saveLocalSpecialTasks(remoteTasks as SpecialTask[]);
-    } else {
-      await supabase.from('special_tasks').upsert(SEED_SPECIAL_TASKS);
     }
 
     return {
@@ -361,10 +349,7 @@ export async function syncWithCloud(): Promise<{
 export async function acknowledgeAdjustments(ids: string[]): Promise<void> {
   if (!isCloudConfigured || !supabase || !navigator.onLine || ids.length === 0)
     return;
-  await supabase
-    .from('xp_adjustments')
-    .update({ is_seen: true })
-    .in('id', ids);
+  await supabase.rpc('acknowledge_xp_adjustments', { p_ids: ids });
 }
 
 /* ================= MULTI-DEVICE AUTH HELPERS ================= */
@@ -455,11 +440,11 @@ export async function teacherResetStudentPin(
   newPin: string
 ): Promise<boolean> {
   if (!isCloudConfigured || !supabase || !navigator.onLine) return false;
-  const { error } = await supabase
-    .from('students')
-    .update({ pin_code: newPin.trim() })
-    .eq('id', studentId);
-  return !error;
+  const { data, error } = await supabase.rpc('reset_student_pin', {
+    p_student_id: studentId,
+    p_new_pin: newPin.trim()
+  });
+  return !error && Boolean((data as { ok?: boolean } | null)?.ok);
 }
 
 export async function teacherDeleteStudent(
@@ -505,7 +490,7 @@ export async function teacherSaveModule(
     : [...existing, mod];
   saveLocalModules(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.from('modules').upsert(mod);
+    await supabase.rpc('save_module', { p_module: mod });
   }
   return updated;
 }
@@ -516,7 +501,7 @@ export async function teacherDeleteModule(
   const updated = getLocalModules().filter((m) => m.id !== moduleId);
   saveLocalModules(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.from('modules').delete().eq('id', moduleId);
+    await supabase.rpc('delete_module', { p_module_id: moduleId });
   }
   return updated;
 }
@@ -526,36 +511,18 @@ export async function teacherFetchAllQuestSubs(): Promise<QuestSubmission[]> {
     return [];
   }
 
-  const [{ data: subRows }, { data: studentRows }] = await Promise.all([
-    supabase
-      .from('submissions')
-      .select('*')
-      .eq('activity_type', 'task')
-      .order('created_at', { ascending: false }),
-    supabase.from('students').select('id, full_name, section')
-  ]);
-
-  const studentMap = new Map<string, { full_name: string; section: string }>();
-  if (studentRows) {
-    for (const s of studentRows as Array<{
-      id: string;
-      full_name: string;
-      section: string;
-    }>) {
-      studentMap.set(s.id, { full_name: s.full_name, section: s.section });
-    }
+  const { data, error } = await supabase.rpc('get_quest_submissions');
+  if (error || !Array.isArray(data)) {
+    return [];
   }
 
-  return ((subRows as QuestSubmission[]) || []).map((row) => {
-    const info = studentMap.get(row.student_id);
-    return {
-      ...row,
-      bonus_xp: row.bonus_xp || 0,
-      review_status: row.review_status || 'pending',
-      student_name: info?.full_name || row.student_id,
-      student_section: info?.section || ''
-    };
-  });
+  return (data as QuestSubmission[]).map((row) => ({
+    ...row,
+    bonus_xp: row.bonus_xp || 0,
+    review_status: row.review_status || 'pending',
+    student_name: row.student_name || row.student_id,
+    student_section: row.student_section || ''
+  }));
 }
 
 export async function teacherReviewQuestSub(
@@ -566,38 +533,16 @@ export async function teacherReviewQuestSub(
 ): Promise<boolean> {
   if (!isCloudConfigured || !supabase || !navigator.onLine) return false;
 
-  const safeBonus = Math.max(0, Math.floor(additionalXp));
-  const cleanFeedback = feedback.trim();
+  const { data, error } = await supabase.rpc('review_quest_submission', {
+    p_sub_id: sub.id,
+    p_student_id: sub.student_id,
+    p_student_name: sub.student_name || sub.student_id,
+    p_quest_title: questTitle,
+    p_additional_xp: Math.max(0, Math.floor(additionalXp)),
+    p_feedback: feedback.trim()
+  });
 
-  const { error } = await supabase
-    .from('submissions')
-    .update({
-      score: safeBonus,
-      bonus_xp: safeBonus,
-      review_status: 'reviewed',
-      teacher_feedback: cleanFeedback || null,
-      reviewed_at: new Date().toISOString()
-    })
-    .eq('id', sub.id);
-
-  if (error) return false;
-
-  if (safeBonus > 0) {
-    const reasonText = cleanFeedback
-      ? `Quest Review ("${questTitle}"): +${safeBonus} Bonus XP — ${cleanFeedback}`
-      : `Quest Review ("${questTitle}"): +${safeBonus} Bonus XP`;
-
-    await supabase.from('xp_adjustments').insert({
-      id: `qrev-${sub.id}-${Date.now()}`,
-      student_id: sub.student_id,
-      student_name: sub.student_name || sub.student_id,
-      xp_delta: safeBonus,
-      reason: reasonText,
-      is_seen: false
-    });
-  }
-
-  return true;
+  return !error && Boolean((data as { ok?: boolean } | null)?.ok);
 }
 
 export async function teacherSaveReviewer(
@@ -610,7 +555,7 @@ export async function teacherSaveReviewer(
     : [...existing, rev];
   saveLocalReviewers(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.from('reviewers').upsert(rev);
+    await supabase.rpc('save_lesson', { p_lesson: rev });
   }
   return updated;
 }
@@ -675,7 +620,7 @@ export async function teacherCreateSpecialTask(
   const updated = [task, ...getLocalSpecialTasks()];
   saveLocalSpecialTasks(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.from('special_tasks').upsert(task);
+    await supabase.rpc('create_special_task', { p_task: task });
   }
   return updated;
 }
@@ -686,11 +631,11 @@ export async function teacherFetchAllSpecialTaskSubs(): Promise<
   if (!isCloudConfigured || !supabase || !navigator.onLine) {
     return getMySpecialTaskSubmissions();
   }
-  const { data } = await supabase
-    .from('special_task_submissions')
-    .select('*')
-    .order('created_at', { ascending: false });
-  return (data as SpecialTaskSubmission[]) || [];
+  const { data, error } = await supabase.rpc('get_all_special_task_subs');
+  if (error || !Array.isArray(data)) {
+    return [];
+  }
+  return data as SpecialTaskSubmission[];
 }
 
 export async function teacherReviewSpecialTaskSub(
@@ -698,10 +643,10 @@ export async function teacherReviewSpecialTaskSub(
   status: 'approved' | 'rejected'
 ): Promise<void> {
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase
-      .from('special_task_submissions')
-      .update({ status })
-      .eq('id', subId);
+    await supabase.rpc('review_special_task_sub', {
+      p_sub_id: subId,
+      p_status: status
+    });
   }
 }
 
@@ -709,7 +654,7 @@ export async function teacherCreateXpAdjustment(
   adj: XpAdjustment
 ): Promise<void> {
   if (isCloudConfigured && supabase && navigator.onLine) {
-    await supabase.from('xp_adjustments').insert(adj);
+    await supabase.rpc('create_xp_adjustment', { p_adj: adj });
   }
 }
 
