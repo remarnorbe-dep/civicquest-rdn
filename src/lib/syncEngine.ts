@@ -308,17 +308,25 @@ export async function syncWithCloud(): Promise<{
       await supabase.from('reviewers').upsert(SEED_REVIEWERS);
     }
 
-    // 6. Pull teacher-controlled Weekly Quiz
-    const { data: remoteQuiz } = await supabase
-      .from('weekly_quizzes')
-      .select('*')
-      .eq('id', 'active-weekly-quiz')
-      .maybeSingle();
+    // 6. Pull teacher-controlled Weekly Quiz via RPC (bypasses RLS)
+    const { data: rpcQuiz, error: rpcQuizErr } = await supabase.rpc(
+      'get_active_quiz'
+    );
 
-    if (remoteQuiz) {
-      saveLocalQuiz(remoteQuiz as WeeklyQuiz);
+    if (!rpcQuizErr && rpcQuiz && typeof rpcQuiz === 'object') {
+      saveLocalQuiz(rpcQuiz as WeeklyQuiz);
     } else {
-      await supabase.from('weekly_quizzes').upsert(SEED_WEEKLY_QUIZ);
+      const { data: remoteQuiz, error: directQuizErr } = await supabase
+        .from('weekly_quizzes')
+        .select('*')
+        .eq('id', 'active-weekly-quiz')
+        .maybeSingle();
+
+      if (remoteQuiz) {
+        saveLocalQuiz(remoteQuiz as WeeklyQuiz);
+      } else if (!rpcQuizErr && !directQuizErr) {
+        await supabase.from('weekly_quizzes').upsert(SEED_WEEKLY_QUIZ);
+      }
     }
 
     // 7. Pull active Special Tasks
