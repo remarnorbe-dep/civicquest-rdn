@@ -4,7 +4,9 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  Code,
   Compass,
+  Copy,
   Download,
   Edit3,
   FileText,
@@ -69,6 +71,157 @@ import {
   teacherSaveReviewer,
   teacherSaveWeeklyQuiz
 } from './lib/syncEngine';
+
+const AI_QUIZ_PROMPT_TEMPLATE = `Generate a JSON quiz for CivicQuest by RDN. Return ONLY valid JSON (no extra commentary) matching this exact format:
+
+{
+  "week_label": "Week 2",
+  "title": "Community Profiling & Civic Needs",
+  "xp_per_question": 10,
+  "questions": [
+    {
+      "question_text": "Which tool best identifies a barangay's urgent social problems?",
+      "options": [
+        "Community Needs Assessment",
+        "Personal Diary",
+        "National Census Only",
+        "Campaign Poster"
+      ],
+      "correct_index": 0,
+      "stat_tag": "pagsusuri",
+      "explanation": "A Community Needs Assessment gathers local data directly from residents."
+    }
+  ]
+}
+
+Rules:
+- Include 10 multiple-choice items in "questions".
+- Each item must have exactly 4 choices in "options".
+- "correct_index" must be 0, 1, 2, or 3 (matching the index of the right option).
+- "stat_tag" must be one of: "kaalaman", "pagsusuri", "pakikiisa", or "pagkilos".
+
+Topic / Lesson Notes to base the quiz on:
+[PASTE YOUR TOPIC OR LESSON CONTENT HERE]`;
+
+function parseQuizCodePayload(raw: string): {
+  week_label?: string;
+  title?: string;
+  xp_per_question?: number;
+  questions: QuizQuestion[];
+} {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json|js|ts|javascript|typescript)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+
+  if (!cleaned) {
+    throw new Error('Paste the JSON quiz code first.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    throw new Error(
+      'Invalid JSON format. Make sure you copied the full code block starting with { or [.'
+    );
+  }
+
+  const isObj =
+    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed);
+  const obj = isObj ? (parsed as Record<string, unknown>) : null;
+  const rawList = Array.isArray(parsed)
+    ? parsed
+    : obj && Array.isArray(obj.questions)
+      ? obj.questions
+      : null;
+
+  if (!rawList || rawList.length === 0) {
+    throw new Error('No questions found inside the pasted code.');
+  }
+
+  const validStats: CivicStatKey[] = [
+    'kaalaman',
+    'pagsusuri',
+    'pakikiisa',
+    'pagkilos'
+  ];
+  const letterMap: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
+
+  const questions: QuizQuestion[] = rawList.map((entry, idx) => {
+    const item = (entry || {}) as Record<string, unknown>;
+    const qText = String(item.question_text ?? item.question ?? '').trim();
+    if (!qText) {
+      throw new Error(`Item #${idx + 1} is missing "question_text".`);
+    }
+
+    const opts = Array.isArray(item.options)
+      ? item.options.map((option) => String(option).trim()).filter(Boolean)
+      : [];
+    if (opts.length !== 4) {
+      throw new Error(
+        `Item #${idx + 1} ("${qText.slice(0, 28)}...") must have exactly 4 options.`
+      );
+    }
+
+    let correctIdx = -1;
+    if (typeof item.correct_index === 'number') {
+      correctIdx = item.correct_index;
+    } else if (typeof item.correct_index === 'string') {
+      const upper = item.correct_index.trim().toUpperCase();
+      correctIdx =
+        upper in letterMap ? letterMap[upper] : Number(item.correct_index);
+    } else if (typeof item.answer === 'string') {
+      const upper = item.answer.trim().toUpperCase();
+      if (upper in letterMap) correctIdx = letterMap[upper];
+    }
+
+    if (!Number.isInteger(correctIdx) || correctIdx < 0 || correctIdx > 3) {
+      throw new Error(
+        `Item #${idx + 1} must have "correct_index" set to 0, 1, 2, or 3.`
+      );
+    }
+
+    const rawStat = String(item.stat_tag ?? 'kaalaman')
+      .trim()
+      .toLowerCase() as CivicStatKey;
+    const statTag: CivicStatKey = validStats.includes(rawStat)
+      ? rawStat
+      : 'kaalaman';
+
+    const explanation = String(
+      item.explanation ?? 'Aligned with SHS Citizenship & Civic Engagement.'
+    ).trim();
+
+    return {
+      id: `q-${Date.now()}-${idx}`,
+      question_text: qText,
+      options: opts,
+      correct_index: correctIdx,
+      stat_tag: statTag,
+      explanation
+    };
+  });
+
+  return {
+    week_label:
+      obj && typeof obj.week_label === 'string' && obj.week_label.trim()
+        ? obj.week_label.trim()
+        : undefined,
+    title:
+      obj && typeof obj.title === 'string' && obj.title.trim()
+        ? obj.title.trim()
+        : undefined,
+    xp_per_question:
+      obj &&
+      typeof obj.xp_per_question === 'number' &&
+      obj.xp_per_question > 0
+        ? Math.floor(obj.xp_per_question)
+        : undefined,
+    questions
+  };
+}
 
 export default function App() {
   const [student, setStudent] = useState<StudentProfile | null>(() =>
@@ -181,6 +334,8 @@ export default function App() {
   const [newCorrect, setNewCorrect] = useState(0);
   const [newStat, setNewStat] = useState<CivicStatKey>('kaalaman');
   const [newExplain, setNewExplain] = useState('');
+  const [quizCodeInput, setQuizCodeInput] = useState('');
+  const [promptCopied, setPromptCopied] = useState(false);
 
   // Teacher Special Task Creator & Approval List
   const [stTitle, setStTitle] = useState('');
@@ -2308,6 +2463,166 @@ export default function App() {
                         Save Quiz Settings ({quiz.questions.length} Items ×{' '}
                         {quizXpPerQEdit} XP)
                       </button>
+
+                        {/* CODE-BASED BULK QUIZ IMPORTER */}
+                        <div
+                          style={{
+                            background: 'var(--card-alt)',
+                            padding: 12,
+                            borderRadius: 12,
+                            marginBottom: 12,
+                            border: '1px solid rgba(56, 189, 248, 0.35)'
+                          }}
+                        >
+                          <div
+                            className="row-between"
+                            style={{ marginBottom: 6, gap: 8 }}
+                          >
+                            <strong style={{ fontSize: 13, color: '#38bdf8' }}>
+                              <Code
+                                size={14}
+                                style={{ display: 'inline', verticalAlign: '-2px' }}
+                              />{' '}
+                              Quick Import via AI Quiz Code
+                            </strong>
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: '4px 8px', fontSize: 11 }}
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(
+                                    AI_QUIZ_PROMPT_TEMPLATE
+                                  );
+                                  setPromptCopied(true);
+                                  setTimeout(
+                                    () => setPromptCopied(false),
+                                    2500
+                                  );
+                                } catch {
+                                  alert(AI_QUIZ_PROMPT_TEMPLATE);
+                                }
+                              }}
+                            >
+                              <Copy
+                                size={12}
+                                style={{ display: 'inline', verticalAlign: '-2px' }}
+                              />{' '}
+                              {promptCopied ? 'Prompt Copied!' : 'Copy AI Prompt'}
+                            </button>
+                          </div>
+
+                          <p
+                            style={{
+                              fontSize: 11,
+                              color: 'var(--muted)',
+                              marginTop: 0
+                            }}
+                          >
+                            1. Tap <strong>Copy AI Prompt</strong>, paste it to AI
+                            with your lesson/topic. 2. Paste the generated JSON
+                            code below to publish instantly.
+                          </p>
+
+                          <textarea
+                            className="textarea"
+                            rows={5}
+                            style={{
+                              fontFamily: 'monospace',
+                              fontSize: 11.5
+                            }}
+                            placeholder='Paste AI-generated JSON quiz code here (e.g., { "week_label": "Week 2", "title": "...", "questions": [...] })...'
+                            value={quizCodeInput}
+                            onChange={(e) => setQuizCodeInput(e.target.value)}
+                          />
+
+                          <div className="grid-2">
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              onClick={async () => {
+                                try {
+                                  const imported =
+                                    parseQuizCodePayload(quizCodeInput);
+                                  const nextWeek =
+                                    imported.week_label || quizWeekEdit;
+                                  const nextTitle = imported.title || quizTitleEdit;
+                                  const nextXp =
+                                    imported.xp_per_question ||
+                                    Math.max(1, quizXpPerQEdit);
+
+                                  const saved = await teacherSaveWeeklyQuiz({
+                                    ...quiz,
+                                    week_label: nextWeek,
+                                    title: nextTitle,
+                                    xp_per_question: nextXp,
+                                    questions: [
+                                      ...quiz.questions,
+                                      ...imported.questions
+                                    ]
+                                  });
+                                  setQuiz(saved);
+                                  setQuizWeekEdit(nextWeek);
+                                  setQuizTitleEdit(nextTitle);
+                                  setQuizXpPerQEdit(nextXp);
+                                  setQuizCodeInput('');
+                                  alert(
+                                    `Appended ${imported.questions.length} questions (${saved.questions.length} total) & synced!`
+                                  );
+                                } catch (err) {
+                                  alert(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Invalid quiz code.'
+                                  );
+                                }
+                              }}
+                            >
+                              <PlusCircle size={14} /> Append Items
+                            </button>
+
+                            <button
+                              type="button"
+                              className="btn btn-accent"
+                              onClick={async () => {
+                                try {
+                                  const imported =
+                                    parseQuizCodePayload(quizCodeInput);
+                                  const nextWeek =
+                                    imported.week_label || quizWeekEdit;
+                                  const nextTitle = imported.title || quizTitleEdit;
+                                  const nextXp =
+                                    imported.xp_per_question ||
+                                    Math.max(1, quizXpPerQEdit);
+
+                                  const saved = await teacherSaveWeeklyQuiz({
+                                    ...quiz,
+                                    week_label: nextWeek,
+                                    title: nextTitle,
+                                    xp_per_question: nextXp,
+                                    questions: imported.questions
+                                  });
+                                  setQuiz(saved);
+                                  setQuizWeekEdit(nextWeek);
+                                  setQuizTitleEdit(nextTitle);
+                                  setQuizXpPerQEdit(nextXp);
+                                  setQuizCodeInput('');
+                                  alert(
+                                    `Published "${nextTitle}" (${imported.questions.length} items) to all students!`
+                                  );
+                                } catch (err) {
+                                  alert(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Invalid quiz code.'
+                                  );
+                                }
+                              }}
+                            >
+                              Replace Entire Quiz
+                            </button>
+                          </div>
+                        </div>
 
                       <div
                         style={{
