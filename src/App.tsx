@@ -24,6 +24,7 @@ import {
 import type {
   CivicStatKey,
   CurriculumModule,
+  QuestSubmission,
   QuizQuestion,
   ReviewerTopic,
   SpecialTask,
@@ -33,6 +34,7 @@ import type {
   XpAdjustment
 } from './types';
 import { compressImageToDataUrl } from './lib/imageCompressor';
+import { getCivicRank, getLevelProgress } from './lib/progression';
 import {
   acknowledgeAdjustments,
   authenticateStudentAccount,
@@ -46,38 +48,27 @@ import {
   getLocalStudent,
   getMySpecialTaskSubmissions,
   getPendingQueue,
+  getSavedQuizScores,
   logoutLocalStudent,
   markCompletedId,
   saveLocalStudent,
   saveMySpecialTaskSubmissions,
+  saveQuizScore,
   syncWithCloud,
   teacherCreateSpecialTask,
   teacherCreateXpAdjustment,
+  teacherDeleteModule,
+  teacherDeleteStudent,
   teacherExportGradebookCsv,
+  teacherFetchAllQuestSubs,
   teacherFetchAllSpecialTaskSubs,
   teacherResetStudentPin,
+  teacherReviewQuestSub,
   teacherReviewSpecialTaskSub,
   teacherSaveModule,
   teacherSaveReviewer,
   teacherSaveWeeklyQuiz
 } from './lib/syncEngine';
-
-const RANK_TITLES = [
-  { minLv: 1, title: 'Bagong Mamamayan' },
-  { minLv: 5, title: 'Tagapagtanggol ng Karapatan' },
-  { minLv: 9, title: 'Katuwang sa Pamayanan' },
-  { minLv: 13, title: 'Tagapagplano ng Barangay' },
-  { minLv: 17, title: 'Bayani ng Pagbabago' }
-];
-
-function getLevelInfo(xp: number) {
-  const level = Math.floor(xp / 250) + 1;
-  const currentLevelXp = xp % 250;
-  const rank =
-    [...RANK_TITLES].reverse().find((r) => level >= r.minLv)?.title ||
-    'Bagong Mamamayan';
-  return { level, currentLevelXp, nextLevelXp: 250, rank };
-}
 
 export default function App() {
   const [student, setStudent] = useState<StudentProfile | null>(() =>
@@ -90,6 +81,9 @@ export default function App() {
     getLocalReviewers()
   );
   const [quiz, setQuiz] = useState<WeeklyQuiz>(() => getLocalQuiz());
+  const [savedQuizScores, setSavedQuizScores] = useState<
+    Record<string, number>
+  >(() => getSavedQuizScores());
   const [specialTasks, setSpecialTasks] = useState<SpecialTask[]>(() =>
     getLocalSpecialTasks()
   );
@@ -114,7 +108,7 @@ export default function App() {
 
   // Main Bottom Navigation
   const [tab, setTab] = useState<
-    'home' | 'reviewer' | 'quiz' | 'quests' | 'hub'
+    'home' | 'lessons' | 'quiz' | 'quests' | 'hub'
   >('home');
   const [questSubTab, setQuestSubTab] = useState<'main' | 'special'>('main');
   const [hubSubTab, setHubSubTab] = useState<'ranks' | 'teacher'>('ranks');
@@ -128,12 +122,10 @@ export default function App() {
   const [sectionInput, setSectionInput] = useState('11-HUMSS');
   const [guildInput, setGuildInput] = useState('Bayanihan Squad');
 
-  // Reviewer Reading View
-  const [activeReviewer, setActiveReviewer] = useState<ReviewerTopic | null>(
-    null
-  );
+  // Lesson Reading View
+  const [activeLesson, setActiveLesson] = useState<ReviewerTopic | null>(null);
 
-  // 10-Item Quiz Gameplay
+  // Single-Attempt Quiz Gameplay
   const [qIndex, setQIndex] = useState(0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
@@ -155,16 +147,26 @@ export default function App() {
   const [teacherUnlocked, setTeacherUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [teacherSection, setTeacherSection] = useState<
-    'quests' | 'reviewer' | 'quiz' | 'special' | 'bonus'
+    'quests' | 'lessons' | 'quiz' | 'special' | 'bonus'
   >('quests');
 
-  // Teacher Quest Editor
+  // Teacher Quest Manager & Submission Review
+  const [teacherQuestTab, setTeacherQuestTab] = useState<'manage' | 'review'>(
+    'manage'
+  );
   const [editingModule, setEditingModule] = useState<CurriculumModule | null>(
     null
   );
+  const [allQuestSubs, setAllQuestSubs] = useState<QuestSubmission[]>([]);
+  const [questBonusScores, setQuestBonusScores] = useState<
+    Record<string, number>
+  >({});
+  const [questFeedbackNotes, setQuestFeedbackNotes] = useState<
+    Record<string, string>
+  >({});
 
-  // Teacher Reviewer Editor
-  const [editingReviewer, setEditingReviewer] = useState<ReviewerTopic | null>(
+  // Teacher Lesson Editor
+  const [editingLesson, setEditingLesson] = useState<ReviewerTopic | null>(
     null
   );
 
@@ -226,6 +228,8 @@ export default function App() {
     setReviewers(getLocalReviewers());
     setSpecialTasks(getLocalSpecialTasks());
     setMySpecialSubs(getMySpecialTaskSubmissions());
+    setCompletedIds(getCompletedIds());
+    setSavedQuizScores(getSavedQuizScores());
 
     const latestQuiz = getLocalQuiz();
     setQuiz(latestQuiz);
@@ -271,7 +275,7 @@ export default function App() {
     if (!student) return;
     const updated: StudentProfile = {
       ...student,
-      xp: student.xp + xpGain,
+      xp: Math.max(0, Math.floor(student.xp + xpGain)),
       [stat]: Math.min(100, student[stat] + Math.ceil(xpGain / 25))
     };
     saveLocalStudent(updated);
@@ -366,6 +370,7 @@ export default function App() {
               }
               setStudent(res.student);
               setCompletedIds(getCompletedIds());
+              setSavedQuizScores(getSavedQuizScores());
               await handleSync();
             }}
           >
@@ -440,7 +445,7 @@ export default function App() {
               {authLoading
                 ? 'Verifying...'
                 : authMode === 'register'
-                ? 'Create Protected Account (+50 XP)'
+                ? 'Create Protected Account'
                 : 'Load My Saved Progress'}
             </button>
           </form>
@@ -449,16 +454,29 @@ export default function App() {
     );
   }
 
-  const { level, currentLevelXp, nextLevelXp, rank } = getLevelInfo(
-    student.xp
-  );
+  const { level, currentLevelXp, nextLevelXp, progress, isMaxLevel } =
+    getLevelProgress(student.xp);
+  const rank = getCivicRank(level);
   const unlockedModules = modules.filter((m) => m.is_unlocked);
-  const unlockedReviewers = reviewers.filter((r) => r.is_unlocked);
+  const unlockedLessons = reviewers.filter((r) => r.is_unlocked);
   const nextQuest =
     unlockedModules.find((m) => !completedIds.includes(m.id)) ||
     unlockedModules[unlockedModules.length - 1];
   const currentPopup = popupQueue[0] || null;
   const xpPerItem = quiz.xp_per_question || 10;
+
+  const currentQuizRefId = `${quiz.id}-${quiz.week_label}`;
+  const isQuizCompleted = completedIds.includes(currentQuizRefId);
+  const recordedQuizScore =
+    savedQuizScores[currentQuizRefId] !== undefined
+      ? savedQuizScores[currentQuizRefId]
+      : quizFinished
+      ? quizScore
+      : null;
+
+  const pendingQuestReviewsCount = allQuestSubs.filter(
+    (q) => q.review_status !== 'reviewed'
+  ).length;
 
   return (
     <div className="app-shell">
@@ -570,16 +588,18 @@ export default function App() {
         <div className="xp-track">
           <div
             className="xp-fill"
-            style={{ width: `${(currentLevelXp / nextLevelXp) * 100}%` }}
+            style={{ width: `${progress * 100}%` }}
           />
         </div>
         <div
           className="row-between"
           style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}
         >
-          <span>Total: {student.xp} XP</span>
+          <span>Total: {student.xp.toLocaleString()} XP</span>
           <span>
-            {currentLevelXp} / {nextLevelXp} XP to Lv. {level + 1}
+            {isMaxLevel
+              ? 'MAX LEVEL REACHED (7,000 XP)'
+              : `${currentLevelXp} / ${nextLevelXp} XP to Lv. ${level + 1}`}
           </span>
         </div>
         <div
@@ -664,31 +684,35 @@ export default function App() {
             <button
               className="tile-btn"
               onClick={() => {
-                setActiveReviewer(null);
-                setTab('reviewer');
+                setActiveLesson(null);
+                setTab('lessons');
               }}
             >
               <FileText size={20} color="#38bdf8" />
-              <div style={{ fontWeight: 800, marginTop: 6 }}>Reviewer</div>
+              <div style={{ fontWeight: 800, marginTop: 6 }}>Lessons</div>
               <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                {unlockedReviewers.length}/{reviewers.length} Topics Open
+                {unlockedLessons.length}/{reviewers.length} Topics Open
               </div>
             </button>
 
             <button
               className="tile-btn"
               onClick={() => {
-                setQIndex(0);
-                setSelectedOpt(null);
-                setQuizScore(0);
-                setQuizFinished(false);
+                if (!isQuizCompleted) {
+                  setQIndex(0);
+                  setSelectedOpt(null);
+                  setQuizScore(0);
+                  setQuizFinished(false);
+                }
                 setTab('quiz');
               }}
             >
               <Zap size={20} color="#f59e0b" />
               <div style={{ fontWeight: 800, marginTop: 6 }}>Quiz Arena</div>
               <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                {quiz.questions.length} Items • {xpPerItem} XP/pt
+                {isQuizCompleted
+                  ? 'Completed ✓'
+                  : `${quiz.questions.length} Items • ${xpPerItem} XP/pt`}
               </div>
             </button>
 
@@ -790,26 +814,26 @@ export default function App() {
         </>
       )}
 
-      {/* ================= TAB 2: READING MATERIAL / REVIEWER ================= */}
-      {tab === 'reviewer' && (
+      {/* ================= TAB 2: LESSONS ================= */}
+      {tab === 'lessons' && (
         <>
-          {activeReviewer ? (
+          {activeLesson ? (
             <div className="card">
               <button
                 className="btn btn-ghost"
                 style={{ padding: '6px 10px', fontSize: 12, marginBottom: 10 }}
-                onClick={() => setActiveReviewer(null)}
+                onClick={() => setActiveLesson(null)}
               >
-                ← Back to All Topics
+                ← Back to All Lessons
               </button>
               <div className="row-between">
                 <span className="badge" style={{ color: '#38bdf8' }}>
-                  Q{activeReviewer.quarter} • {activeReviewer.week_label}
+                  Q{activeLesson.quarter} • {activeLesson.week_label}
                 </span>
-                <span className="badge">{activeReviewer.competency_code}</span>
+                <span className="badge">{activeLesson.competency_code}</span>
               </div>
-              <h3 style={{ margin: '10px 0 6px' }}>{activeReviewer.title}</h3>
-              {activeReviewer.key_terms && (
+              <h3 style={{ margin: '10px 0 6px' }}>{activeLesson.title}</h3>
+              {activeLesson.key_terms && (
                 <div
                   style={{
                     background: 'var(--card-alt)',
@@ -820,7 +844,7 @@ export default function App() {
                     color: '#fbbf24'
                   }}
                 >
-                  <strong>Key Concepts:</strong> {activeReviewer.key_terms}
+                  <strong>Key Concepts:</strong> {activeLesson.key_terms}
                 </div>
               )}
               <div
@@ -831,30 +855,32 @@ export default function App() {
                   color: '#e2e8f0'
                 }}
               >
-                {activeReviewer.content}
+                {activeLesson.content}
               </div>
             </div>
           ) : (
             <>
               <div className="card" style={{ padding: '10px 14px' }}>
                 <div style={{ fontWeight: 800, fontSize: 15 }}>
-                  Reading Material & Reviewer
+                  Lessons & Study Guides
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                  Offline study notes aligned with your 8 curriculum quests.
+                  Offline lesson notes aligned with your {modules.length}{' '}
+                  curriculum quests.
                 </div>
               </div>
-              {reviewers.map((rev) => (
+              {reviewers.map((lesson) => (
                 <div
-                  key={rev.id}
+                  key={lesson.id}
                   className="card"
-                  style={{ opacity: rev.is_unlocked ? 1 : 0.6 }}
+                  style={{ opacity: lesson.is_unlocked ? 1 : 0.6 }}
                 >
                   <div className="row-between">
                     <span className="badge">
-                      Q{rev.quarter} • {rev.week_label} ({rev.competency_code})
+                      Q{lesson.quarter} • {lesson.week_label} (
+                      {lesson.competency_code})
                     </span>
-                    {rev.is_unlocked ? (
+                    {lesson.is_unlocked ? (
                       <span
                         style={{
                           fontSize: 12,
@@ -870,8 +896,10 @@ export default function App() {
                       </span>
                     )}
                   </div>
-                  <div style={{ fontWeight: 800, marginTop: 6 }}>{rev.title}</div>
-                  {rev.key_terms && (
+                  <div style={{ fontWeight: 800, marginTop: 6 }}>
+                    {lesson.title}
+                  </div>
+                  {lesson.key_terms && (
                     <div
                       style={{
                         fontSize: 11,
@@ -880,15 +908,15 @@ export default function App() {
                         marginBottom: 8
                       }}
                     >
-                      Keywords: {rev.key_terms}
+                      Keywords: {lesson.key_terms}
                     </div>
                   )}
-                  {rev.is_unlocked && (
+                  {lesson.is_unlocked && (
                     <button
                       className="btn btn-primary"
-                      onClick={() => setActiveReviewer(rev)}
+                      onClick={() => setActiveLesson(lesson)}
                     >
-                      <BookOpen size={15} /> Read Reviewer
+                      <BookOpen size={15} /> Read Lesson
                     </button>
                   )}
                 </div>
@@ -898,7 +926,7 @@ export default function App() {
         </>
       )}
 
-      {/* ================= TAB 3: 10-ITEM QUIZ ARENA ================= */}
+      {/* ================= TAB 3: SINGLE-ATTEMPT QUIZ ARENA ================= */}
       {tab === 'quiz' && (
         <div className="card">
           <div className="row-between">
@@ -916,7 +944,33 @@ export default function App() {
               No quiz questions published yet. Ask your teacher to add items in
               Teacher Hub!
             </p>
-          ) : !quizFinished ? (
+          ) : isQuizCompleted || quizFinished ? (
+            <div style={{ textAlign: 'center', padding: '16px 0' }}>
+              <Award size={44} color="#f59e0b" />
+              <h3 style={{ margin: '10px 0 6px' }}>Quiz Completed!</h3>
+              {recordedQuizScore !== null && (
+                <>
+                  <div style={{ fontSize: 16, fontWeight: 700 }}>
+                    Score: {recordedQuizScore} / {quiz.questions.length}
+                  </div>
+                  <p style={{ color: '#34d399', fontWeight: 700 }}>
+                    +{recordedQuizScore * xpPerItem} Civic XP Earned (
+                    {recordedQuizScore} × {xpPerItem} XP)
+                  </p>
+                </>
+              )}
+              <p
+                style={{
+                  fontSize: 12,
+                  color: 'var(--muted)',
+                  marginBottom: 0
+                }}
+              >
+                Your score has been recorded. Retakes are disabled for this
+                quiz.
+              </p>
+            </div>
+          ) : (
             <>
               <div
                 className="row-between"
@@ -986,11 +1040,15 @@ export default function App() {
                       setSelectedOpt(null);
                     } else {
                       const earned = quizScore * xpPerItem;
+                      markCompletedId(currentQuizRefId);
+                      setCompletedIds(getCompletedIds());
+                      saveQuizScore(currentQuizRefId, quizScore);
+                      setSavedQuizScores(getSavedQuizScores());
                       rewardStudent(
                         earned,
                         'kaalaman',
                         'quiz',
-                        `${quiz.id}-${quiz.week_label}`,
+                        currentQuizRefId,
                         quizScore
                       );
                       setQuizFinished(true);
@@ -1003,28 +1061,6 @@ export default function App() {
                 </button>
               )}
             </>
-          ) : (
-            <div style={{ textAlign: 'center', padding: '12px 0' }}>
-              <Award size={44} color="#f59e0b" />
-              <h3>
-                Score: {quizScore} / {quiz.questions.length}
-              </h3>
-              <p style={{ color: '#34d399', fontWeight: 700 }}>
-                +{quizScore * xpPerItem} Civic XP Earned ({quizScore} ×{' '}
-                {xpPerItem} XP)!
-              </p>
-              <button
-                className="btn btn-accent"
-                onClick={() => {
-                  setQIndex(0);
-                  setSelectedOpt(null);
-                  setQuizScore(0);
-                  setQuizFinished(false);
-                }}
-              >
-                Retake Quiz
-              </button>
-            </div>
           )}
         </div>
       )}
@@ -1040,7 +1076,7 @@ export default function App() {
                 setQuestSubTab('main');
               }}
             >
-              8 Curriculum Quests
+              Story Quests ({modules.length})
             </button>
             <button
               className={`pill-btn ${
@@ -1073,7 +1109,7 @@ export default function App() {
                     Quarter {activeModule.quarter} • {activeModule.week_label}
                   </span>
                   <span className="badge" style={{ color: '#f59e0b' }}>
-                    +{activeModule.xp_reward} XP
+                    +{activeModule.xp_reward} XP on Submit
                   </span>
                 </div>
                 <h3 style={{ margin: '8px 0 4px' }}>{activeModule.title}</h3>
@@ -1095,7 +1131,8 @@ export default function App() {
                 {completedIds.includes(activeModule.id) ? (
                   <div style={{ color: '#34d399', fontWeight: 700 }}>
                     <CheckCircle2 size={16} style={{ display: 'inline' }} />{' '}
-                    Quest Completed & Synced!
+                    Quest Submitted (+{activeModule.xp_reward} XP)! Your teacher
+                    may award extra bonus XP upon review.
                   </div>
                 ) : (
                   <>
@@ -1145,7 +1182,7 @@ export default function App() {
                           activeModule.stat_focus,
                           'task',
                           activeModule.id,
-                          100,
+                          0,
                           taskAnswer.trim(),
                           taskImage
                         );
@@ -1180,7 +1217,7 @@ export default function App() {
                             fontWeight: 700
                           }}
                         >
-                          {done ? 'Completed ✓' : `+${m.xp_reward} XP`}
+                          {done ? 'Submitted ✓' : `+${m.xp_reward} XP`}
                         </span>
                       ) : (
                         <span style={{ fontSize: 12, color: 'var(--muted)' }}>
@@ -1211,7 +1248,7 @@ export default function App() {
                         className="btn btn-primary"
                         onClick={() => setActiveModule(m)}
                       >
-                        {done ? 'Review Quest' : 'Enter Quest'}
+                        {done ? 'View Submitted Quest' : 'Enter Quest'}
                       </button>
                     )}
                   </div>
@@ -1400,11 +1437,12 @@ export default function App() {
                         #{idx + 1} {s.full_name}
                       </strong>
                       <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                        {s.section} • {s.guild} • Lv. {getLevelInfo(s.xp).level}
+                        {s.section} • {s.guild} • Lv.{' '}
+                        {getLevelProgress(s.xp).level}
                       </div>
                     </div>
                     <span className="badge" style={{ color: '#f59e0b' }}>
-                      {s.xp} XP
+                      {s.xp.toLocaleString()} XP
                     </span>
                   </div>
                 )
@@ -1417,9 +1455,10 @@ export default function App() {
                 <>
                   <h3>Teacher Command Center</h3>
                   <p style={{ fontSize: 12, color: 'var(--muted)' }}>
-                    Enter Teacher PIN to manage quests, reviewers, weekly
-                    quizzes, special tasks, bonuses/penalties, and CSV
-                    gradebook exports. (Default PIN: 2026)
+                    Enter Teacher PIN to manage quests, review quest
+                    submissions, edit lessons, weekly quizzes, special tasks,
+                    bonuses/penalties, and CSV gradebook exports. (Default PIN:
+                    2026)
                   </p>
                   <input
                     className="input"
@@ -1436,8 +1475,12 @@ export default function App() {
                       if (pinInput === expected) {
                         setTeacherUnlocked(true);
                         await handleSync();
-                        const subs = await teacherFetchAllSpecialTaskSubs();
-                        setAllSpecialSubs(subs);
+                        const [qSubs, sSubs] = await Promise.all([
+                          teacherFetchAllQuestSubs(),
+                          teacherFetchAllSpecialTaskSubs()
+                        ]);
+                        setAllQuestSubs(qSubs);
+                        setAllSpecialSubs(sSubs);
                       } else {
                         alert('Incorrect Teacher PIN');
                       }
@@ -1474,8 +1517,8 @@ export default function App() {
                   <div className="pill-bar">
                     {(
                       [
-                        ['quests', 'Quests'],
-                        ['reviewer', 'Reviewer'],
+                        ['quests', `Quests (${modules.length})`],
+                        ['lessons', 'Lessons'],
                         ['quiz', '10-Item Quiz'],
                         ['special', 'Special Tasks'],
                         ['bonus', 'Bonus/Penalties']
@@ -1488,6 +1531,10 @@ export default function App() {
                         }`}
                         onClick={async () => {
                           setTeacherSection(key);
+                          if (key === 'quests') {
+                            const qSubs = await teacherFetchAllQuestSubs();
+                            setAllQuestSubs(qSubs);
+                          }
                           if (key === 'special') {
                             const subs =
                               await teacherFetchAllSpecialTaskSubs();
@@ -1500,177 +1547,597 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* TEACHER SECTION 1: EDIT & LOCK/UNLOCK QUESTS + PHOTO TOGGLE */}
-                  {teacherSection === 'quests' &&
-                    (editingModule ? (
-                      <div
-                        style={{
-                          background: 'var(--card-alt)',
-                          padding: 12,
-                          borderRadius: 12
-                        }}
-                      >
-                        <h4 style={{ marginTop: 0 }}>
-                          Edit Quest ({editingModule.week_label})
-                        </h4>
-                        <label style={{ fontSize: 12 }}>Quest Title</label>
-                        <input
-                          className="input"
-                          value={editingModule.title}
-                          onChange={(e) =>
-                            setEditingModule({
-                              ...editingModule,
-                              title: e.target.value
-                            })
-                          }
-                        />
-                        <label style={{ fontSize: 12 }}>Summary</label>
-                        <textarea
-                          className="textarea"
-                          rows={2}
-                          value={editingModule.summary}
-                          onChange={(e) =>
-                            setEditingModule({
-                              ...editingModule,
-                              summary: e.target.value
-                            })
-                          }
-                        />
-                        <label style={{ fontSize: 12 }}>
-                          Performance Task Prompt
-                        </label>
-                        <textarea
-                          className="textarea"
-                          rows={2}
-                          value={editingModule.task_prompt}
-                          onChange={(e) =>
-                            setEditingModule({
-                              ...editingModule,
-                              task_prompt: e.target.value
-                            })
-                          }
-                        />
-                        <label style={{ fontSize: 12 }}>XP Reward</label>
-                        <input
-                          className="input"
-                          type="number"
-                          value={editingModule.xp_reward}
-                          onChange={(e) =>
-                            setEditingModule({
-                              ...editingModule,
-                              xp_reward: Number(e.target.value)
-                            })
-                          }
-                        />
-                        <label
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            fontSize: 13,
-                            marginBottom: 12
+                  {/* TEACHER SECTION 1: UNLIMITED QUESTS + REVIEW & SCORE SUBMISSIONS */}
+                  {teacherSection === 'quests' && (
+                    <>
+                      <div className="grid-2" style={{ marginBottom: 12 }}>
+                        <button
+                          className={`btn ${
+                            teacherQuestTab === 'manage'
+                              ? 'btn-primary'
+                              : 'btn-ghost'
+                          }`}
+                          style={{ padding: '7px 10px', fontSize: 12 }}
+                          onClick={() => setTeacherQuestTab('manage')}
+                        >
+                          Manage Quests ({modules.length})
+                        </button>
+                        <button
+                          className={`btn ${
+                            teacherQuestTab === 'review'
+                              ? 'btn-primary'
+                              : 'btn-ghost'
+                          }`}
+                          style={{ padding: '7px 10px', fontSize: 12 }}
+                          onClick={async () => {
+                            setTeacherQuestTab('review');
+                            setAllQuestSubs(await teacherFetchAllQuestSubs());
                           }}
                         >
-                          <input
-                            type="checkbox"
-                            checked={editingModule.allow_image}
-                            onChange={(e) =>
-                              setEditingModule({
-                                ...editingModule,
-                                allow_image: e.target.checked
-                              })
-                            }
-                          />
-                          Enable Student Photo Upload for this Quest
-                        </label>
-                        <div className="grid-2">
-                          <button
-                            className="btn btn-ghost"
-                            onClick={() => setEditingModule(null)}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            className="btn btn-accent"
-                            onClick={async () => {
-                              const updated = await teacherSaveModule(
-                                editingModule
-                              );
-                              setModules(updated);
-                              setEditingModule(null);
-                            }}
-                          >
-                            Save Quest
-                          </button>
-                        </div>
+                          Review Submissions ({pendingQuestReviewsCount}{' '}
+                          Pending)
+                        </button>
                       </div>
-                    ) : (
-                      modules.map((m) => (
-                        <div
-                          key={m.id}
-                          style={{
-                            padding: '10px 0',
-                            borderBottom: '1px solid var(--border)'
-                          }}
-                        >
-                          <div className="row-between">
-                            <div style={{ fontSize: 12 }}>
-                              <strong>
-                                Q{m.quarter} {m.week_label}:
-                              </strong>{' '}
-                              {m.title}{' '}
-                              {m.allow_image && (
-                                <span style={{ color: '#38bdf8' }}>[📷]</span>
-                              )}
-                            </div>
-                          </div>
+
+                      {teacherQuestTab === 'manage' ? (
+                        editingModule ? (
                           <div
                             style={{
-                              display: 'flex',
-                              gap: 6,
-                              marginTop: 6
+                              background: 'var(--card-alt)',
+                              padding: 12,
+                              borderRadius: 12
                             }}
                           >
-                            <button
-                              className="btn btn-ghost"
-                              style={{ padding: '5px 10px', fontSize: 11 }}
-                              onClick={() => setEditingModule(m)}
-                            >
-                              <Edit3 size={12} /> Edit / Photo
-                            </button>
-                            <button
-                              className="btn btn-ghost"
+                            <h4 style={{ marginTop: 0 }}>
+                              {modules.some((m) => m.id === editingModule.id)
+                                ? `Edit Quest (${editingModule.week_label})`
+                                : 'Create New Story Quest'}
+                            </h4>
+
+                            <div className="grid-2">
+                              <div>
+                                <label style={{ fontSize: 12 }}>Quarter</label>
+                                <select
+                                  className="select"
+                                  value={editingModule.quarter}
+                                  onChange={(e) =>
+                                    setEditingModule({
+                                      ...editingModule,
+                                      quarter: Number(e.target.value) as 1 | 2
+                                    })
+                                  }
+                                >
+                                  <option value={1}>Quarter 1</option>
+                                  <option value={2}>Quarter 2</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label style={{ fontSize: 12 }}>
+                                  Week Label
+                                </label>
+                                <input
+                                  className="input"
+                                  placeholder="e.g., Week 9"
+                                  value={editingModule.week_label}
+                                  onChange={(e) =>
+                                    setEditingModule({
+                                      ...editingModule,
+                                      week_label: e.target.value
+                                    })
+                                  }
+                                />
+                              </div>
+                            </div>
+
+                            <label style={{ fontSize: 12 }}>
+                              Competency Code
+                            </label>
+                            <input
+                              className="input"
+                              placeholder="e.g., HUMSS_CSC12-IIIa-9"
+                              value={editingModule.competency_code}
+                              onChange={(e) =>
+                                setEditingModule({
+                                  ...editingModule,
+                                  competency_code: e.target.value
+                                })
+                              }
+                            />
+
+                            <label style={{ fontSize: 12 }}>Quest Title</label>
+                            <input
+                              className="input"
+                              placeholder="Enter quest title..."
+                              value={editingModule.title}
+                              onChange={(e) =>
+                                setEditingModule({
+                                  ...editingModule,
+                                  title: e.target.value
+                                })
+                              }
+                            />
+
+                            <label style={{ fontSize: 12 }}>Summary</label>
+                            <textarea
+                              className="textarea"
+                              rows={2}
+                              placeholder="Brief mission overview..."
+                              value={editingModule.summary}
+                              onChange={(e) =>
+                                setEditingModule({
+                                  ...editingModule,
+                                  summary: e.target.value
+                                })
+                              }
+                            />
+
+                            <label style={{ fontSize: 12 }}>
+                              Performance Task Prompt
+                            </label>
+                            <textarea
+                              className="textarea"
+                              rows={2}
+                              placeholder="What should students submit?"
+                              value={editingModule.task_prompt}
+                              onChange={(e) =>
+                                setEditingModule({
+                                  ...editingModule,
+                                  task_prompt: e.target.value
+                                })
+                              }
+                            />
+
+                            <div className="grid-2">
+                              <div>
+                                <label style={{ fontSize: 12 }}>
+                                  Base XP on Submit
+                                </label>
+                                <input
+                                  className="input"
+                                  type="number"
+                                  min={0}
+                                  value={editingModule.xp_reward}
+                                  onChange={(e) =>
+                                    setEditingModule({
+                                      ...editingModule,
+                                      xp_reward: Number(e.target.value)
+                                    })
+                                  }
+                                />
+                              </div>
+                              <div>
+                                <label style={{ fontSize: 12 }}>
+                                  Civic Attribute
+                                </label>
+                                <select
+                                  className="select"
+                                  value={editingModule.stat_focus}
+                                  onChange={(e) =>
+                                    setEditingModule({
+                                      ...editingModule,
+                                      stat_focus: e.target.value as CivicStatKey
+                                    })
+                                  }
+                                >
+                                  <option value="kaalaman">Kaalaman</option>
+                                  <option value="pagsusuri">Pagsusuri</option>
+                                  <option value="pakikiisa">Pakikiisa</option>
+                                  <option value="pagkilos">Pagkilos</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <label
                               style={{
-                                padding: '5px 10px',
-                                fontSize: 11,
-                                color: m.is_unlocked ? '#34d399' : '#fbbf24'
-                              }}
-                              onClick={async () => {
-                                const next = await teacherSaveModule({
-                                  ...m,
-                                  is_unlocked: !m.is_unlocked
-                                });
-                                setModules(next);
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                fontSize: 13,
+                                marginBottom: 8
                               }}
                             >
-                              {m.is_unlocked ? (
-                                <>
-                                  <Unlock size={12} /> Unlocked
-                                </>
-                              ) : (
-                                <>
-                                  <Lock size={12} /> Locked
-                                </>
-                              )}
+                              <input
+                                type="checkbox"
+                                checked={editingModule.allow_image}
+                                onChange={(e) =>
+                                  setEditingModule({
+                                    ...editingModule,
+                                    allow_image: e.target.checked
+                                  })
+                                }
+                              />
+                              Enable Student Photo Upload for this Quest
+                            </label>
+
+                            <label
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                fontSize: 13,
+                                marginBottom: 12
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={editingModule.is_unlocked}
+                                onChange={(e) =>
+                                  setEditingModule({
+                                    ...editingModule,
+                                    is_unlocked: e.target.checked
+                                  })
+                                }
+                              />
+                              Unlock Immediately for Students
+                            </label>
+
+                            <div className="grid-2">
+                              <button
+                                className="btn btn-ghost"
+                                onClick={() => setEditingModule(null)}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                className="btn btn-accent"
+                                onClick={async () => {
+                                  if (
+                                    !editingModule.title.trim() ||
+                                    !editingModule.task_prompt.trim()
+                                  ) {
+                                    alert(
+                                      'Please enter a Quest Title and Performance Task Prompt.'
+                                    );
+                                    return;
+                                  }
+                                  const updated = await teacherSaveModule({
+                                    ...editingModule,
+                                    title: editingModule.title.trim(),
+                                    week_label:
+                                      editingModule.week_label.trim() ||
+                                      `Week ${modules.length + 1}`,
+                                    competency_code:
+                                      editingModule.competency_code.trim() ||
+                                      'CUSTOM-QUEST',
+                                    summary:
+                                      editingModule.summary.trim() ||
+                                      editingModule.task_prompt.trim(),
+                                    task_prompt:
+                                      editingModule.task_prompt.trim()
+                                  });
+                                  setModules(updated);
+                                  setEditingModule(null);
+                                }}
+                              >
+                                Save Quest
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              className="btn btn-accent"
+                              style={{ marginBottom: 10 }}
+                              onClick={() =>
+                                setEditingModule({
+                                  id: `mod-${Date.now()}`,
+                                  quarter: 1,
+                                  week_label: `Week ${modules.length + 1}`,
+                                  title: '',
+                                  competency_code: `HUMSS_CSC12-Q1-${
+                                    modules.length + 1
+                                  }`,
+                                  summary: '',
+                                  task_prompt: '',
+                                  xp_reward: 100,
+                                  stat_focus: 'kaalaman',
+                                  allow_image: false,
+                                  is_unlocked: true,
+                                  sort_order: modules.length + 1
+                                })
+                              }
+                            >
+                              <PlusCircle size={15} /> Add New Quest
+                            </button>
+
+                            {modules.map((m) => (
+                              <div
+                                key={m.id}
+                                style={{
+                                  padding: '10px 0',
+                                  borderBottom: '1px solid var(--border)'
+                                }}
+                              >
+                                <div className="row-between">
+                                  <div style={{ fontSize: 12 }}>
+                                    <strong>
+                                      Q{m.quarter} {m.week_label}:
+                                    </strong>{' '}
+                                    {m.title}{' '}
+                                    {m.allow_image && (
+                                      <span style={{ color: '#38bdf8' }}>
+                                        [📷]
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      color: '#f59e0b',
+                                      fontWeight: 700
+                                    }}
+                                  >
+                                    +{m.xp_reward} XP
+                                  </span>
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    marginTop: 6,
+                                    flexWrap: 'wrap'
+                                  }}
+                                >
+                                  <button
+                                    className="btn btn-ghost"
+                                    style={{
+                                      padding: '5px 10px',
+                                      fontSize: 11
+                                    }}
+                                    onClick={() => setEditingModule(m)}
+                                  >
+                                    <Edit3 size={12} /> Edit / Photo
+                                  </button>
+                                  <button
+                                    className="btn btn-ghost"
+                                    style={{
+                                      padding: '5px 10px',
+                                      fontSize: 11,
+                                      color: m.is_unlocked
+                                        ? '#34d399'
+                                        : '#fbbf24'
+                                    }}
+                                    onClick={async () => {
+                                      const next = await teacherSaveModule({
+                                        ...m,
+                                        is_unlocked: !m.is_unlocked
+                                      });
+                                      setModules(next);
+                                    }}
+                                  >
+                                    {m.is_unlocked ? (
+                                      <>
+                                        <Unlock size={12} /> Unlocked
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Lock size={12} /> Locked
+                                      </>
+                                    )}
+                                  </button>
+                                  <button
+                                    className="btn btn-ghost"
+                                    style={{
+                                      padding: '5px 10px',
+                                      fontSize: 11,
+                                      color: '#f87171'
+                                    }}
+                                    onClick={async () => {
+                                      if (
+                                        confirm(
+                                          `Delete quest "${m.title}"? This removes it from the quest list.`
+                                        )
+                                      ) {
+                                        const next = await teacherDeleteModule(
+                                          m.id
+                                        );
+                                        setModules(next);
+                                      }
+                                    }}
+                                  >
+                                    <Trash2 size={12} /> Delete
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </>
+                        )
+                      ) : (
+                        /* REVIEW & SCORE SUBMITTED QUESTS (ADDITIONAL XP) */
+                        <>
+                          <div className="row-between" style={{ marginBottom: 8 }}>
+                            <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                              Award extra bonus XP & feedback for quality work.
+                            </span>
+                            <button
+                              className="btn btn-ghost"
+                              style={{ padding: '4px 8px', fontSize: 11 }}
+                              onClick={async () =>
+                                setAllQuestSubs(
+                                  await teacherFetchAllQuestSubs()
+                                )
+                              }
+                            >
+                              <RefreshCw size={12} /> Refresh
                             </button>
                           </div>
-                        </div>
-                      ))
-                    ))}
 
-                  {/* TEACHER SECTION 2: REVIEWER / READING MATERIAL EDITOR */}
-                  {teacherSection === 'reviewer' &&
-                    (editingReviewer ? (
+                          {allQuestSubs.length === 0 ? (
+                            <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+                              No quest submissions yet.
+                            </p>
+                          ) : (
+                            allQuestSubs.map((sub) => {
+                              const matchedQuest = modules.find(
+                                (m) => m.id === sub.reference_id
+                              );
+                              const questTitle =
+                                matchedQuest?.title || sub.reference_id;
+                              const isReviewed =
+                                sub.review_status === 'reviewed';
+                              const bonusInput =
+                                questBonusScores[sub.id] ?? 20;
+                              const feedbackInput =
+                                questFeedbackNotes[sub.id] ?? '';
+
+                              return (
+                                <div
+                                  key={sub.id}
+                                  style={{
+                                    padding: 10,
+                                    borderRadius: 10,
+                                    border: '1px solid var(--border)',
+                                    marginBottom: 10,
+                                    background: 'var(--card-alt)'
+                                  }}
+                                >
+                                  <div className="row-between">
+                                    <strong style={{ fontSize: 13 }}>
+                                      {sub.student_name}{' '}
+                                      {sub.student_section
+                                        ? `(${sub.student_section})`
+                                        : ''}
+                                    </strong>
+                                    <span
+                                      className="badge"
+                                      style={{
+                                        color: isReviewed
+                                          ? '#34d399'
+                                          : '#fbbf24'
+                                      }}
+                                    >
+                                      {isReviewed
+                                        ? `REVIEWED (+${sub.bonus_xp} Bonus XP)`
+                                        : 'PENDING REVIEW'}
+                                    </span>
+                                  </div>
+
+                                  <div
+                                    style={{
+                                      fontSize: 11,
+                                      color: '#60a5fa',
+                                      fontWeight: 700,
+                                      marginTop: 4
+                                    }}
+                                  >
+                                    Quest: {questTitle} (Base: +{sub.xp_earned}{' '}
+                                    XP)
+                                  </div>
+
+                                  <p
+                                    style={{
+                                      fontSize: 12.5,
+                                      margin: '8px 0',
+                                      whiteSpace: 'pre-line',
+                                      background: 'var(--card)',
+                                      padding: 8,
+                                      borderRadius: 8
+                                    }}
+                                  >
+                                    {sub.response_text || '(No text provided)'}
+                                  </p>
+
+                                  {sub.image_data && (
+                                    <img
+                                      src={sub.image_data}
+                                      alt="Student quest proof"
+                                      className="preview-img"
+                                    />
+                                  )}
+
+                                  {isReviewed ? (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: '#34d399',
+                                        marginTop: 6
+                                      }}
+                                    >
+                                      ✓ Scored +{sub.bonus_xp} additional XP
+                                      {sub.teacher_feedback
+                                        ? ` — "${sub.teacher_feedback}"`
+                                        : ''}
+                                    </div>
+                                  ) : (
+                                    <div style={{ marginTop: 8 }}>
+                                      <label style={{ fontSize: 11 }}>
+                                        Additional XP Score (0 = base XP only)
+                                      </label>
+                                      <input
+                                        className="input"
+                                        type="number"
+                                        min={0}
+                                        value={bonusInput}
+                                        onChange={(e) =>
+                                          setQuestBonusScores((prev) => ({
+                                            ...prev,
+                                            [sub.id]: Number(e.target.value)
+                                          }))
+                                        }
+                                      />
+                                      <input
+                                        className="input"
+                                        placeholder="Optional teacher feedback note..."
+                                        value={feedbackInput}
+                                        onChange={(e) =>
+                                          setQuestFeedbackNotes((prev) => ({
+                                            ...prev,
+                                            [sub.id]: e.target.value
+                                          }))
+                                        }
+                                      />
+                                      <button
+                                        className="btn btn-accent"
+                                        onClick={async () => {
+                                          const ok =
+                                            await teacherReviewQuestSub(
+                                              sub,
+                                              questTitle,
+                                              bonusInput,
+                                              feedbackInput
+                                            );
+                                          if (!ok) {
+                                            alert(
+                                              'Could not save review. Check internet connection.'
+                                            );
+                                            return;
+                                          }
+                                          alert(
+                                            bonusInput > 0
+                                              ? `Reviewed! +${Math.floor(
+                                                  bonusInput
+                                                )} additional XP sent to ${
+                                                  sub.student_name
+                                                }.`
+                                              : 'Quest marked as reviewed!'
+                                          );
+                                          setAllQuestSubs(
+                                            await teacherFetchAllQuestSubs()
+                                          );
+                                          if (sub.student_id === student.id) {
+                                            await handleSync();
+                                          }
+                                        }}
+                                      >
+                                        <CheckCircle2 size={15} /> Complete
+                                        Review (+
+                                        {Math.max(0, Math.floor(bonusInput))}{' '}
+                                        Bonus XP)
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })
+                          )}
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  {/* TEACHER SECTION 2: LESSONS EDITOR */}
+                  {teacherSection === 'lessons' &&
+                    (editingLesson ? (
                       <div
                         style={{
                           background: 'var(--card-alt)',
@@ -1679,15 +2146,15 @@ export default function App() {
                         }}
                       >
                         <h4 style={{ marginTop: 0 }}>
-                          Edit Reviewer ({editingReviewer.week_label})
+                          Edit Lesson ({editingLesson.week_label})
                         </h4>
-                        <label style={{ fontSize: 12 }}>Topic Title</label>
+                        <label style={{ fontSize: 12 }}>Lesson Title</label>
                         <input
                           className="input"
-                          value={editingReviewer.title}
+                          value={editingLesson.title}
                           onChange={(e) =>
-                            setEditingReviewer({
-                              ...editingReviewer,
+                            setEditingLesson({
+                              ...editingLesson,
                               title: e.target.value
                             })
                           }
@@ -1695,24 +2162,24 @@ export default function App() {
                         <label style={{ fontSize: 12 }}>Key Concepts</label>
                         <input
                           className="input"
-                          value={editingReviewer.key_terms}
+                          value={editingLesson.key_terms}
                           onChange={(e) =>
-                            setEditingReviewer({
-                              ...editingReviewer,
+                            setEditingLesson({
+                              ...editingLesson,
                               key_terms: e.target.value
                             })
                           }
                         />
                         <label style={{ fontSize: 12 }}>
-                          Reading Material / Study Notes
+                          Lesson Content / Study Notes
                         </label>
                         <textarea
                           className="textarea"
                           rows={6}
-                          value={editingReviewer.content}
+                          value={editingLesson.content}
                           onChange={(e) =>
-                            setEditingReviewer({
-                              ...editingReviewer,
+                            setEditingLesson({
+                              ...editingLesson,
                               content: e.target.value
                             })
                           }
@@ -1720,7 +2187,7 @@ export default function App() {
                         <div className="grid-2">
                           <button
                             className="btn btn-ghost"
-                            onClick={() => setEditingReviewer(null)}
+                            onClick={() => setEditingLesson(null)}
                           >
                             Cancel
                           </button>
@@ -1728,27 +2195,27 @@ export default function App() {
                             className="btn btn-accent"
                             onClick={async () => {
                               const updated = await teacherSaveReviewer(
-                                editingReviewer
+                                editingLesson
                               );
                               setReviewers(updated);
-                              setEditingReviewer(null);
+                              setEditingLesson(null);
                             }}
                           >
-                            Save Reviewer
+                            Save Lesson
                           </button>
                         </div>
                       </div>
                     ) : (
-                      reviewers.map((rev) => (
+                      reviewers.map((lesson) => (
                         <div
-                          key={rev.id}
+                          key={lesson.id}
                           style={{
                             padding: '10px 0',
                             borderBottom: '1px solid var(--border)'
                           }}
                         >
                           <div style={{ fontSize: 12, fontWeight: 700 }}>
-                            {rev.title}
+                            {lesson.title}
                           </div>
                           <div
                             style={{
@@ -1760,7 +2227,7 @@ export default function App() {
                             <button
                               className="btn btn-ghost"
                               style={{ padding: '5px 10px', fontSize: 11 }}
-                              onClick={() => setEditingReviewer(rev)}
+                              onClick={() => setEditingLesson(lesson)}
                             >
                               <Edit3 size={12} /> Edit Content
                             </button>
@@ -1769,17 +2236,19 @@ export default function App() {
                               style={{
                                 padding: '5px 10px',
                                 fontSize: 11,
-                                color: rev.is_unlocked ? '#34d399' : '#fbbf24'
+                                color: lesson.is_unlocked
+                                  ? '#34d399'
+                                  : '#fbbf24'
                               }}
                               onClick={async () => {
                                 const next = await teacherSaveReviewer({
-                                  ...rev,
-                                  is_unlocked: !rev.is_unlocked
+                                  ...lesson,
+                                  is_unlocked: !lesson.is_unlocked
                                 });
                                 setReviewers(next);
                               }}
                             >
-                              {rev.is_unlocked ? (
+                              {lesson.is_unlocked ? (
                                 <>
                                   <Unlock size={12} /> Unlocked
                                 </>
@@ -2322,6 +2791,78 @@ export default function App() {
                           Update Student PIN
                         </button>
                       </div>
+
+                      {/* Remove Test Student Account Tool */}
+                      <div
+                        style={{
+                          background: 'var(--card-alt)',
+                          padding: 12,
+                          borderRadius: 12,
+                          marginTop: 12,
+                          border: '1px solid rgba(248, 113, 113, 0.35)'
+                        }}
+                      >
+                        <strong style={{ fontSize: 13, color: '#f87171' }}>
+                          🗑️ Remove Test Student Account
+                        </strong>
+                        <p style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          Permanently deletes the selected student profile
+                          along with their quiz scores, quest submissions, and
+                          XP logs.
+                        </p>
+                        <button
+                          className="btn btn-ghost"
+                          style={{
+                            width: '100%',
+                            color: '#f87171',
+                            borderColor: 'rgba(248, 113, 113, 0.4)'
+                          }}
+                          onClick={async () => {
+                            const roster =
+                              leaderboard.length > 0
+                                ? leaderboard
+                                : [student];
+                            const chosen =
+                              roster.find((s) => s.id === targetStudentId) ||
+                              roster[0];
+                            if (!chosen) return;
+
+                            if (
+                              !confirm(
+                                `Permanently delete "${chosen.full_name}" (${chosen.id}) and all of their test submissions? This cannot be undone.`
+                              )
+                            ) {
+                              return;
+                            }
+
+                            const res = await teacherDeleteStudent(chosen.id);
+                            if (!res.ok) {
+                              alert(res.error || 'Failed to delete student.');
+                              return;
+                            }
+
+                            if (chosen.id === student.id) {
+                              logoutLocalStudent();
+                              setPinCodeInput('');
+                              setStudent(null);
+                              alert(
+                                'Test student deleted and logged out from this device.'
+                              );
+                              return;
+                            }
+
+                            const remaining = getCachedLeaderboard();
+                            setLeaderboard(remaining);
+                            setTargetStudentId(remaining[0]?.id || '');
+                            await handleSync();
+                            alert(
+                              `"${chosen.full_name}" has been permanently removed.`
+                            );
+                          }}
+                        >
+                          <Trash2 size={14} /> Delete Selected Student
+                        </button>
+                      </div>
                     </>
                   )}
                 </>
@@ -2341,11 +2882,11 @@ export default function App() {
           Home
         </button>
         <button
-          className={`nav-item ${tab === 'reviewer' ? 'active' : ''}`}
-          onClick={() => setTab('reviewer')}
+          className={`nav-item ${tab === 'lessons' ? 'active' : ''}`}
+          onClick={() => setTab('lessons')}
         >
           <FileText size={18} />
-          Reviewer
+          Lessons
         </button>
         <button
           className={`nav-item ${tab === 'quiz' ? 'active' : ''}`}

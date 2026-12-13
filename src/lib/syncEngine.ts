@@ -8,6 +8,7 @@ import {
 import type {
   CurriculumModule,
   PendingSyncItem,
+  QuestSubmission,
   ReviewerTopic,
   SpecialTask,
   SpecialTaskSubmission,
@@ -21,6 +22,7 @@ const KEYS = {
   MODULES: 'cq_rdn_modules_v2',
   REVIEWERS: 'cq_rdn_reviewers_v2',
   QUIZ: 'cq_rdn_weekly_quiz_v2',
+  QUIZ_SCORES: 'cq_rdn_quiz_scores_v2',
   SPECIAL_TASKS: 'cq_rdn_special_tasks_v2',
   MY_STASK_SUBS: 'cq_rdn_my_stask_subs_v2',
   CREDITED_STASKS: 'cq_rdn_credited_stasks_v2',
@@ -76,6 +78,17 @@ export function getLocalQuiz(): WeeklyQuiz {
 
 export function saveLocalQuiz(quiz: WeeklyQuiz): void {
   localStorage.setItem(KEYS.QUIZ, JSON.stringify(quiz));
+}
+
+export function getSavedQuizScores(): Record<string, number> {
+  const raw = localStorage.getItem(KEYS.QUIZ_SCORES);
+  return raw ? JSON.parse(raw) : {};
+}
+
+export function saveQuizScore(referenceId: string, score: number): void {
+  const scores = getSavedQuizScores();
+  scores[referenceId] = score;
+  localStorage.setItem(KEYS.QUIZ_SCORES, JSON.stringify(scores));
 }
 
 export function getLocalSpecialTasks(): SpecialTask[] {
@@ -189,11 +202,38 @@ export async function syncWithCloud(): Promise<{
       });
     }
 
-    // 3. Check for new Teacher Bonus / Penalties & Approved Special Tasks
+    // 3. Check for new Teacher Bonus / Penalties, Completed IDs & Approved Special Tasks
     const newAdjustments: XpAdjustment[] = [];
     const newlyApprovedTasks: SpecialTaskSubmission[] = [];
 
     if (student) {
+      // Merge cloud-completed quests & quizzes so retakes stay blocked across devices
+      const { data: remoteSubs } = await supabase
+        .from('submissions')
+        .select('reference_id, activity_type, score')
+        .eq('student_id', student.id)
+        .in('activity_type', ['task', 'quiz']);
+
+      if (remoteSubs && remoteSubs.length > 0) {
+        const mergedIds = new Set(getCompletedIds());
+        const savedScores = getSavedQuizScores();
+        for (const row of remoteSubs as Array<{
+          reference_id: string;
+          activity_type: string;
+          score: number;
+        }>) {
+          mergedIds.add(row.reference_id);
+          if (row.activity_type === 'quiz') {
+            savedScores[row.reference_id] = row.score;
+          }
+        }
+        localStorage.setItem(
+          KEYS.COMPLETED,
+          JSON.stringify(Array.from(mergedIds))
+        );
+        localStorage.setItem(KEYS.QUIZ_SCORES, JSON.stringify(savedScores));
+      }
+
       const seenAdjIds = new Set<string>(
         JSON.parse(localStorage.getItem(KEYS.SEEN_ADJUSTMENTS) || '[]')
       );
@@ -208,7 +248,7 @@ export async function syncWithCloud(): Promise<{
         let updatedXp = student.xp;
         for (const row of adjRows as XpAdjustment[]) {
           if (!seenAdjIds.has(row.id)) {
-            updatedXp = Math.max(0, updatedXp + row.xp_delta);
+            updatedXp = Math.max(0, Math.floor(updatedXp + row.xp_delta));
             seenAdjIds.add(row.id);
             newAdjustments.push(row);
           }
@@ -236,7 +276,7 @@ export async function syncWithCloud(): Promise<{
         let statUpdates = { ...student };
         for (const sub of remoteMySubs as SpecialTaskSubmission[]) {
           if (sub.status === 'approved' && !creditedIds.has(sub.id)) {
-            updatedXp += sub.xp_reward;
+            updatedXp = Math.max(0, Math.floor(updatedXp + sub.xp_reward));
             const st = sub.stat_focus;
             statUpdates = {
               ...statUpdates,
@@ -274,7 +314,7 @@ export async function syncWithCloud(): Promise<{
         .eq('id', student.id);
     }
 
-    // 5. Pull teacher-controlled Modules
+    // 5. Pull teacher-controlled Modules (Quests)
     const { data: remoteModules } = await supabase
       .from('modules')
       .select('*')
@@ -286,7 +326,7 @@ export async function syncWithCloud(): Promise<{
       await supabase.from('modules').upsert(SEED_MODULES);
     }
 
-    // 6. Pull teacher-controlled Reviewers
+    // 6. Pull teacher-controlled Lessons
     const { data: remoteReviewers } = await supabase
       .from('reviewers')
       .select('*')
@@ -324,12 +364,12 @@ export async function syncWithCloud(): Promise<{
       await supabase.from('special_tasks').upsert(SEED_SPECIAL_TASKS);
     }
 
-    // 9. Pull Top 50 Leaderboard
+    // 9. Pull Top 200 Leaderboard
     const { data: leaders } = await supabase
       .from('students')
       .select('*')
       .order('xp', { ascending: false })
-      .limit(50);
+      .limit(200);
 
     if (leaders) {
       localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(leaders));
@@ -377,7 +417,6 @@ export async function authenticateStudentAccount(params: {
     return { ok: false, error: 'Enter your Student ID and a 4-digit PIN.' };
   }
 
-  // Fallback if testing purely offline without Supabase configured
   if (!isCloudConfigured || !supabase || !navigator.onLine) {
     if (params.mode === 'login') {
       return {
@@ -392,9 +431,9 @@ export async function authenticateStudentAccount(params: {
       full_name: (params.fullName || cleanCode).trim(),
       section: params.section || '11-HUMSS',
       guild: params.guild || 'Bayanihan Squad',
-      xp: 50,
+      xp: 0,
       streak: 1,
-      kaalaman: 15,
+      kaalaman: 10,
       pagsusuri: 10,
       pakikiisa: 10,
       pagkilos: 10
@@ -437,6 +476,7 @@ export async function authenticateStudentAccount(params: {
 export function logoutLocalStudent(): void {
   localStorage.removeItem(KEYS.STUDENT);
   localStorage.removeItem(KEYS.COMPLETED);
+  localStorage.removeItem(KEYS.QUIZ_SCORES);
   localStorage.removeItem(KEYS.MY_STASK_SUBS);
   localStorage.removeItem(KEYS.CREDITED_STASKS);
   localStorage.removeItem(KEYS.SEEN_ADJUSTMENTS);
@@ -455,17 +495,142 @@ export async function teacherResetStudentPin(
   return !error;
 }
 
+export async function teacherDeleteStudent(
+  studentId: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return {
+      ok: false,
+      error: 'Internet connection is required to delete a student from the server.'
+    };
+  }
+
+  const { data, error } = await supabase.rpc('delete_student_account', {
+    p_student_id: studentId
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  const result = data as { ok: boolean; error?: string } | null;
+  if (!result?.ok) {
+    return { ok: false, error: result?.error || 'Could not delete student.' };
+  }
+
+  const filteredLeaderboard = getCachedLeaderboard().filter(
+    (s) => s.id !== studentId
+  );
+  localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(filteredLeaderboard));
+
+  return { ok: true };
+}
+
 /* ================= TEACHER CLOUD HELPERS ================= */
 
 export async function teacherSaveModule(
   mod: CurriculumModule
 ): Promise<CurriculumModule[]> {
-  const updated = getLocalModules().map((m) => (m.id === mod.id ? mod : m));
+  const existing = getLocalModules();
+  const exists = existing.some((m) => m.id === mod.id);
+  const updated = exists
+    ? existing.map((m) => (m.id === mod.id ? mod : m))
+    : [...existing, mod];
   saveLocalModules(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
     await supabase.from('modules').upsert(mod);
   }
   return updated;
+}
+
+export async function teacherDeleteModule(
+  moduleId: string
+): Promise<CurriculumModule[]> {
+  const updated = getLocalModules().filter((m) => m.id !== moduleId);
+  saveLocalModules(updated);
+  if (isCloudConfigured && supabase && navigator.onLine) {
+    await supabase.from('modules').delete().eq('id', moduleId);
+  }
+  return updated;
+}
+
+export async function teacherFetchAllQuestSubs(): Promise<QuestSubmission[]> {
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return [];
+  }
+
+  const [{ data: subRows }, { data: studentRows }] = await Promise.all([
+    supabase
+      .from('submissions')
+      .select('*')
+      .eq('activity_type', 'task')
+      .order('created_at', { ascending: false }),
+    supabase.from('students').select('id, full_name, section')
+  ]);
+
+  const studentMap = new Map<string, { full_name: string; section: string }>();
+  if (studentRows) {
+    for (const s of studentRows as Array<{
+      id: string;
+      full_name: string;
+      section: string;
+    }>) {
+      studentMap.set(s.id, { full_name: s.full_name, section: s.section });
+    }
+  }
+
+  return ((subRows as QuestSubmission[]) || []).map((row) => {
+    const info = studentMap.get(row.student_id);
+    return {
+      ...row,
+      bonus_xp: row.bonus_xp || 0,
+      review_status: row.review_status || 'pending',
+      student_name: info?.full_name || row.student_id,
+      student_section: info?.section || ''
+    };
+  });
+}
+
+export async function teacherReviewQuestSub(
+  sub: QuestSubmission,
+  questTitle: string,
+  additionalXp: number,
+  feedback: string
+): Promise<boolean> {
+  if (!isCloudConfigured || !supabase || !navigator.onLine) return false;
+
+  const safeBonus = Math.max(0, Math.floor(additionalXp));
+  const cleanFeedback = feedback.trim();
+
+  const { error } = await supabase
+    .from('submissions')
+    .update({
+      score: safeBonus,
+      bonus_xp: safeBonus,
+      review_status: 'reviewed',
+      teacher_feedback: cleanFeedback || null,
+      reviewed_at: new Date().toISOString()
+    })
+    .eq('id', sub.id);
+
+  if (error) return false;
+
+  if (safeBonus > 0) {
+    const reasonText = cleanFeedback
+      ? `Quest Review ("${questTitle}"): +${safeBonus} Bonus XP — ${cleanFeedback}`
+      : `Quest Review ("${questTitle}"): +${safeBonus} Bonus XP`;
+
+    await supabase.from('xp_adjustments').insert({
+      id: `qrev-${sub.id}-${Date.now()}`,
+      student_id: sub.student_id,
+      student_name: sub.student_name || sub.student_id,
+      xp_delta: safeBonus,
+      reason: reasonText,
+      is_seen: false
+    });
+  }
+
+  return true;
 }
 
 export async function teacherSaveReviewer(
@@ -549,6 +714,7 @@ export async function teacherExportGradebookCsv(): Promise<void> {
     activity_type: string;
     reference_id: string;
     score: number;
+    bonus_xp?: number;
   }> = [];
 
   if (isCloudConfigured && supabase && navigator.onLine) {
@@ -560,7 +726,7 @@ export async function teacherExportGradebookCsv(): Promise<void> {
 
     const { data: subData } = await supabase
       .from('submissions')
-      .select('student_id, activity_type, reference_id, score');
+      .select('student_id, activity_type, reference_id, score, bonus_xp');
     if (subData) submissions = subData;
   }
 
@@ -572,7 +738,8 @@ export async function teacherExportGradebookCsv(): Promise<void> {
     'Guild',
     'Total XP',
     'Quiz Average (%)',
-    'Completed Modules',
+    'Completed Quests',
+    'Quest Bonus XP',
     'Kaalaman',
     'Pagsusuri',
     'Pakikiisa',
@@ -591,11 +758,14 @@ export async function teacherExportGradebookCsv(): Promise<void> {
           )
         : 0;
 
+    const questSubs = mySubs.filter((sub) => sub.activity_type === 'task');
     const completedModulesCount = new Set(
-      mySubs
-        .filter((sub) => sub.activity_type === 'task')
-        .map((sub) => sub.reference_id)
+      questSubs.map((sub) => sub.reference_id)
     ).size;
+    const questBonusTotal = questSubs.reduce(
+      (acc, q) => acc + (q.bonus_xp || 0),
+      0
+    );
 
     const escapeCsv = (val: string | number) =>
       `"${String(val).replace(/"/g, '""')}"`;
@@ -607,6 +777,7 @@ export async function teacherExportGradebookCsv(): Promise<void> {
       s.xp,
       avgPct,
       completedModulesCount,
+      questBonusTotal,
       s.kaalaman,
       s.pagsusuri,
       s.pakikiisa,

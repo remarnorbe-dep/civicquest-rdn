@@ -108,3 +108,22 @@ export interface PendingSyncItem {
   image_data?: string | null;
   created_at: string;
 }
+
+export interface QuestSubmission {
+  id: string;
+  client_sync_id: string;
+  student_id: string;
+  student_name?: string;
+  student_section?: string;
+  activity_type: string;
+  reference_id: string;
+  score: number;
+  xp_earned: number;
+  bonus_xp: number;
+  review_status: 'pending' | 'reviewed';
+  teacher_feedback?: string | null;
+  response_text?: string | null;
+  image_data?: string | null;
+  created_at: string;
+  reviewed_at?: string | null;
+}
