@@ -172,28 +172,7 @@ export async function syncWithCloud(): Promise<{
     let student = getLocalStudent();
     const queue = getPendingQueue();
 
-    // 1. Push queued offline quiz/quest submissions
-    if (queue.length > 0) {
-      const payload = queue.map((q) => ({
-        client_sync_id: q.client_sync_id,
-        student_id: q.student_id,
-        activity_type: q.activity_type,
-        reference_id: q.reference_id,
-        score: q.score,
-        xp_earned: q.xp_earned,
-        response_text: q.response_text || null,
-        image_data: q.image_data || null,
-        created_at: q.created_at
-      }));
-      const { error: subErr } = await supabase
-        .from('submissions')
-        .upsert(payload, { onConflict: 'client_sync_id' });
-      if (!subErr) {
-        localStorage.setItem(KEYS.QUEUE, JSON.stringify([]));
-      }
-    }
-
-    // 2. Push any locally queued special task submissions
+    // 1. Push any locally queued special task submissions
     const myLocalSubs = getMySpecialTaskSubmissions();
     if (myLocalSubs.length > 0) {
       await supabase.from('special_task_submissions').upsert(myLocalSubs, {
@@ -202,38 +181,11 @@ export async function syncWithCloud(): Promise<{
       });
     }
 
-    // 3. Check for new Teacher Bonus / Penalties, Completed IDs & Approved Special Tasks
+    // 2. Check for new Teacher Bonus / Penalties & Approved Special Tasks
     const newAdjustments: XpAdjustment[] = [];
     const newlyApprovedTasks: SpecialTaskSubmission[] = [];
 
     if (student) {
-      // Merge cloud-completed quests & quizzes so retakes stay blocked across devices
-      const { data: remoteSubs } = await supabase
-        .from('submissions')
-        .select('reference_id, activity_type, score')
-        .eq('student_id', student.id)
-        .in('activity_type', ['task', 'quiz']);
-
-      if (remoteSubs && remoteSubs.length > 0) {
-        const mergedIds = new Set(getCompletedIds());
-        const savedScores = getSavedQuizScores();
-        for (const row of remoteSubs as Array<{
-          reference_id: string;
-          activity_type: string;
-          score: number;
-        }>) {
-          mergedIds.add(row.reference_id);
-          if (row.activity_type === 'quiz') {
-            savedScores[row.reference_id] = row.score;
-          }
-        }
-        localStorage.setItem(
-          KEYS.COMPLETED,
-          JSON.stringify(Array.from(mergedIds))
-        );
-        localStorage.setItem(KEYS.QUIZ_SCORES, JSON.stringify(savedScores));
-      }
-
       const seenAdjIds = new Set<string>(
         JSON.parse(localStorage.getItem(KEYS.SEEN_ADJUSTMENTS) || '[]')
       );
@@ -261,7 +213,6 @@ export async function syncWithCloud(): Promise<{
         );
       }
 
-      // Sync student's special task submission statuses
       const { data: remoteMySubs } = await supabase
         .from('special_task_submissions')
         .select('*')
@@ -296,25 +247,44 @@ export async function syncWithCloud(): Promise<{
         }
       }
 
-      // 4. Update student's latest XP & stats in cloud (preserves pin_code)
-      await supabase
-        .from('students')
-        .update({
-          full_name: student.full_name,
-          section: student.section,
-          guild: student.guild,
-          xp: student.xp,
-          streak: student.streak,
-          kaalaman: student.kaalaman,
-          pagsusuri: student.pagsusuri,
-          pakikiisa: student.pakikiisa,
-          pagkilos: student.pagkilos,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', student.id);
+      // 3. Atomically sync student XP, queued submissions & pull leaderboard
+      const { data: syncData, error: syncErr } = await supabase.rpc(
+        'sync_student_progress',
+        {
+          p_student: student,
+          p_submissions: queue
+        }
+      );
+
+      if (!syncErr && syncData?.ok) {
+        localStorage.setItem(KEYS.QUEUE, JSON.stringify([]));
+
+        if (Array.isArray(syncData.completed_ids)) {
+          const mergedIds = new Set([
+            ...getCompletedIds(),
+            ...syncData.completed_ids
+          ]);
+          localStorage.setItem(
+            KEYS.COMPLETED,
+            JSON.stringify(Array.from(mergedIds))
+          );
+        }
+
+        if (Array.isArray(syncData.leaderboard)) {
+          localStorage.setItem(
+            KEYS.LEADERBOARD,
+            JSON.stringify(syncData.leaderboard)
+          );
+        }
+      }
+    } else {
+      const { data: leaders } = await supabase.rpc('get_leaderboard');
+      if (Array.isArray(leaders)) {
+        localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(leaders));
+      }
     }
 
-    // 5. Pull teacher-controlled Modules (Quests)
+    // 4. Pull teacher-controlled Modules (Quests)
     const { data: remoteModules } = await supabase
       .from('modules')
       .select('*')
@@ -326,7 +296,7 @@ export async function syncWithCloud(): Promise<{
       await supabase.from('modules').upsert(SEED_MODULES);
     }
 
-    // 6. Pull teacher-controlled Lessons
+    // 5. Pull teacher-controlled Lessons
     const { data: remoteReviewers } = await supabase
       .from('reviewers')
       .select('*')
@@ -338,7 +308,7 @@ export async function syncWithCloud(): Promise<{
       await supabase.from('reviewers').upsert(SEED_REVIEWERS);
     }
 
-    // 7. Pull teacher-controlled Weekly Quiz
+    // 6. Pull teacher-controlled Weekly Quiz
     const { data: remoteQuiz } = await supabase
       .from('weekly_quizzes')
       .select('*')
@@ -351,7 +321,7 @@ export async function syncWithCloud(): Promise<{
       await supabase.from('weekly_quizzes').upsert(SEED_WEEKLY_QUIZ);
     }
 
-    // 8. Pull active Special Tasks
+    // 7. Pull active Special Tasks
     const { data: remoteTasks } = await supabase
       .from('special_tasks')
       .select('*')
@@ -362,17 +332,6 @@ export async function syncWithCloud(): Promise<{
       saveLocalSpecialTasks(remoteTasks as SpecialTask[]);
     } else {
       await supabase.from('special_tasks').upsert(SEED_SPECIAL_TASKS);
-    }
-
-    // 9. Pull Top 200 Leaderboard
-    const { data: leaders } = await supabase
-      .from('students')
-      .select('*')
-      .order('xp', { ascending: false })
-      .limit(200);
-
-    if (leaders) {
-      localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(leaders));
     }
 
     return {
