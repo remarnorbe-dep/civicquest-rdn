@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -224,6 +224,36 @@ function parseQuizCodePayload(raw: string): {
         : undefined,
     questions
   };
+}
+
+function shuffleQuestionsForStudent(
+  questions: QuizQuestion[],
+  seedKey: string
+): QuizQuestion[] {
+  if (questions.length <= 1) return questions;
+
+  // FNV-1a hash turns (studentId + quizRefId) into a unique seed per student & quiz
+  let hash = 2166136261;
+  for (let i = 0; i < seedKey.length; i++) {
+    hash ^= seedKey.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  // Mulberry32 PRNG
+  let state = hash >>> 0;
+  const nextRand = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const copy = [...questions];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 export default function App() {
@@ -476,6 +506,16 @@ export default function App() {
     }
   }
 
+  const currentQuizRefId = `${quiz.id}-${quiz.week_label}`;
+  const shuffledQuizQuestions = useMemo(
+    () =>
+      shuffleQuestionsForStudent(
+        quiz.questions,
+        `${student?.id || 'guest'}:${currentQuizRefId}`
+      ),
+    [quiz.questions, student?.id, currentQuizRefId]
+  );
+
   // Two-Tab Register / Log In Screen
   if (!student) {
     return (
@@ -630,7 +670,6 @@ export default function App() {
   const currentPopup = popupQueue[0] || null;
   const xpPerItem = quiz.xp_per_question || 10;
 
-  const currentQuizRefId = `${quiz.id}-${quiz.week_label}`;
   const isQuizCompleted = completedIds.includes(currentQuizRefId);
   const recordedQuizScore =
     savedQuizScores[currentQuizRefId] !== undefined
@@ -1104,7 +1143,7 @@ export default function App() {
           </div>
           <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>{quiz.title}</h3>
 
-          {quiz.questions.length === 0 ? (
+          {shuffledQuizQuestions.length === 0 ? (
             <p style={{ fontSize: 13, color: 'var(--muted)' }}>
               No quiz questions published yet. Ask your teacher to add items in
               Teacher Hub!
@@ -1116,7 +1155,7 @@ export default function App() {
               {recordedQuizScore !== null && (
                 <>
                   <div style={{ fontSize: 16, fontWeight: 700 }}>
-                    Score: {recordedQuizScore} / {quiz.questions.length}
+                    Score: {recordedQuizScore} / {shuffledQuizQuestions.length}
                   </div>
                   <p style={{ color: '#34d399', fontWeight: 700 }}>
                     +{recordedQuizScore * xpPerItem} Civic XP Earned (
@@ -1136,96 +1175,105 @@ export default function App() {
               </p>
             </div>
           ) : (
-            <>
-              <div
-                className="row-between"
-                style={{ fontSize: 12, color: 'var(--muted)' }}
-              >
-                <span>
-                  Question {qIndex + 1} of {quiz.questions.length}
-                </span>
-                <span>Current Score: {quizScore} pts</span>
-              </div>
-              <p style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.4 }}>
-                {quiz.questions[qIndex].question_text}
-              </p>
+            (() => {
+              const safeIndex = Math.min(
+                qIndex,
+                shuffledQuizQuestions.length - 1
+              );
+              const currentQuestion = shuffledQuizQuestions[safeIndex];
 
-              {quiz.questions[qIndex].options.map((opt, idx) => {
-                const isPicked = selectedOpt === idx;
-                const isRight = idx === quiz.questions[qIndex].correct_index;
-                let border = 'var(--border)';
-                if (selectedOpt !== null) {
-                  if (isRight) border = 'var(--success)';
-                  else if (isPicked) border = 'var(--danger)';
-                }
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      if (selectedOpt !== null) return;
-                      setSelectedOpt(idx);
-                      if (idx === quiz.questions[qIndex].correct_index) {
-                        setQuizScore((s) => s + 1);
-                      }
-                    }}
-                    className="tile-btn"
-                    style={{
-                      width: '100%',
-                      marginBottom: 8,
-                      borderColor: border,
-                      borderWidth: 2
-                    }}
+              return (
+                <>
+                  <div
+                    className="row-between"
+                    style={{ fontSize: 12, color: 'var(--muted)' }}
                   >
-                    {opt}
-                  </button>
-                );
-              })}
+                    <span>
+                      Question {safeIndex + 1} of {shuffledQuizQuestions.length}
+                    </span>
+                    <span>Current Score: {quizScore} pts</span>
+                  </div>
+                  <p style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.4 }}>
+                    {currentQuestion.question_text}
+                  </p>
 
-              {selectedOpt !== null && (
-                <div
-                  style={{
-                    background: 'var(--card-alt)',
-                    padding: 10,
-                    borderRadius: 10,
-                    fontSize: 12,
-                    marginBottom: 10
-                  }}
-                >
-                  <strong>Explanation:</strong>{' '}
-                  {quiz.questions[qIndex].explanation}
-                </div>
-              )}
-
-              {selectedOpt !== null && (
-                <button
-                  className="btn btn-primary"
-                  onClick={() => {
-                    if (qIndex + 1 < quiz.questions.length) {
-                      setQIndex(qIndex + 1);
-                      setSelectedOpt(null);
-                    } else {
-                      const earned = quizScore * xpPerItem;
-                      markCompletedId(currentQuizRefId);
-                      setCompletedIds(getCompletedIds());
-                      saveQuizScore(currentQuizRefId, quizScore);
-                      setSavedQuizScores(getSavedQuizScores());
-                      rewardStudent(
-                        earned,
-                        'kaalaman',
-                        'quiz',
-                        currentQuizRefId,
-                        quizScore
-                      );
-                      setQuizFinished(true);
+                  {currentQuestion.options.map((opt, idx) => {
+                    const isPicked = selectedOpt === idx;
+                    const isRight = idx === currentQuestion.correct_index;
+                    let border = 'var(--border)';
+                    if (selectedOpt !== null) {
+                      if (isRight) border = 'var(--success)';
+                      else if (isPicked) border = 'var(--danger)';
                     }
-                  }}
-                >
-                  {qIndex + 1 < quiz.questions.length
-                    ? 'Next Question'
-                    : `Finish & Claim +${quizScore * xpPerItem} XP`}
-                </button>
-              )}
-            </>
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => {
+                          if (selectedOpt !== null) return;
+                          setSelectedOpt(idx);
+                          if (idx === currentQuestion.correct_index) {
+                            setQuizScore((s) => s + 1);
+                          }
+                        }}
+                        className="tile-btn"
+                        style={{
+                          width: '100%',
+                          marginBottom: 8,
+                          borderColor: border,
+                          borderWidth: 2
+                        }}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
+
+                  {selectedOpt !== null && (
+                    <div
+                      style={{
+                        background: 'var(--card-alt)',
+                        padding: 10,
+                        borderRadius: 10,
+                        fontSize: 12,
+                        marginBottom: 10
+                      }}
+                    >
+                      <strong>Explanation:</strong> {currentQuestion.explanation}
+                    </div>
+                  )}
+
+                  {selectedOpt !== null && (
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => {
+                        if (safeIndex + 1 < shuffledQuizQuestions.length) {
+                          setQIndex(safeIndex + 1);
+                          setSelectedOpt(null);
+                        } else {
+                          const earned = quizScore * xpPerItem;
+                          markCompletedId(currentQuizRefId);
+                          setCompletedIds(getCompletedIds());
+                          saveQuizScore(currentQuizRefId, quizScore);
+                          setSavedQuizScores(getSavedQuizScores());
+                          rewardStudent(
+                            earned,
+                            'kaalaman',
+                            'quiz',
+                            currentQuizRefId,
+                            quizScore
+                          );
+                          setQuizFinished(true);
+                        }
+                      }}
+                    >
+                      {safeIndex + 1 < shuffledQuizQuestions.length
+                        ? 'Next Question'
+                        : `Finish & Claim +${quizScore * xpPerItem} XP`}
+                    </button>
+                  )}
+                </>
+              );
+            })()
           )}
         </div>
       )}
