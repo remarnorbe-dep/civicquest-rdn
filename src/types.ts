@@ -374,3 +374,56 @@ export interface QuizHistoryItem {
   xp_earned: number;
   created_at: string;
 }
+
+// ================== TEACHER STUDENT PROFILES & PROGRESS ==================
+
+export interface TeacherStudentQuestItem {
+  id: string;
+  reference_id: string;
+  title: string;
+  xp_earned: number;
+  bonus_xp: number;
+  review_status: 'pending' | 'reviewed' | string;
+  teacher_feedback?: string | null;
+  created_at: string;
+}
+
+export interface TeacherStudentSpecialTaskItem {
+  id: string;
+  task_id: string;
+  title: string;
+  status: 'pending' | 'approved' | 'rejected' | string;
+  xp_reward: number;
+  created_at: string;
+}
+
+export interface TeacherStudentAdjustmentItem {
+  id: string;
+  xp_delta: number;
+  reason: string;
+  is_seen: boolean;
+  created_at: string;
+}
+
+export interface TeacherStudentProfile {
+  id: string;
+  student_code: string;
+  full_name: string;
+  pin_code: string;
+  section: string;
+  guild: string;
+  xp: number;
+  streak: number;
+  integrity: number;
+  malasakit: number;
+  foresight: number;
+  lipunan_index: number;
+  mamamayan_index: number;
+  nation_score: number;
+  updated_at?: string | null;
+  quiz_history: QuizHistoryItem[];
+  quiz_avg_pct: number | null;
+  finished_quests: TeacherStudentQuestItem[];
+  special_tasks: TeacherStudentSpecialTaskItem[];
+  xp_adjustments: TeacherStudentAdjustmentItem[];
+}

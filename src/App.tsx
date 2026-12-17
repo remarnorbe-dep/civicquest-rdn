@@ -39,6 +39,7 @@ import {
 import { CivicQuestSplash, LoginMissionModal } from './components/IntroOverlays';
 import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
+import { TeacherStudentsTab } from './components/TeacherStudentsTab';
 import type {
   CivicStatKey,
   CurriculumModule,
@@ -403,7 +404,7 @@ export default function App() {
   const [teacherUnlocked, setTeacherUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [teacherSection, setTeacherSection] = useState<
-    'quests' | 'lessons' | 'quiz' | 'special' | 'bonus'
+    'quests' | 'lessons' | 'quiz' | 'special' | 'bonus' | 'students'
   >('quests');
 
   // Teacher Quest Manager & Submission Review
@@ -2654,7 +2655,8 @@ export default function App() {
                         ['lessons', 'Lessons'],
                         ['quiz', '10-Item Quiz'],
                         ['special', 'Special Tasks'],
-                        ['bonus', 'Bonus/Penalties']
+                        ['bonus', 'Bonus/Penalties'],
+                        ['students', 'Students']
                       ] as [typeof teacherSection, string][]
                     ).map(([key, label]) => (
                       <button
@@ -4326,6 +4328,13 @@ export default function App() {
                         </button>
                       </div>
                     </>
+                  )}
+                  {teacherSection === 'students' && (
+                    <TeacherStudentsTab
+                      onRosterUpdated={() => {
+                        if (navigator.onLine) handleSync();
+                      }}
+                    />
                   )}
                 </>
               )}

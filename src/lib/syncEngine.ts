@@ -15,6 +15,7 @@ import type {
   SpecialTask,
   SpecialTaskSubmission,
   StudentProfile,
+  TeacherStudentProfile,
   WeeklyQuiz,
   XpAdjustment
 } from '../types';
@@ -666,6 +667,30 @@ export async function teacherFetchAllQuestSubs(): Promise<QuestSubmission[]> {
     student_name: row.student_name || row.student_id,
     student_section: row.student_section || ''
   }));
+}
+
+export async function teacherFetchStudentProfiles(): Promise<{
+  ok: boolean;
+  rows: TeacherStudentProfile[];
+  error?: string;
+}> {
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return {
+      ok: false,
+      rows: [],
+      error: 'Connect to the internet to load student profiles and progress.'
+    };
+  }
+
+  const { data, error } = await supabase.rpc('get_teacher_student_profiles');
+  if (error) {
+    return { ok: false, rows: [], error: error.message };
+  }
+  if (!Array.isArray(data)) {
+    return { ok: true, rows: [] };
+  }
+
+  return { ok: true, rows: data as TeacherStudentProfile[] };
 }
 
 export async function teacherReviewQuestSub(
