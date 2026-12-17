@@ -1,4 +1,5 @@
 import { supabase, isCloudConfigured } from './supabase';
+import { syncNationWithCloud } from './nationClient';
 import {
   SEED_MODULES,
   SEED_REVIEWERS,
@@ -340,6 +341,11 @@ export async function syncWithCloud(): Promise<{
           await supabase.rpc('create_special_task', { p_task: seedTask });
         }
       }
+    }
+
+    // 8. Sync Nation state, active national events, and AI evaluation queue
+    if (student) {
+      await syncNationWithCloud(student.id);
     }
 
     if (syncWarning) {

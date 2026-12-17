@@ -13,8 +13,10 @@ import {
   FileText,
   Flame,
   Gift,
+  Globe,
   Home,
   Lock,
+  Megaphone,
   Medal,
   PlusCircle,
   RefreshCw,
@@ -26,9 +28,15 @@ import {
   Unlock,
   Zap
 } from 'lucide-react';
+import { NationPanel } from './components/NationPanel';
 import type {
   CivicStatKey,
   CurriculumModule,
+  NationLeaderboardRow,
+  NationState,
+  NationZone,
+  NationalEvent,
+  NationalEventCategory,
   QuestSubmission,
   QuizQuestion,
   ReviewerTopic,
@@ -74,6 +82,16 @@ import {
   teacherSaveReviewer,
   teacherSaveWeeklyQuiz
 } from './lib/syncEngine';
+import {
+  getLocalNationLeaderboard,
+  getLocalNationState,
+  getLocalNationalEvents,
+  getPendingAiQueue,
+  recordQuizNationBoost,
+  submitCivicActionForNation,
+  teacherSaveNationalEvent
+} from './lib/nationClient';
+import { getMultiplierLabel, getStatMultiplier } from './lib/nationEngine';
 
 const AI_QUIZ_PROMPT_TEMPLATE = `Generate a JSON quiz for CivicQuest by RDN. Return ONLY valid JSON (no extra commentary) matching this exact format:
 
@@ -289,6 +307,19 @@ export default function App() {
   const [syncMsg, setSyncMsg] = useState<string>('Ready');
   const [syncing, setSyncing] = useState<boolean>(false);
 
+  const [showNationView, setShowNationView] = useState(false);
+  const [nationState, setNationState] = useState<NationState | null>(null);
+  const [nationalEvents, setNationalEvents] = useState<NationalEvent[]>(getLocalNationalEvents());
+  const [nationLeaderboard, setNationLeaderboard] = useState<NationLeaderboardRow[]>(
+    getLocalNationLeaderboard()
+  );
+  const [leaderboardMode, setLeaderboardMode] = useState<'xp' | 'nation'>('xp');
+  const [nationToast, setNationToast] = useState('');
+  const [evtTitle, setEvtTitle] = useState('');
+  const [evtDesc, setEvtDesc] = useState('');
+  const [evtCat, setEvtCat] = useState<NationalEventCategory>('Governance');
+  const [evtZone, setEvtZone] = useState<NationZone | ''>('');
+
   // Bonus / Penalty Pop-Up Queue
   const [popupQueue, setPopupQueue] = useState<XpAdjustment[]>([]);
 
@@ -388,6 +419,14 @@ export default function App() {
   const [resetPinValue, setResetPinValue] = useState('1234');
 
   useEffect(() => {
+    if (student?.id) {
+      setNationState(getLocalNationState(student.id));
+      setNationalEvents(getLocalNationalEvents());
+      setNationLeaderboard(getLocalNationLeaderboard());
+    }
+  }, [student?.id]);
+
+  useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
       handleSync();
@@ -439,6 +478,12 @@ export default function App() {
     }
 
     setPendingCount(getPendingQueue().length);
+
+    if (student?.id) {
+      setNationState(getLocalNationState(student.id));
+      setNationalEvents(getLocalNationalEvents());
+      setNationLeaderboard(getLocalNationLeaderboard());
+    }
 
     if (res.newAdjustments.length > 0) {
       setPopupQueue((prev) => [...prev, ...res.newAdjustments]);
@@ -844,6 +889,76 @@ export default function App() {
       {/* ================= TAB 1: HOME ================= */}
       {tab === 'home' && (
         <>
+          {showNationView && nationState && (
+            <NationPanel
+              state={nationState}
+              events={nationalEvents}
+              pendingCount={getPendingAiQueue().length}
+              onBack={() => setShowNationView(false)}
+              onRefresh={() => {
+                if (navigator.onLine) handleSync();
+              }}
+            />
+          )}
+
+          {!showNationView && nationState && (
+            <div className="card" style={{ marginBottom: 12 }}>
+              <div className="row-between">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Globe color="#38bdf8" size={17} />
+                  <strong style={{ fontSize: 14 }}>Nation Score</strong>
+                </div>
+                <span className="badge" style={{ color: '#38bdf8' }}>
+                  {nationState.nation_score.toFixed(1)} / 2,000
+                </span>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  height: 8,
+                  borderRadius: 999,
+                  overflow: 'hidden',
+                  background: 'var(--card-alt)',
+                  margin: '8px 0 6px'
+                }}
+              >
+                <div style={{ width: `${(nationState.lipunan_index / 2000) * 100}%`, background: '#38bdf8' }} />
+                <div style={{ width: `${(nationState.mamamayan_index / 2000) * 100}%`, background: '#34d399' }} />
+              </div>
+              <div className="row-between" style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 10 }}>
+                <span>LIPUNAN: {nationState.lipunan_index.toFixed(1)}</span>
+                <span>MAMAMAYAN: {nationState.mamamayan_index.toFixed(1)}</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
+                {[
+                  { label: 'Integrity', val: nationState.stats.integrity },
+                  { label: 'Malasakit', val: nationState.stats.malasakit },
+                  { label: 'Foresight', val: nationState.stats.foresight }
+                ].map((st) => {
+                  const m = getStatMultiplier(st.val);
+                  const color = m === 1.5 ? 'var(--success)' : m === 1 ? '#f59e0b' : 'var(--danger)';
+                  return (
+                    <div key={st.label} style={{ background: 'var(--card-alt)', padding: '6px 4px', borderRadius: 8, textAlign: 'center', fontSize: 11 }}>
+                      <div style={{ color: 'var(--muted)' }}>{st.label}</div>
+                      <div style={{ fontWeight: 800, fontSize: 13 }}>
+                        {Math.round(st.val)}{' '}
+                        <span style={{ color, fontSize: 10 }}>({getMultiplierLabel(st.val)})</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {nationToast && (
+                <div style={{ background: 'var(--card-alt)', padding: 8, borderRadius: 8, fontSize: 11, color: '#34d399', marginBottom: 8 }}>
+                  {nationToast}
+                </div>
+              )}
+              <button className="btn btn-primary" onClick={() => setShowNationView(true)}>
+                Open Nation Dashboard (10 Pillars • 1,000 Citizens)
+              </button>
+            </div>
+          )}
+
           {nextQuest && (
             <div
               className="card"
@@ -1262,6 +1377,18 @@ export default function App() {
                             currentQuizRefId,
                             quizScore
                           );
+                          if (student) {
+                            void recordQuizNationBoost(
+                              student.id,
+                              quizScore,
+                              shuffledQuizQuestions.length,
+                              currentQuizRefId,
+                              quiz.title
+                            ).then((updatedNation) => {
+                              setNationState(updatedNation);
+                              setNationToast(updatedNation.last_mentor_feedback);
+                            });
+                          }
                           setQuizFinished(true);
                         }
                       }}
@@ -1399,6 +1526,16 @@ export default function App() {
                           taskAnswer.trim(),
                           taskImage
                         );
+                        void submitCivicActionForNation(student.id, {
+                          source_type: 'task',
+                          reference_id: `${activeModule.id}:${student.id}`,
+                          title: activeModule.title,
+                          prompt: activeModule.task_prompt,
+                          student_response: taskAnswer.trim()
+                        }).then((res) => {
+                          setNationState(res.state);
+                          setNationToast(res.message);
+                        });
                         setTaskAnswer('');
                         setTaskImage(null);
                         setActiveModule(null);
@@ -1545,6 +1682,16 @@ export default function App() {
                   const nextSubs = [newSub, ...mySpecialSubs];
                   saveMySpecialTaskSubmissions(nextSubs);
                   setMySpecialSubs(nextSubs);
+                  void submitCivicActionForNation(student.id, {
+                    source_type: 'special_task',
+                    reference_id: newSub.id,
+                    title: activeSpecialTask.title,
+                    prompt: activeSpecialTask.description,
+                    student_response: specialAnswer.trim()
+                  }).then((res) => {
+                    setNationState(res.state);
+                    setNationToast(res.message);
+                  });
                   setSpecialAnswer('');
                   setSpecialImage(null);
                   setActiveSpecialTask(null);
@@ -1628,6 +1775,48 @@ export default function App() {
           </div>
 
           {hubSubTab === 'ranks' ? (
+            <>
+              <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+                <button
+                  className={`btn ${leaderboardMode === 'xp' ? 'btn-primary' : ''}`}
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => setLeaderboardMode('xp')}
+                >
+                  Player XP
+                </button>
+                <button
+                  className={`btn ${leaderboardMode === 'nation' ? 'btn-primary' : ''}`}
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => setLeaderboardMode('nation')}
+                >
+                  Nation Score
+                </button>
+              </div>
+              {leaderboardMode === 'nation' ? (
+                nationLeaderboard.length === 0 ? (
+                  <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    Sync online to load the Nation Score rankings.
+                  </p>
+                ) : (
+                  nationLeaderboard.map((row, i) => (
+                    <div
+                      key={row.id}
+                      className="row-between"
+                      style={{ background: 'var(--card-alt)', padding: '8px 10px', borderRadius: 10, marginBottom: 6, fontSize: 12 }}
+                    >
+                      <div>
+                        <strong>#{i + 1} {row.full_name}</strong>
+                        <div style={{ fontSize: 10, color: 'var(--muted)' }}>
+                          {row.section} • L: {Number(row.lipunan_index).toFixed(0)} | M: {Number(row.mamamayan_index).toFixed(0)}
+                        </div>
+                      </div>
+                      <span className="badge" style={{ color: '#38bdf8', fontWeight: 700 }}>
+                        {Number(row.nation_score).toFixed(1)}
+                      </span>
+                    </div>
+                  ))
+                )
+              ) : (
             (() => {
               const rankedList =
                 leaderboard.length > 0 ? leaderboard : [student];
@@ -1959,6 +2148,8 @@ export default function App() {
                 </>
               );
             })()
+              )}
+            </>
           ) : (
             /* TEACHER COMMAND CENTER */
             <div className="card">
@@ -2056,6 +2247,85 @@ export default function App() {
                         {label}
                       </button>
                     ))}
+                  </div>
+
+                  <div className="card" style={{ marginTop: 12, marginBottom: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, marginBottom: 8 }}>
+                      <Megaphone color="#f59e0b" size={16} /> Broadcast National Event
+                    </div>
+                    <input
+                      placeholder="Event title (e.g., West Philippine Sea Maritime Alert)"
+                      value={evtTitle}
+                      onChange={(e) => setEvtTitle(e.target.value)}
+                      style={{ width: '100%', padding: 8, borderRadius: 8, marginBottom: 6 }}
+                    />
+                    <textarea
+                      placeholder="Short event briefing for all citizens..."
+                      value={evtDesc}
+                      onChange={(e) => setEvtDesc(e.target.value)}
+                      rows={2}
+                      style={{ width: '100%', padding: 8, borderRadius: 8, marginBottom: 6 }}
+                    />
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
+                      <select
+                        value={evtCat}
+                        onChange={(e) => setEvtCat(e.target.value as NationalEventCategory)}
+                        style={{ padding: 6, borderRadius: 8 }}
+                      >
+                        <option value="Governance">Governance</option>
+                        <option value="Economy">Economy</option>
+                        <option value="Health">Health</option>
+                        <option value="Disaster">Disaster</option>
+                        <option value="Disinfo">Disinfo</option>
+                        <option value="Diplomacy">Diplomacy</option>
+                      </select>
+                      <select
+                        value={evtZone}
+                        onChange={(e) => setEvtZone(e.target.value as NationZone | '')}
+                        style={{ padding: 6, borderRadius: 8 }}
+                      >
+                        <option value="">Nationwide</option>
+                        <option value="Metro Core">Metro Core</option>
+                        <option value="Trade Hub">Trade Hub</option>
+                        <option value="Agricultural">Agricultural</option>
+                        <option value="Coastal">Coastal</option>
+                        <option value="Upland">Upland</option>
+                      </select>
+                    </div>
+                    <button
+                      className="btn btn-primary"
+                      onClick={async () => {
+                        if (!evtTitle.trim() || !evtDesc.trim()) return;
+                        const preset =
+                          evtCat === 'Disaster'
+                            ? { metrics: { kalikasan_at_kahandaan: -3 }, citizens: { security: -4, finances: -3, health: -2 } }
+                            : evtCat === 'Disinfo'
+                            ? { metrics: { katotohanan_at_diskurso: -3 }, citizens: { trust: -3, discernment: -2 } }
+                            : evtCat === 'Diplomacy'
+                            ? { metrics: { soberanya_at_ugnayang_panlabas: -3 }, citizens: { security: -3, participation: 2 } }
+                            : evtCat === 'Health'
+                            ? { metrics: { kalusugan_at_kapakanan: -3 }, citizens: { health: -4, happiness: -2 } }
+                            : evtCat === 'Economy'
+                            ? { metrics: { kabuhayan_at_ekonomiya: -3 }, citizens: { finances: -4, security: -2 } }
+                            : { metrics: { pamumuno_at_kaban: -2 }, citizens: { scrutiny: 3, trust: -2 } };
+
+                        const nextEvents = await teacherSaveNationalEvent({
+                          id: `evt-${Date.now()}`,
+                          title: evtTitle.trim(),
+                          description: evtDesc.trim(),
+                          category: evtCat,
+                          affected_zone: evtZone,
+                          metric_deltas: preset.metrics,
+                          citizen_deltas: preset.citizens,
+                          is_active: true
+                        });
+                        setNationalEvents(nextEvents);
+                        setEvtTitle('');
+                        setEvtDesc('');
+                      }}
+                    >
+                      Publish Live Event
+                    </button>
                   </div>
 
                   {/* TEACHER SECTION 1: UNLIMITED QUESTS + REVIEW & SCORE SUBMISSIONS */}

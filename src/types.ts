@@ -127,3 +127,194 @@ export interface QuestSubmission {
   created_at: string;
   reviewed_at?: string | null;
 }
+
+// ================== NATION & MOBILE LIPUNAN UPGRADE TYPES ==================
+
+export type NationZone =
+  | 'Metro Core'
+  | 'Trade Hub'
+  | 'Agricultural'
+  | 'Coastal'
+  | 'Upland';
+
+export type CitizenLivelihood =
+  | 'Farming'
+  | 'Retail'
+  | 'Labor'
+  | 'Transport'
+  | 'Public Service'
+  | 'Business'
+  | 'Unemployed';
+
+export type CitizenIdeology =
+  | 'Reformist'
+  | 'Traditional'
+  | 'Populist'
+  | 'Pro-Market';
+
+export type CitizenPriority =
+  | 'Livelihood'
+  | 'Health'
+  | 'Peace'
+  | 'Environment'
+  | 'Education'
+  | 'Infrastructure';
+
+export type CitizenKinship =
+  | 'Bloc A'
+  | 'Bloc B'
+  | 'Civic/Faith'
+  | 'Independent';
+
+export type RemittanceTier = 'None' | 'Occasional' | 'Regular';
+
+export type LipunanKey =
+  | 'pamumuno_at_kaban'
+  | 'batas_at_karapatan'
+  | 'serbisyo_publiko'
+  | 'kabuhayan_at_ekonomiya'
+  | 'kalusugan_at_kapakanan'
+  | 'katotohanan_at_diskurso'
+  | 'kalikasan_at_kahandaan'
+  | 'tiwala_at_bayanihan'
+  | 'edukasyon_at_inobasyon'
+  | 'soberanya_at_ugnayang_panlabas';
+
+export type DynamicAttrKey =
+  | 'health'
+  | 'intelligence'
+  | 'finances'
+  | 'security'
+  | 'happiness'
+  | 'affinity'
+  | 'trust'
+  | 'patronage'
+  | 'bayanihan'
+  | 'discernment'
+  | 'scrutiny'
+  | 'participation';
+
+export interface LeadershipStats {
+  integrity: number; // 0-100 (Integridad)
+  malasakit: number; // 0-100 (Empathy & Care)
+  foresight: number; // 0-100 (Paninindigan)
+}
+
+export type LipunanMetrics = Record<LipunanKey, number>;
+
+export interface CitizenProfile {
+  id: string;
+  // 8 Permanent Traits
+  archetype: string;
+  zone: NationZone;
+  livelihood: CitizenLivelihood;
+  ideology: CitizenIdeology;
+  priority: CitizenPriority;
+  kinship: CitizenKinship;
+  remittances: RemittanceTier;
+  persuadability: number;
+  // 12 Dynamic Meters (0-100; patronage is inverted in scoring)
+  health: number;
+  intelligence: number;
+  finances: number;
+  security: number;
+  happiness: number;
+  affinity: number;
+  trust: number;
+  patronage: number;
+  bayanihan: number;
+  discernment: number;
+  scrutiny: number;
+  participation: number;
+}
+
+export interface CitizenQuote {
+  id: string;
+  archetype: string;
+  zone: NationZone;
+  quote: string;
+  source_title: string;
+  created_at: string;
+}
+
+export interface NationState {
+  student_id: string;
+  stats: LeadershipStats;
+  lipunan: LipunanMetrics;
+  citizens: CitizenProfile[]; // 100 profiles × 10 residents = 1,000 citizens
+  lipunan_index: number;      // 0-1000
+  mamamayan_index: number;    // 0-1000
+  nation_score: number;       // 0-2000
+  feed: CitizenQuote[];
+  last_mentor_feedback: string;
+  last_tick_week: string;     // ISO week key e.g. '2026-W51'
+  evaluated_ids: string[];    // Prevents double-applying same quiz/quest/task
+  applied_event_ids: string[];
+  last_updated_at: string;
+}
+
+export type NationalEventCategory =
+  | 'Governance'
+  | 'Economy'
+  | 'Health'
+  | 'Disaster'
+  | 'Disinfo'
+  | 'Diplomacy';
+
+export interface NationalEvent {
+  id: string;
+  title: string;
+  description: string;
+  category: NationalEventCategory;
+  affected_zone?: NationZone | '';
+  metric_deltas: Partial<LipunanMetrics>;
+  citizen_deltas: Partial<Record<DynamicAttrKey, number>>;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface AiCivicEvaluation {
+  evaluation: {
+    suggested_bonus_xp: number;
+    player_stat_deltas: Partial<LeadershipStats>;
+    mentor_feedback: string;
+  };
+  lipunan_deltas: Partial<LipunanMetrics>;
+  citizen_modifiers: {
+    global?: Partial<Record<DynamicAttrKey, number>>;
+    by_zone?: Partial<Record<NationZone, Partial<Record<DynamicAttrKey, number>>>>;
+    by_priority?: Partial<Record<CitizenPriority, Partial<Record<DynamicAttrKey, number>>>>;
+    by_kinship?: Partial<Record<CitizenKinship, Partial<Record<DynamicAttrKey, number>>>>;
+    by_livelihood?: Partial<Record<CitizenLivelihood, Partial<Record<DynamicAttrKey, number>>>>;
+  };
+  citizen_reactions: Array<{
+    archetype: string;
+    zone: NationZone;
+    quote: string;
+  }>;
+}
+
+export interface PendingAiEvaluation {
+  id: string;
+  source_type: 'task' | 'special_task';
+  reference_id: string;
+  title: string;
+  prompt: string;
+  student_response: string;
+  active_event_summary?: string;
+  created_at: string;
+}
+
+export interface NationLeaderboardRow {
+  id: string;
+  full_name: string;
+  section: string;
+  guild: string;
+  xp: number;
+  integrity: number;
+  malasakit: number;
+  foresight: number;
+  lipunan_index: number;
+  mamamayan_index: number;
+  nation_score: number;
+}
