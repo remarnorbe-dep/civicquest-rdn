@@ -19,6 +19,7 @@ import {
   DYNAMIC_ATTR_KEYS,
   computeCitizenScore,
   getMultiplierLabel,
+  getNextMultiplierHint,
   getStatMultiplier
 } from '../lib/nationEngine';
 import type {
@@ -93,7 +94,7 @@ export const NationPanel: React.FC<NationPanelProps> = ({
   }, [filteredCitizens, state.citizens]);
 
   const statColor = (v: number) =>
-    v >= 70 ? 'var(--success)' : v >= 40 ? '#f59e0b' : 'var(--danger)';
+    v >= 70 ? 'var(--success)' : v >= 15 ? '#f59e0b' : 'var(--danger)';
 
   const activeEvents = events.filter((e) => e.is_active);
 
@@ -196,6 +197,9 @@ export const NationPanel: React.FC<NationPanelProps> = ({
                 >
                   {getMultiplierLabel(val)} mult
                 </span>
+                <div style={{ fontSize: 9, color: 'var(--muted)', marginTop: 3 }}>
+                  {getNextMultiplierHint(val)}
+                </div>
               </div>
             );
           })}
@@ -258,7 +262,7 @@ export const NationPanel: React.FC<NationPanelProps> = ({
         <div className="card">
           {LIPUNAN_META.map((m) => {
             const val = state.lipunan[m.key];
-            const isCrisis = val < 30;
+            const isCrisis = val < 15;
             const isMilestone = val >= 70;
             return (
               <div

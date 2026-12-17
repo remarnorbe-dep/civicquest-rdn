@@ -28,10 +28,12 @@ import {
   Unlock,
   Zap
 } from 'lucide-react';
+import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import type {
   CivicStatKey,
   CurriculumModule,
+  ImpactSummary,
   NationLeaderboardRow,
   NationState,
   NationZone,
@@ -309,6 +311,7 @@ export default function App() {
 
   const [showNationView, setShowNationView] = useState(false);
   const [nationState, setNationState] = useState<NationState | null>(null);
+  const [impactModal, setImpactModal] = useState<ImpactSummary | null>(null);
   const [nationalEvents, setNationalEvents] = useState<NationalEvent[]>(getLocalNationalEvents());
   const [nationLeaderboard, setNationLeaderboard] = useState<NationLeaderboardRow[]>(
     getLocalNationLeaderboard()
@@ -936,7 +939,8 @@ export default function App() {
                   { label: 'Foresight', val: nationState.stats.foresight }
                 ].map((st) => {
                   const m = getStatMultiplier(st.val);
-                  const color = m === 1.5 ? 'var(--success)' : m === 1 ? '#f59e0b' : 'var(--danger)';
+                  const color =
+                    m >= 1.7 ? 'var(--success)' : m >= 1.3 ? '#38bdf8' : 'var(--muted)';
                   return (
                     <div key={st.label} style={{ background: 'var(--card-alt)', padding: '6px 4px', borderRadius: 8, textAlign: 'center', fontSize: 11 }}>
                       <div style={{ color: 'var(--muted)' }}>{st.label}</div>
@@ -952,6 +956,15 @@ export default function App() {
                 <div style={{ background: 'var(--card-alt)', padding: 8, borderRadius: 8, fontSize: 11, color: '#34d399', marginBottom: 8 }}>
                   {nationToast}
                 </div>
+              )}
+              {nationState.last_impact_summary && (
+                <button
+                  className="btn"
+                  style={{ marginTop: 6, fontSize: 12 }}
+                  onClick={() => setImpactModal(nationState.last_impact_summary || null)}
+                >
+                  View Last Impact Report
+                </button>
               )}
               <button className="btn btn-primary" onClick={() => setShowNationView(true)}>
                 Open Nation Dashboard (10 Pillars • 1,000 Citizens)
@@ -1092,35 +1105,6 @@ export default function App() {
             </button>
           </div>
 
-          <div className="card">
-            <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>
-              4-AXIS CIVIC ATTRIBUTES
-            </div>
-            {(
-              [
-                ['Kaalaman (Civic Literacy)', student.kaalaman, '#3b82f6'],
-                ['Pagsusuri (Diagnostics)', student.pagsusuri, '#a855f7'],
-                ['Pakikiisa (Solidarity)', student.pakikiisa, '#10b981'],
-                ['Pagkilos (Field Action)', student.pagkilos, '#f59e0b']
-              ] as [string, number, string][]
-            ).map(([label, val, color]) => (
-              <div key={label} style={{ marginBottom: 8 }}>
-                <div className="row-between" style={{ fontSize: 12 }}>
-                  <span>{label}</span>
-                  <span style={{ fontWeight: 700 }}>{val}/100</span>
-                </div>
-                <div className="xp-track" style={{ height: 7, marginTop: 4 }}>
-                  <div
-                    style={{
-                      width: `${val}%`,
-                      height: '100%',
-                      background: color
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
           <div
             style={{
               textAlign: 'center',
@@ -1387,6 +1371,9 @@ export default function App() {
                             ).then((updatedNation) => {
                               setNationState(updatedNation);
                               setNationToast(updatedNation.last_mentor_feedback);
+                              if (updatedNation.last_impact_summary) {
+                                setImpactModal(updatedNation.last_impact_summary);
+                              }
                             });
                           }
                           setQuizFinished(true);
@@ -1534,7 +1521,11 @@ export default function App() {
                           student_response: taskAnswer.trim()
                         }).then((res) => {
                           setNationState(res.state);
-                          setNationToast(res.message);
+                          if (res.impact) {
+                            setImpactModal(res.impact);
+                          } else {
+                            setNationToast(res.message);
+                          }
                         });
                         setTaskAnswer('');
                         setTaskImage(null);
@@ -1690,7 +1681,11 @@ export default function App() {
                     student_response: specialAnswer.trim()
                   }).then((res) => {
                     setNationState(res.state);
-                    setNationToast(res.message);
+                    if (res.impact) {
+                      setImpactModal(res.impact);
+                    } else {
+                      setNationToast(res.message);
+                    }
                   });
                   setSpecialAnswer('');
                   setSpecialImage(null);
@@ -3888,6 +3883,12 @@ export default function App() {
           Hub
         </button>
       </nav>
+      {impactModal && (
+        <NationImpactModal
+          impact={impactModal}
+          onClose={() => setImpactModal(null)}
+        />
+      )}
     </div>
   );
 }

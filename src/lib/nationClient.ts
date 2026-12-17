@@ -1,6 +1,7 @@
 import { SEED_NATIONAL_EVENTS } from '../data/nationSeed';
 import type {
   AiCivicEvaluation,
+  ImpactSummary,
   NationLeaderboardRow,
   NationState,
   NationalEvent,
@@ -17,7 +18,7 @@ import {
 import { isCloudConfigured, supabase } from './supabase';
 
 const NKEYS = {
-  STATE: 'cq_rdn_nation_state_v1',
+  STATE: 'cq_rdn_nation_state_v2',
   PENDING_AI: 'cq_rdn_pending_ai_v1',
   EVENTS: 'cq_rdn_national_events_v1',
   LEADERBOARD: 'cq_rdn_nation_leaderboard_v1'
@@ -160,6 +161,7 @@ export async function submitCivicActionForNation(
   status: 'evaluated' | 'queued' | 'skipped';
   state: NationState;
   evaluation?: AiCivicEvaluation;
+  impact?: ImpactSummary;
   message: string;
 }> {
   const current = getLocalNationState(studentId);
@@ -227,11 +229,15 @@ export async function submitCivicActionForNation(
       };
     }
 
+    const sourceLabel =
+      input.source_type === 'special_task' ? 'Special Task' : 'Story Quest';
+
     const next = applyEvaluation(
       current,
       data.evaluation,
       input.reference_id,
       input.title,
+      sourceLabel,
       true
     );
     saveLocalNationState(next);
@@ -243,6 +249,7 @@ export async function submitCivicActionForNation(
       status: 'evaluated',
       state: next,
       evaluation: data.evaluation,
+      impact: next.last_impact_summary || undefined,
       message: data.evaluation.evaluation.mentor_feedback
     };
   } catch {
@@ -254,12 +261,15 @@ export async function submitCivicActionForNation(
   }
 }
 
-export async function flushPendingAiQueue(studentId: string): Promise<NationState> {
+export async function flushPendingAiQueue(
+  studentId: string
+): Promise<{ state: NationState; latestImpact: ImpactSummary | null }> {
   let state = getLocalNationState(studentId);
-  if (!navigator.onLine) return state;
+  let latestImpact: ImpactSummary | null = null;
+  if (!navigator.onLine) return { state, latestImpact };
 
   const queue = getPendingAiQueue();
-  if (queue.length === 0) return state;
+  if (queue.length === 0) return { state, latestImpact };
 
   const remaining: PendingAiEvaluation[] = [];
 
@@ -293,7 +303,17 @@ export async function flushPendingAiQueue(studentId: string): Promise<NationStat
         continue;
       }
 
-      state = applyEvaluation(state, data.evaluation, item.reference_id, item.title, true);
+      const sourceLabel =
+        item.source_type === 'special_task' ? 'Special Task' : 'Story Quest';
+      state = applyEvaluation(
+        state,
+        data.evaluation,
+        item.reference_id,
+        item.title,
+        sourceLabel,
+        true
+      );
+      latestImpact = state.last_impact_summary || null;
       saveLocalNationState(state);
       await pushEvalLogToCloud(studentId, item.source_type, item.reference_id, data.evaluation);
     } catch {
@@ -302,20 +322,22 @@ export async function flushPendingAiQueue(studentId: string): Promise<NationStat
   }
 
   savePendingAiQueue(remaining);
-  return state;
+  return { state, latestImpact };
 }
 
 export async function syncNationWithCloud(studentId: string): Promise<{
   state: NationState;
   events: NationalEvent[];
   leaderboard: NationLeaderboardRow[];
+  latestImpact: ImpactSummary | null;
 }> {
   let state = getLocalNationState(studentId);
   let events = getLocalNationalEvents();
   let leaderboard = getLocalNationLeaderboard();
+  let latestImpact: ImpactSummary | null = null;
 
   if (!isCloudConfigured || !supabase || !navigator.onLine) {
-    return { state, events, leaderboard };
+    return { state, events, leaderboard, latestImpact };
   }
 
   // 1. Pull remote Nation state if newer (cross-device continuity)
@@ -358,7 +380,9 @@ export async function syncNationWithCloud(studentId: string): Promise<{
   saveLocalNationState(state);
 
   // 3. Flush queued AI evaluations sequentially
-  state = await flushPendingAiQueue(studentId);
+  const flushed = await flushPendingAiQueue(studentId);
+  state = flushed.state;
+  latestImpact = flushed.latestImpact;
 
   // 4. Push latest Nation state to Supabase
   await pushNationStateToCloud(state);
@@ -370,7 +394,7 @@ export async function syncNationWithCloud(studentId: string): Promise<{
     saveLocalNationLeaderboard(leaderboard);
   }
 
-  return { state, events, leaderboard };
+  return { state, events, leaderboard, latestImpact };
 }
 
 export async function teacherSaveNationalEvent(

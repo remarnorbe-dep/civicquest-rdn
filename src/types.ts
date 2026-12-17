@@ -247,6 +247,7 @@ export interface NationState {
   nation_score: number;       // 0-2000
   feed: CitizenQuote[];
   last_mentor_feedback: string;
+  last_impact_summary?: ImpactSummary | null;
   last_tick_week: string;     // ISO week key e.g. '2026-W51'
   evaluated_ids: string[];    // Prevents double-applying same quiz/quest/task
   applied_event_ids: string[];
@@ -317,4 +318,48 @@ export interface NationLeaderboardRow {
   lipunan_index: number;
   mamamayan_index: number;
   nation_score: number;
+}
+
+export interface ImpactStatChange {
+  key: 'integrity' | 'malasakit' | 'foresight';
+  label: string;
+  before: number;
+  after: number;
+  delta: number;
+  multBefore: number;
+  multAfter: number;
+}
+
+export interface ImpactMetricChange {
+  key: LipunanKey;
+  label: string;
+  before: number;
+  after: number;
+  delta: number;
+}
+
+export interface ImpactCitizenChange {
+  key: DynamicAttrKey;
+  label: string;
+  avgDelta: number;      // actual average change across all 100 profiles
+  affectedResidents: number; // affected profiles × 10 residents
+  isPositiveOutcome: boolean;
+}
+
+export interface ImpactSummary {
+  id: string;
+  source_label: string; // 'Story Quest' | 'Weekly Quiz' | 'Special Task' | 'National Event'
+  title: string;
+  narrative: string;
+  mentor_feedback: string;
+  nation_score_before: number;
+  nation_score_after: number;
+  nation_score_delta: number;
+  lipunan_index_delta: number;
+  mamamayan_index_delta: number;
+  stat_changes: ImpactStatChange[];
+  lipunan_changes: ImpactMetricChange[];
+  citizen_changes: ImpactCitizenChange[];
+  quotes: CitizenQuote[];
+  created_at: string;
 }

@@ -7,7 +7,12 @@ import {
 import type {
   AiCivicEvaluation,
   CitizenProfile,
+  CitizenQuote,
   DynamicAttrKey,
+  ImpactCitizenChange,
+  ImpactMetricChange,
+  ImpactStatChange,
+  ImpactSummary,
   LeadershipStats,
   LipunanKey,
   LipunanMetrics,
@@ -31,6 +36,21 @@ export const DYNAMIC_ATTR_KEYS: DynamicAttrKey[] = [
   'participation'
 ];
 
+export const ATTR_LABELS: Record<DynamicAttrKey, string> = {
+  health: 'Health',
+  intelligence: 'Intelligence',
+  finances: 'Finances',
+  security: 'Security',
+  happiness: 'Happiness',
+  affinity: 'Affinity',
+  trust: 'Trust',
+  patronage: 'Patronage',
+  bayanihan: 'Bayanihan',
+  discernment: 'Discernment',
+  scrutiny: 'Scrutiny',
+  participation: 'Participation'
+};
+
 export const ALL_ZONES: NationZone[] = [
   'Metro Core',
   'Trade Hub',
@@ -39,20 +59,33 @@ export const ALL_ZONES: NationZone[] = [
   'Upland'
 ];
 
+const CRISIS_THRESHOLD = 15;
+const MILESTONE_THRESHOLD = 70;
+
 const clamp = (n: number, min = 0, max = 100): number =>
   Math.max(min, Math.min(max, n));
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-export function getStatMultiplier(val: number): 1.5 | 1.0 | 0.5 {
-  if (val >= 70) return 1.5;
-  if (val >= 40) return 1.0;
-  return 0.5;
+const fmtSigned = (n: number): string => (n > 0 ? `+${n.toFixed(1)}` : n.toFixed(1));
+
+export function getStatMultiplier(val: number): number {
+  const n = Math.floor(Math.max(0, Math.min(100, val)));
+  if (n <= 20) return 1.0;
+  return Number((1.1 + Math.floor((n - 1) / 10) * 0.1).toFixed(1));
 }
 
 export function getMultiplierLabel(val: number): string {
-  const m = getStatMultiplier(val);
-  return `${m.toFixed(1)}x`;
+  return `${getStatMultiplier(val).toFixed(1)}x`;
+}
+
+export function getNextMultiplierHint(val: number): string {
+  const n = Math.floor(Math.max(0, Math.min(100, val)));
+  if (n <= 20) return 'Next: 1.3x at 21';
+  if (n >= 91) return 'Max tier (2.0x)';
+  const nextThreshold = (Math.floor((n - 1) / 10) + 1) * 10 + 1;
+  const nextMult = getStatMultiplier(nextThreshold);
+  return `Next: ${nextMult.toFixed(1)}x at ${nextThreshold}`;
 }
 
 export function getCurrentIsoWeekKey(date = new Date()): string {
@@ -74,7 +107,6 @@ export function attrMultiplier(attr: DynamicAttrKey, stats: LeadershipStats): nu
   if (attr === 'intelligence' || attr === 'finances' || attr === 'security' || attr === 'participation') {
     return getStatMultiplier(stats.foresight);
   }
-  // Reducing patronage is amplified by the stronger of Integrity or Foresight
   return Math.max(getStatMultiplier(stats.integrity), getStatMultiplier(stats.foresight));
 }
 
@@ -119,7 +151,8 @@ export function computeNationIndices(
 }
 
 export function createInitialNationState(studentId: string): NationState {
-  const stats: LeadershipStats = { integrity: 50, malasakit: 50, foresight: 50 };
+  // All 3 Leadership Stats start at 0 (1.0x multiplier)
+  const stats: LeadershipStats = { integrity: 0, malasakit: 0, foresight: 0 };
   const lipunan: LipunanMetrics = { ...INITIAL_LIPUNAN };
   const citizens = generateSeedCitizens(studentId);
   const indices = computeNationIndices(lipunan, citizens);
@@ -136,17 +169,144 @@ export function createInitialNationState(studentId: string): NationState {
         archetype: 'Public School Teachers',
         zone: 'Metro Core',
         quote:
-          'Every lesson learned, quiz answered, and community task shapes our nation’s 1,000 citizens.',
-        source_title: 'Republic Briefing',
+          'Our young nation starts with humble beginnings. Every lesson, quiz, quest, and task you complete will raise our 1,000 citizens.',
+        source_title: 'Republic Founding',
         created_at: new Date().toISOString()
       }
     ],
     last_mentor_feedback:
-      'Balance Integrity, Malasakit, and Foresight to multiply every gain across the 10 LIPUNAN pillars and 100 Mamamayan cohorts.',
+      'Build Integrity, Malasakit, and Foresight from 0 upward to unlock higher multipliers (1.3x at 21, 1.4x at 31, up to 2.0x at 91+).',
+    last_impact_summary: null,
     last_tick_week: getCurrentIsoWeekKey(),
     evaluated_ids: [],
     applied_event_ids: [],
     last_updated_at: new Date().toISOString()
+  };
+}
+
+function buildImpactSummary(params: {
+  sourceLabel: string;
+  title: string;
+  mentorFeedback: string;
+  prevState: NationState;
+  nextStats: LeadershipStats;
+  nextLipunan: LipunanMetrics;
+  nextCitizens: CitizenProfile[];
+  nextIndices: { lipunan_index: number; mamamayan_index: number; nation_score: number };
+  quotes: CitizenQuote[];
+}): ImpactSummary {
+  const {
+    sourceLabel,
+    title,
+    mentorFeedback,
+    prevState,
+    nextStats,
+    nextLipunan,
+    nextCitizens,
+    nextIndices,
+    quotes
+  } = params;
+
+  const statDefs: Array<{ key: keyof LeadershipStats; label: string }> = [
+    { key: 'integrity', label: 'Integrity' },
+    { key: 'malasakit', label: 'Malasakit' },
+    { key: 'foresight', label: 'Foresight' }
+  ];
+
+  const stat_changes: ImpactStatChange[] = statDefs
+    .map(({ key, label }) => {
+      const before = prevState.stats[key];
+      const after = nextStats[key];
+      const delta = round1(after - before);
+      return {
+        key,
+        label,
+        before,
+        after,
+        delta,
+        multBefore: getStatMultiplier(before),
+        multAfter: getStatMultiplier(after)
+      };
+    })
+    .filter((s) => Math.abs(s.delta) >= 0.05);
+
+  const lipunan_changes: ImpactMetricChange[] = LIPUNAN_META.map((m) => {
+    const before = prevState.lipunan[m.key];
+    const after = nextLipunan[m.key];
+    return {
+      key: m.key,
+      label: m.label,
+      before,
+      after,
+      delta: round1(after - before)
+    };
+  })
+    .filter((m) => Math.abs(m.delta) >= 0.05)
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+  const n = Math.max(1, nextCitizens.length);
+  const citizen_changes: ImpactCitizenChange[] = DYNAMIC_ATTR_KEYS.map((key) => {
+    let sumDelta = 0;
+    let affected = 0;
+    for (let i = 0; i < nextCitizens.length; i++) {
+      const d = nextCitizens[i][key] - prevState.citizens[i][key];
+      if (Math.abs(d) >= 0.05) affected++;
+      sumDelta += d;
+    }
+    const avgDelta = round1(sumDelta / n);
+    const isPositiveOutcome = key === 'patronage' ? avgDelta < 0 : avgDelta > 0;
+    return {
+      key,
+      label: ATTR_LABELS[key],
+      avgDelta,
+      affectedResidents: affected * 10,
+      isPositiveOutcome
+    };
+  })
+    .filter((c) => Math.abs(c.avgDelta) >= 0.05)
+    .sort((a, b) => Math.abs(b.avgDelta) - Math.abs(a.avgDelta));
+
+  const lipunanPhrase =
+    lipunan_changes.length > 0
+      ? `your Nation's ${lipunan_changes
+          .slice(0, 3)
+          .map((m) => `${m.label} ${m.delta > 0 ? 'increased' : 'decreased'} by ${fmtSigned(m.delta)}`)
+          .join(', ')}`
+      : `your 10 LIPUNAN metrics held steady`;
+
+  const citizenPhrase =
+    citizen_changes.length > 0
+      ? `Across your 1,000 citizens, ${citizen_changes
+          .slice(0, 4)
+          .map((c) => {
+            if (c.key === 'patronage') {
+              return c.avgDelta < 0
+                ? `Patronage dropped by ${fmtSigned(c.avgDelta)} (less dependency)`
+                : `Patronage rose by ${fmtSigned(c.avgDelta)} (more dependency)`;
+            }
+            return `${c.label} ${c.avgDelta > 0 ? 'increased' : 'decreased'} by ${fmtSigned(c.avgDelta)}`;
+          })
+          .join(', ')}.`
+      : `Citizen attributes remained unchanged.`;
+
+  const narrative = `Due to your last action/decision on "${title}", ${lipunanPhrase}. ${citizenPhrase}`;
+
+  return {
+    id: `imp-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    source_label: sourceLabel,
+    title,
+    narrative,
+    mentor_feedback: mentorFeedback,
+    nation_score_before: prevState.nation_score,
+    nation_score_after: nextIndices.nation_score,
+    nation_score_delta: round1(nextIndices.nation_score - prevState.nation_score),
+    lipunan_index_delta: round1(nextIndices.lipunan_index - prevState.lipunan_index),
+    mamamayan_index_delta: round1(nextIndices.mamamayan_index - prevState.mamamayan_index),
+    stat_changes,
+    lipunan_changes,
+    citizen_changes,
+    quotes,
+    created_at: new Date().toISOString()
   };
 }
 
@@ -178,6 +338,7 @@ export function applyEvaluation(
   evalPayload: AiCivicEvaluation,
   referenceId: string,
   sourceTitle: string,
+  sourceLabel = 'Civic Action',
   isLearningGain = false
 ): NationState {
   if (referenceId && state.evaluated_ids.includes(referenceId)) {
@@ -190,11 +351,10 @@ export function applyEvaluation(
     foresight: round1(clamp(state.stats.foresight + (evalPayload.evaluation.player_stat_deltas.foresight || 0)))
   };
 
-  // Systemic pillar modifiers
   let policyMod = 1.0;
-  if (state.lipunan.pamumuno_at_kaban < 30) policyMod *= 0.65;
-  if (state.lipunan.tiwala_at_bayanihan >= 70) policyMod *= 1.2;
-  if (isLearningGain && state.lipunan.edukasyon_at_inobasyon >= 70) policyMod *= 1.25;
+  if (state.lipunan.pamumuno_at_kaban < CRISIS_THRESHOLD) policyMod *= 0.65;
+  if (state.lipunan.tiwala_at_bayanihan >= MILESTONE_THRESHOLD) policyMod *= 1.2;
+  if (isLearningGain && state.lipunan.edukasyon_at_inobasyon >= MILESTONE_THRESHOLD) policyMod *= 1.25;
 
   const nextLipunan: LipunanMetrics = { ...state.lipunan };
   for (const key of LIPUNAN_KEYS) {
@@ -203,8 +363,8 @@ export function applyEvaluation(
     let delta = raw;
     if (raw > 0) {
       delta = raw * lipunanMultiplier(key, nextStats) * policyMod;
-    } else if (state.lipunan.katotohanan_at_diskurso < 30) {
-      delta = raw * 1.2; // Rumor fog magnifies backlash slightly
+    } else if (state.lipunan.katotohanan_at_diskurso < CRISIS_THRESHOLD) {
+      delta = raw * 1.2;
     }
     nextLipunan[key] = round1(clamp(nextLipunan[key] + Math.max(-10, Math.min(10, delta))));
   }
@@ -242,7 +402,7 @@ export function applyEvaluation(
   });
 
   const now = new Date().toISOString();
-  const newQuotes = (evalPayload.citizen_reactions || []).slice(0, 3).map((r, i) => ({
+  const newQuotes: CitizenQuote[] = (evalPayload.citizen_reactions || []).slice(0, 3).map((r, i) => ({
     id: `q-${Date.now()}-${i}`,
     archetype: r.archetype,
     zone: r.zone,
@@ -251,17 +411,31 @@ export function applyEvaluation(
     created_at: now
   }));
 
-  const indices = computeNationIndices(nextLipunan, nextCitizens);
+  const nextIndices = computeNationIndices(nextLipunan, nextCitizens);
+  const mentorFeedback =
+    evalPayload.evaluation.mentor_feedback || state.last_mentor_feedback;
+
+  const impact = buildImpactSummary({
+    sourceLabel,
+    title: sourceTitle,
+    mentorFeedback,
+    prevState: state,
+    nextStats,
+    nextLipunan,
+    nextCitizens,
+    nextIndices,
+    quotes: newQuotes
+  });
 
   return {
     ...state,
     stats: nextStats,
     lipunan: nextLipunan,
     citizens: nextCitizens,
-    ...indices,
+    ...nextIndices,
     feed: [...newQuotes, ...state.feed].slice(0, 25),
-    last_mentor_feedback:
-      evalPayload.evaluation.mentor_feedback || state.last_mentor_feedback,
+    last_mentor_feedback: mentorFeedback,
+    last_impact_summary: impact,
     evaluated_ids: referenceId
       ? [...state.evaluated_ids, referenceId].slice(-200)
       : state.evaluated_ids,
@@ -289,8 +463,8 @@ export function applyQuizNationBoost(
     evaluation: {
       suggested_bonus_xp: 0,
       player_stat_deltas: mastery
-        ? { integrity: 1, foresight: 2 }
-        : { foresight: ratio >= 0.5 ? 1 : 0 },
+        ? { integrity: 2, foresight: 3 }
+        : { foresight: ratio >= 0.5 ? 2 : 1 },
       mentor_feedback: mastery
         ? `Strong mastery (${correctCount}/${totalCount}) on "${quizTitle}". Citizens gained sharper Intelligence, Discernment, and Scrutiny.`
         : `Completed "${quizTitle}" (${correctCount}/${totalCount}). Your Nation earned a baseline Intelligence and Discernment boost.`
@@ -320,7 +494,7 @@ export function applyQuizNationBoost(
     ]
   };
 
-  return applyEvaluation(state, evalPayload, quizRefId, quizTitle, true);
+  return applyEvaluation(state, evalPayload, quizRefId, quizTitle, 'Weekly Quiz', true);
 }
 
 export function applyNationalEvent(
@@ -333,9 +507,9 @@ export function applyNationalEvent(
 
   const isDisaster = event.category === 'Disaster';
   const disasterMod = isDisaster
-    ? state.lipunan.kalikasan_at_kahandaan < 30
+    ? state.lipunan.kalikasan_at_kahandaan < CRISIS_THRESHOLD
       ? 2.0
-      : state.lipunan.kalikasan_at_kahandaan >= 70
+      : state.lipunan.kalikasan_at_kahandaan >= MILESTONE_THRESHOLD
       ? 0.4
       : 1.0
     : 1.0;
@@ -366,24 +540,23 @@ export function applyNationalEvent(
   });
 
   const now = new Date().toISOString();
-  const indices = computeNationIndices(nextLipunan, nextCitizens);
+  const evtQuote: CitizenQuote = {
+    id: `evtq-${event.id}`,
+    archetype: 'National Advisory',
+    zone: (event.affected_zone || 'Metro Core') as NationZone,
+    quote: `${event.title}: ${event.description}`,
+    source_title: `Event • ${event.category}`,
+    created_at: now
+  };
+
+  const nextIndices = computeNationIndices(nextLipunan, nextCitizens);
 
   return {
     ...state,
     lipunan: nextLipunan,
     citizens: nextCitizens,
-    ...indices,
-    feed: [
-      {
-        id: `evtq-${event.id}`,
-        archetype: 'National Advisory',
-        zone: (event.affected_zone || 'Metro Core') as NationZone,
-        quote: `${event.title}: ${event.description}`,
-        source_title: `Event • ${event.category}`,
-        created_at: now
-      },
-      ...state.feed
-    ].slice(0, 25),
+    ...nextIndices,
+    feed: [evtQuote, ...state.feed].slice(0, 25),
     applied_event_ids: [...state.applied_event_ids, event.id].slice(-100),
     last_updated_at: now
   };
@@ -399,40 +572,38 @@ export function applyWeeklyTick(state: NationState): NationState {
   const nextCitizens = state.citizens.map((c) => {
     let { health, intelligence, finances, security, happiness, affinity, trust, patronage, participation } = c;
 
-    // Weekly passive effects from 70+ Leadership Stats
-    if (integrity >= 70) {
+    if (integrity >= MILESTONE_THRESHOLD) {
       patronage -= 2;
       affinity += 2;
     }
-    if (malasakit >= 70) {
+    if (malasakit >= MILESTONE_THRESHOLD) {
       health += 2;
       affinity += 2;
     }
-    if (foresight >= 70) {
+    if (foresight >= MILESTONE_THRESHOLD) {
       patronage -= 2;
       intelligence += 2;
       participation += 2;
     }
 
-    // Weekly pillar milestones (70+) and crises (<30)
-    if (L.pamumuno_at_kaban >= 70) trust += 3;
-    if (L.batas_at_karapatan < 30) happiness -= 4;
-    if (L.serbisyo_publiko < 30) happiness -= 4;
-    if (L.serbisyo_publiko >= 70) intelligence += 2;
-    if (L.kabuhayan_at_ekonomiya < 30 && (c.livelihood === 'Labor' || c.livelihood === 'Farming')) {
+    if (L.pamumuno_at_kaban >= MILESTONE_THRESHOLD) trust += 3;
+    if (L.batas_at_karapatan < CRISIS_THRESHOLD) happiness -= 4;
+    if (L.serbisyo_publiko < CRISIS_THRESHOLD) happiness -= 4;
+    if (L.serbisyo_publiko >= MILESTONE_THRESHOLD) intelligence += 2;
+    if (L.kabuhayan_at_ekonomiya < CRISIS_THRESHOLD && (c.livelihood === 'Labor' || c.livelihood === 'Farming')) {
       finances -= 3;
     }
-    if (L.kabuhayan_at_ekonomiya >= 70) patronage -= 3;
-    if (L.kalusugan_at_kapakanan < 30) {
+    if (L.kabuhayan_at_ekonomiya >= MILESTONE_THRESHOLD) patronage -= 3;
+    if (L.kalusugan_at_kapakanan < CRISIS_THRESHOLD) {
       health -= 5;
       finances -= 2;
     }
-    if (L.kalusugan_at_kapakanan >= 70 && (c.livelihood === 'Labor' || c.livelihood === 'Unemployed')) {
+    if (L.kalusugan_at_kapakanan >= MILESTONE_THRESHOLD && (c.livelihood === 'Labor' || c.livelihood === 'Unemployed')) {
       health += 2;
     }
-    if (L.edukasyon_at_inobasyon < 30) intelligence -= 2;
-    if (L.soberanya_at_ugnayang_panlabas < 30) security -= 4;
-    if (L.soberanya_at_ugnayang_panlabas >= 70) {
+    if (L.edukasyon_at_inobasyon < CRISIS_THRESHOLD) intelligence -= 2;
+    if (L.soberanya_at_ugnayang_panlabas < CRISIS_THRESHOLD) security -= 4;
+    if (L.soberanya_at_ugnayang_panlabas >= MILESTONE_THRESHOLD) {
       finances += 2;
       affinity += 2;
     }

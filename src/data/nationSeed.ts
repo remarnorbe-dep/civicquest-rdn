@@ -120,16 +120,16 @@ export const LIPUNAN_META: LipunanMeta[] = [
 export const LIPUNAN_KEYS: LipunanKey[] = LIPUNAN_META.map((m) => m.key);
 
 export const INITIAL_LIPUNAN: LipunanMetrics = {
-  pamumuno_at_kaban: 50,
-  batas_at_karapatan: 50,
-  serbisyo_publiko: 50,
-  kabuhayan_at_ekonomiya: 50,
-  kalusugan_at_kapakanan: 50,
-  katotohanan_at_diskurso: 50,
-  kalikasan_at_kahandaan: 50,
-  tiwala_at_bayanihan: 50,
-  edukasyon_at_inobasyon: 50,
-  soberanya_at_ugnayang_panlabas: 50
+  pamumuno_at_kaban: 20,
+  batas_at_karapatan: 20,
+  serbisyo_publiko: 20,
+  kabuhayan_at_ekonomiya: 20,
+  kalusugan_at_kapakanan: 20,
+  katotohanan_at_diskurso: 20,
+  kalikasan_at_kahandaan: 20,
+  tiwala_at_bayanihan: 20,
+  edukasyon_at_inobasyon: 20,
+  soberanya_at_ugnayang_panlabas: 20
 };
 
 interface ArchetypeTemplate {
@@ -190,8 +190,8 @@ function createSeededRandom(seedKey: string): () => number {
 }
 
 export function generateSeedCitizens(studentId: string): CitizenProfile[] {
-  const rand = createSeededRandom(`nation:${studentId || 'guest'}`);
-  const jitter = () => Math.round((rand() - 0.5) * 14); // 43-57 range
+  const rand = createSeededRandom(`nation-v2:${studentId || 'guest'}`);
+  const jitter = () => Math.round((rand() - 0.5) * 10); // -5 to +5
   const citizens: CitizenProfile[] = [];
 
   ARCHETYPE_TEMPLATES.forEach((tpl, aIdx) => {
@@ -215,18 +215,20 @@ export function generateSeedCitizens(studentId: string): CitizenProfile[] {
             ? 'Regular'
             : REMITTANCES[Math.floor(rand() * REMITTANCES.length)],
         persuadability: Math.round(35 + rand() * 55),
-        health: 50 + jitter(),
-        intelligence: 50 + jitter(),
-        finances: 50 + jitter(),
-        security: 50 + jitter(),
-        happiness: 50 + jitter(),
-        affinity: 50 + jitter(),
-        trust: 50 + jitter(),
-        patronage: 50 + jitter(),
-        bayanihan: 50 + jitter(),
-        discernment: 50 + jitter(),
-        scrutiny: 50 + jitter(),
-        participation: 50 + jitter()
+        // Start low (15-25) so player decisions visibly lift the nation
+        health: 20 + jitter(),
+        intelligence: 20 + jitter(),
+        finances: 20 + jitter(),
+        security: 20 + jitter(),
+        happiness: 20 + jitter(),
+        affinity: 20 + jitter(),
+        trust: 20 + jitter(),
+        // Patronage is inverted (lower is better), so start high (73-83)
+        patronage: 78 + jitter(),
+        bayanihan: 20 + jitter(),
+        discernment: 20 + jitter(),
+        scrutiny: 20 + jitter(),
+        participation: 20 + jitter()
       });
     }
   });
