@@ -9,6 +9,7 @@ import {
 import type {
   CurriculumModule,
   PendingSyncItem,
+  QuizHistoryItem,
   QuestSubmission,
   ReviewerTopic,
   SpecialTask,
@@ -24,6 +25,8 @@ const KEYS = {
   REVIEWERS: 'cq_rdn_reviewers_v2',
   QUIZ: 'cq_rdn_weekly_quiz_v2',
   QUIZ_SCORES: 'cq_rdn_quiz_scores_v2',
+  QUIZ_HISTORY: 'cq_rdn_quiz_history_v1',
+  QUIZ_TIMER: 'cq_rdn_quiz_timer_v1',
   SPECIAL_TASKS: 'cq_rdn_special_tasks_v2',
   MY_STASK_SUBS: 'cq_rdn_my_stask_subs_v2',
   CREDITED_STASKS: 'cq_rdn_credited_stasks_v2',
@@ -90,6 +93,87 @@ export function saveQuizScore(referenceId: string, score: number): void {
   const scores = getSavedQuizScores();
   scores[referenceId] = score;
   localStorage.setItem(KEYS.QUIZ_SCORES, JSON.stringify(scores));
+}
+
+export function getQuizHistory(): QuizHistoryItem[] {
+  try {
+    const raw = localStorage.getItem(KEYS.QUIZ_HISTORY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as QuizHistoryItem[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore corrupted cache data.
+  }
+  return [];
+}
+
+export function saveQuizHistory(items: QuizHistoryItem[]): void {
+  localStorage.setItem(KEYS.QUIZ_HISTORY, JSON.stringify(items));
+}
+
+export function recordLocalQuizHistory(
+  entry: QuizHistoryItem
+): QuizHistoryItem[] {
+  const existing = getQuizHistory().filter(
+    (historyItem) => historyItem.reference_id !== entry.reference_id
+  );
+  const updated = [entry, ...existing];
+  saveQuizHistory(updated);
+  return updated;
+}
+
+export function mergeQuizHistory(remote: QuizHistoryItem[]): QuizHistoryItem[] {
+  const map = new Map<string, QuizHistoryItem>();
+  for (const item of getQuizHistory()) {
+    map.set(item.reference_id, item);
+  }
+  for (const item of remote) {
+    const local = map.get(item.reference_id);
+    map.set(item.reference_id, {
+      reference_id: item.reference_id,
+      title:
+        item.title && item.title !== item.reference_id
+          ? item.title
+          : local?.title || item.reference_id,
+      score: item.score ?? local?.score ?? 0,
+      total_questions:
+        item.total_questions || local?.total_questions || 0,
+      xp_earned: item.xp_earned || local?.xp_earned || 0,
+      created_at:
+        item.created_at || local?.created_at || new Date().toISOString()
+    });
+  }
+  const merged = Array.from(map.values()).sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+  saveQuizHistory(merged);
+  return merged;
+}
+
+export function getLocalQuizTimer(): number {
+  const seconds = Number(localStorage.getItem(KEYS.QUIZ_TIMER));
+  return Number.isFinite(seconds) && seconds >= 15 && seconds <= 180
+    ? Math.round(seconds)
+    : 45;
+}
+
+export function saveLocalQuizTimer(seconds: number): void {
+  const clamped = Math.max(15, Math.min(180, Math.round(seconds)));
+  localStorage.setItem(KEYS.QUIZ_TIMER, String(clamped));
+}
+
+export async function teacherSetQuizTimer(seconds: number): Promise<number> {
+  const clamped = Math.max(15, Math.min(180, Math.round(seconds)));
+  saveLocalQuizTimer(clamped);
+  if (isCloudConfigured && supabase && navigator.onLine) {
+    const { error } = await supabase.rpc('set_quiz_timer', {
+      p_seconds: clamped
+    });
+    if (error) alert(`Timer sync error: ${error.message}`);
+  }
+  return clamped;
 }
 
 export function getLocalSpecialTasks(): SpecialTask[] {
@@ -230,10 +314,20 @@ export async function syncWithCloud(): Promise<{
           if (sub.status === 'approved' && !creditedIds.has(sub.id)) {
             updatedXp = Math.max(0, Math.floor(updatedXp + sub.xp_reward));
             const st = sub.stat_focus;
-            statUpdates = {
-              ...statUpdates,
-              [st]: Math.min(100, statUpdates[st] + Math.ceil(sub.xp_reward / 20))
-            };
+            if (
+              st === 'kaalaman' ||
+              st === 'pagsusuri' ||
+              st === 'pakikiisa' ||
+              st === 'pagkilos'
+            ) {
+              statUpdates = {
+                ...statUpdates,
+                [st]: Math.min(
+                  100,
+                  (statUpdates[st] || 0) + Math.ceil(sub.xp_reward / 20)
+                )
+              };
+            }
             creditedIds.add(sub.id);
             newlyApprovedTasks.push(sub);
           }
@@ -273,6 +367,15 @@ export async function syncWithCloud(): Promise<{
             KEYS.COMPLETED,
             JSON.stringify(Array.from(mergedIds))
           );
+        }
+
+        if (Array.isArray(syncData.quiz_history)) {
+          const mergedHistory = mergeQuizHistory(
+            syncData.quiz_history as QuizHistoryItem[]
+          );
+          for (const item of mergedHistory) {
+            saveQuizScore(item.reference_id, item.score);
+          }
         }
 
         if (Array.isArray(syncData.leaderboard)) {
@@ -326,6 +429,12 @@ export async function syncWithCloud(): Promise<{
 
     if (!rpcQuizErr && rpcQuiz && typeof rpcQuiz === 'object') {
       saveLocalQuiz(rpcQuiz as WeeklyQuiz);
+    }
+
+    const { data: timerSec, error: timerErr } =
+      await supabase.rpc('get_quiz_timer');
+    if (!timerErr && typeof timerSec === 'number') {
+      saveLocalQuizTimer(timerSec);
     }
 
     // 7. Pull active Special Tasks via RPC (bypasses RLS)
@@ -659,6 +768,20 @@ export async function teacherCreateSpecialTask(
       p_task: task
     });
     if (error) alert(`Special task server sync error: ${error.message}`);
+  }
+  return updated;
+}
+
+export async function teacherDeleteSpecialTask(
+  taskId: string
+): Promise<SpecialTask[]> {
+  const updated = getLocalSpecialTasks().filter((task) => task.id !== taskId);
+  saveLocalSpecialTasks(updated);
+  if (isCloudConfigured && supabase && navigator.onLine) {
+    const { error } = await supabase.rpc('delete_special_task', {
+      p_task_id: taskId
+    });
+    if (error) alert(`Delete special task error: ${error.message}`);
   }
   return updated;
 }

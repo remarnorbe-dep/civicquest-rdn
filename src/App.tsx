@@ -1,9 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import {
   Award,
   BookOpen,
   Camera,
   CheckCircle2,
+  Clock,
   Code,
   Compass,
   Copy,
@@ -15,6 +22,7 @@ import {
   Gift,
   Globe,
   Home,
+  History,
   Lock,
   Megaphone,
   Medal,
@@ -28,6 +36,7 @@ import {
   Unlock,
   Zap
 } from 'lucide-react';
+import { CivicQuestSplash, LoginMissionModal } from './components/IntroOverlays';
 import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import type {
@@ -41,6 +50,7 @@ import type {
   NationalEventCategory,
   QuestSubmission,
   QuizQuestion,
+  QuizHistoryItem,
   ReviewerTopic,
   SpecialTask,
   SpecialTaskSubmission,
@@ -61,11 +71,14 @@ import {
   getLocalReviewers,
   getLocalSpecialTasks,
   getLocalStudent,
+  getLocalQuizTimer,
+  getQuizHistory,
   getMySpecialTaskSubmissions,
   getPendingQueue,
   getSavedQuizScores,
   logoutLocalStudent,
   markCompletedId,
+  recordLocalQuizHistory,
   saveLocalStudent,
   saveMySpecialTaskSubmissions,
   saveQuizScore,
@@ -73,6 +86,7 @@ import {
   teacherCreateSpecialTask,
   teacherCreateXpAdjustment,
   teacherDeleteModule,
+  teacherDeleteSpecialTask,
   teacherDeleteStudent,
   teacherExportGradebookCsv,
   teacherFetchAllQuestSubs,
@@ -82,7 +96,8 @@ import {
   teacherReviewSpecialTaskSub,
   teacherSaveModule,
   teacherSaveReviewer,
-  teacherSaveWeeklyQuiz
+  teacherSaveWeeklyQuiz,
+  teacherSetQuizTimer
 } from './lib/syncEngine';
 import {
   getLocalNationLeaderboard,
@@ -350,6 +365,27 @@ export default function App() {
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [quizFinished, setQuizFinished] = useState(false);
+  const QUIZ_LOCK_KEY = 'cq_rdn_active_quiz_lock_v1';
+  const MAX_TAB_SWITCHES = 2;
+  const [showMissionBriefing, setShowMissionBriefing] = useState(
+    () => sessionStorage.getItem('cq_mission_accepted') !== '1'
+  );
+  const [showIntroSplash, setShowIntroSplash] = useState(false);
+  const [quizHistory, setQuizHistory] = useState<QuizHistoryItem[]>(
+    () => getQuizHistory()
+  );
+  const [quizTimerSec, setQuizTimerSec] = useState<number>(
+    () => getLocalQuizTimer()
+  );
+  const [quizStarted, setQuizStarted] = useState(false);
+  const [quizSecondsLeft, setQuizSecondsLeft] = useState<number>(
+    () => getLocalQuizTimer()
+  );
+  const [quizTimedOut, setQuizTimedOut] = useState(false);
+  const [tabSwitchStrikes, setTabSwitchStrikes] = useState(0);
+  const [antiCheatNotice, setAntiCheatNotice] = useState('');
+  const prevStudentIdRef = useRef<string | null>(null);
+  const quizDeadlineRef = useRef<number>(0);
 
   // Quest & Special Task Submission
   const [activeModule, setActiveModule] = useState<CurriculumModule | null>(
@@ -408,7 +444,6 @@ export default function App() {
   const [stTitle, setStTitle] = useState('');
   const [stDesc, setStDesc] = useState('');
   const [stXp, setStXp] = useState(50);
-  const [stStat, setStStat] = useState<CivicStatKey>('pagkilos');
   const [stAllowImg, setStAllowImg] = useState(true);
   const [allSpecialSubs, setAllSpecialSubs] = useState<SpecialTaskSubmission[]>(
     []
@@ -420,6 +455,16 @@ export default function App() {
   const [adjAmount, setAdjAmount] = useState(10);
   const [adjReason, setAdjReason] = useState('');
   const [resetPinValue, setResetPinValue] = useState('1234');
+
+  useEffect(() => {
+    if (student?.id && prevStudentIdRef.current !== student.id) {
+      prevStudentIdRef.current = student.id;
+      setShowIntroSplash(true);
+    }
+    if (!student?.id) {
+      prevStudentIdRef.current = null;
+    }
+  }, [student?.id]);
 
   useEffect(() => {
     if (student?.id) {
@@ -457,6 +502,8 @@ export default function App() {
     setSyncing(true);
     const res = await syncWithCloud();
     setSyncMsg(res.message);
+    setQuizHistory(getQuizHistory());
+    setQuizTimerSec(getLocalQuizTimer());
 
     const updatedStudent = getLocalStudent();
     if (updatedStudent) setStudent(updatedStudent);
@@ -513,7 +560,9 @@ export default function App() {
     referenceId: string,
     score = 0,
     responseText?: string,
-    imageData?: string | null
+    imageData?: string | null,
+    totalQuestions?: number,
+    activityTitle?: string
   ) {
     if (!student) return;
     const updated: StudentProfile = {
@@ -532,6 +581,8 @@ export default function App() {
       score,
       xp_earned: xpGain,
       stat_focus: stat,
+      total_questions: totalQuestions,
+      activity_title: activityTitle,
       response_text: responseText,
       image_data: imageData || null,
       created_at: new Date().toISOString()
@@ -563,11 +614,259 @@ export default function App() {
       ),
     [quiz.questions, student?.id, currentQuizRefId]
   );
+  const xpPerItem = quiz.xp_per_question || 10;
+  const isQuizCompleted = completedIds.includes(currentQuizRefId);
+  const quizLockActive =
+    Boolean(student) &&
+    quizStarted &&
+    !quizFinished &&
+    !isQuizCompleted &&
+    shuffledQuizQuestions.length > 0;
+
+  useEffect(() => {
+    if (!student?.id || isQuizCompleted || quizFinished) return;
+    try {
+      const raw = localStorage.getItem(QUIZ_LOCK_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        studentId: string;
+        quizRefId: string;
+        qIndex: number;
+        quizScore: number;
+        deadline: number;
+        strikes: number;
+      };
+      if (
+        saved.studentId === student.id &&
+        saved.quizRefId === currentQuizRefId
+      ) {
+        setTab('quiz');
+        setQuizStarted(true);
+        setQIndex(saved.qIndex);
+        setQuizScore(saved.quizScore);
+        setTabSwitchStrikes(saved.strikes || 0);
+        quizDeadlineRef.current = saved.deadline;
+        const rem = Math.max(
+          0,
+          Math.ceil((saved.deadline - Date.now()) / 1000)
+        );
+        setQuizSecondsLeft(rem);
+      }
+    } catch {
+      // Ignore corrupt quiz locks.
+    }
+  }, [student?.id, currentQuizRefId, isQuizCompleted, quizFinished]);
+
+  const persistQuizLock = useCallback(
+    (
+      nextIndex: number,
+      nextScore: number,
+      nextDeadline: number,
+      nextStrikes: number
+    ) => {
+      if (!student?.id) return;
+      localStorage.setItem(
+        QUIZ_LOCK_KEY,
+        JSON.stringify({
+          studentId: student.id,
+          quizRefId: currentQuizRefId,
+          qIndex: nextIndex,
+          quizScore: nextScore,
+          deadline: nextDeadline,
+          strikes: nextStrikes
+        })
+      );
+    },
+    [student?.id, currentQuizRefId]
+  );
+
+  const finalizeQuiz = useCallback(
+    (finalScore: number) => {
+      if (!student) return;
+      localStorage.removeItem(QUIZ_LOCK_KEY);
+      const total = shuffledQuizQuestions.length;
+      const earned = finalScore * xpPerItem;
+
+      markCompletedId(currentQuizRefId);
+      setCompletedIds(getCompletedIds());
+      saveQuizScore(currentQuizRefId, finalScore);
+      setSavedQuizScores(getSavedQuizScores());
+
+      const updatedHistory = recordLocalQuizHistory({
+        reference_id: currentQuizRefId,
+        title: quiz.title,
+        score: finalScore,
+        total_questions: total,
+        xp_earned: earned,
+        created_at: new Date().toISOString()
+      });
+      setQuizHistory(updatedHistory);
+
+      rewardStudent(
+        earned,
+        'kaalaman',
+        'quiz',
+        currentQuizRefId,
+        finalScore,
+        undefined,
+        undefined,
+        total,
+        quiz.title
+      );
+
+      void recordQuizNationBoost(
+        student.id,
+        finalScore,
+        total,
+        currentQuizRefId,
+        quiz.title
+      ).then((updatedNation) => {
+        setNationState(updatedNation);
+        if (updatedNation.last_impact_summary) {
+          setImpactModal(updatedNation.last_impact_summary);
+        }
+      });
+
+      setQuizStarted(false);
+      setQuizFinished(true);
+      setQuizTimedOut(false);
+    },
+    [
+      student,
+      shuffledQuizQuestions.length,
+      xpPerItem,
+      currentQuizRefId,
+      quiz.title
+    ]
+  );
+
+  const advanceQuestion = useCallback(
+    (currentScoreVal: number) => {
+      const safeIdx = Math.min(qIndex, shuffledQuizQuestions.length - 1);
+      if (safeIdx + 1 < shuffledQuizQuestions.length) {
+        const nextIdx = safeIdx + 1;
+        const nextDeadline = Date.now() + quizTimerSec * 1000;
+        setQIndex(nextIdx);
+        setSelectedOpt(null);
+        setQuizTimedOut(false);
+        quizDeadlineRef.current = nextDeadline;
+        setQuizSecondsLeft(quizTimerSec);
+        persistQuizLock(
+          nextIdx,
+          currentScoreVal,
+          nextDeadline,
+          tabSwitchStrikes
+        );
+      } else {
+        finalizeQuiz(currentScoreVal);
+      }
+    },
+    [
+      qIndex,
+      shuffledQuizQuestions.length,
+      quizTimerSec,
+      tabSwitchStrikes,
+      persistQuizLock,
+      finalizeQuiz
+    ]
+  );
+
+  const latestQuizRef = useRef({
+    quizScore,
+    selectedOpt,
+    tabSwitchStrikes,
+    advanceQuestion,
+    finalizeQuiz
+  });
+  latestQuizRef.current = {
+    quizScore,
+    selectedOpt,
+    tabSwitchStrikes,
+    advanceQuestion,
+    finalizeQuiz
+  };
+
+  useEffect(() => {
+    if (!quizLockActive) return;
+
+    const interval = window.setInterval(() => {
+      if (latestQuizRef.current.selectedOpt !== null) return;
+      const rem = Math.max(
+        0,
+        Math.ceil((quizDeadlineRef.current - Date.now()) / 1000)
+      );
+      setQuizSecondsLeft(rem);
+      if (rem <= 0) {
+        setQuizTimedOut(true);
+        setSelectedOpt(-1);
+        setAntiCheatNotice(
+          "Time's up for this question! Tap Next to continue."
+        );
+      }
+    }, 300);
+
+    return () => window.clearInterval(interval);
+  }, [quizLockActive]);
+
+  useEffect(() => {
+    if (!quizLockActive) return;
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'hidden') return;
+      const nextStrikes =
+        latestQuizRef.current.tabSwitchStrikes + 1;
+      setTabSwitchStrikes(nextStrikes);
+
+      if (nextStrikes >= MAX_TAB_SWITCHES) {
+        setAntiCheatNotice(
+          `Tab switch limit reached (${nextStrikes}/${MAX_TAB_SWITCHES}). Quiz auto-submitted.`
+        );
+        latestQuizRef.current.finalizeQuiz(
+          latestQuizRef.current.quizScore
+        );
+      } else {
+        setAntiCheatNotice(
+          `Warning ${nextStrikes}/${MAX_TAB_SWITCHES}: Leaving the quiz app/tab skipped your current question. One more switch auto-submits the quiz.`
+        );
+        latestQuizRef.current.advanceQuestion(
+          latestQuizRef.current.quizScore
+        );
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () =>
+      document.removeEventListener('visibilitychange', handleVisibility);
+  }, [quizLockActive]);
+
+  const goToTab = (nextTab: typeof tab) => {
+    if (quizLockActive && nextTab !== 'quiz') {
+      setAntiCheatNotice(
+        'Tabs are locked while your quiz is in progress! Finish the quiz to unlock Lessons and other tabs.'
+      );
+      return;
+    }
+    setTab(nextTab);
+    if (navigator.onLine) handleSync();
+  };
 
   // Two-Tab Register / Log In Screen
   if (!student) {
     return (
       <div className="app-shell">
+        {showIntroSplash && (
+          <CivicQuestSplash
+            onDone={() => setShowIntroSplash(false)}
+          />
+        )}
+        {showMissionBriefing && (
+          <LoginMissionModal
+            onAccept={() => {
+              sessionStorage.setItem('cq_mission_accepted', '1');
+              setShowMissionBriefing(false);
+            }}
+          />
+        )}
         <div className="card" style={{ marginTop: 20 }}>
           <div className="row-between">
             <span className="badge" style={{ color: '#f59e0b' }}>
@@ -716,9 +1015,6 @@ export default function App() {
     unlockedModules.find((m) => !completedIds.includes(m.id)) ||
     unlockedModules[unlockedModules.length - 1];
   const currentPopup = popupQueue[0] || null;
-  const xpPerItem = quiz.xp_per_question || 10;
-
-  const isQuizCompleted = completedIds.includes(currentQuizRefId);
   const recordedQuizScore =
     savedQuizScores[currentQuizRefId] !== undefined
       ? savedQuizScores[currentQuizRefId]
@@ -1229,168 +1525,303 @@ export default function App() {
         </>
       )}
 
-      {/* ================= TAB 3: SINGLE-ATTEMPT QUIZ ARENA ================= */}
-      {tab === 'quiz' && (
-        <div className="card">
-          <div className="row-between">
-            <span className="badge" style={{ color: '#f59e0b' }}>
-              {quiz.week_label}
-            </span>
-            <span className="badge" style={{ color: '#34d399' }}>
-              {xpPerItem} XP / Correct Answer
-            </span>
-          </div>
-          <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>{quiz.title}</h3>
+      {/* ================= TAB 3: LOCKED, TIMED QUIZ ARENA + HISTORY ================= */}
+      {tab === 'quiz' && (() => {
+        const currentHistoryEntry = quizHistory.find(
+          (h) => h.reference_id === currentQuizRefId
+        );
+        const displayScore =
+          currentHistoryEntry?.score ?? recordedQuizScore ?? null;
+        const displayTotal =
+          currentHistoryEntry?.total_questions || shuffledQuizQuestions.length;
+        const displayXp =
+          currentHistoryEntry?.xp_earned ??
+          (displayScore !== null ? displayScore * xpPerItem : null);
 
-          {shuffledQuizQuestions.length === 0 ? (
-            <p style={{ fontSize: 13, color: 'var(--muted)' }}>
-              No quiz questions published yet. Ask your teacher to add items in
-              Teacher Hub!
-            </p>
-          ) : isQuizCompleted || quizFinished ? (
-            <div style={{ textAlign: 'center', padding: '16px 0' }}>
-              <Award size={44} color="#f59e0b" />
-              <h3 style={{ margin: '10px 0 6px' }}>Quiz Completed!</h3>
-              {recordedQuizScore !== null && (
-                <>
-                  <div style={{ fontSize: 16, fontWeight: 700 }}>
-                    Score: {recordedQuizScore} / {shuffledQuizQuestions.length}
-                  </div>
-                  <p style={{ color: '#34d399', fontWeight: 700 }}>
-                    +{recordedQuizScore * xpPerItem} Civic XP Earned (
-                    {recordedQuizScore} × {xpPerItem} XP)
-                  </p>
-                </>
+        return (
+          <>
+            <div className="card">
+              <div className="row-between">
+                <span className="badge" style={{ color: '#f59e0b' }}>
+                  {quiz.week_label}
+                </span>
+                <span className="badge" style={{ color: '#34d399' }}>
+                  {xpPerItem} XP / Correct • {quizTimerSec}s / Item
+                </span>
+              </div>
+              <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>{quiz.title}</h3>
+
+              {antiCheatNotice && (
+                <div
+                  style={{
+                    background: 'rgba(239, 68, 68, 0.14)',
+                    border: '1px solid var(--danger)',
+                    color: '#fca5a5',
+                    padding: 10,
+                    borderRadius: 10,
+                    fontSize: 12,
+                    marginBottom: 10
+                  }}
+                >
+                  {antiCheatNotice}
+                </div>
               )}
-              <p
-                style={{
-                  fontSize: 12,
-                  color: 'var(--muted)',
-                  marginBottom: 0
-                }}
-              >
-                Your score has been recorded. Retakes are disabled for this
-                quiz.
-              </p>
-            </div>
-          ) : (
-            (() => {
-              const safeIndex = Math.min(
-                qIndex,
-                shuffledQuizQuestions.length - 1
-              );
-              const currentQuestion = shuffledQuizQuestions[safeIndex];
 
-              return (
-                <>
-                  <div
-                    className="row-between"
-                    style={{ fontSize: 12, color: 'var(--muted)' }}
-                  >
-                    <span>
-                      Question {safeIndex + 1} of {shuffledQuizQuestions.length}
-                    </span>
-                    <span>Current Score: {quizScore} pts</span>
-                  </div>
-                  <p style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.4 }}>
-                    {currentQuestion.question_text}
+              {shuffledQuizQuestions.length === 0 ? (
+                <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+                  No quiz questions published yet. Ask your teacher to add items
+                  in Teacher Hub!
+                </p>
+              ) : isQuizCompleted || quizFinished ? (
+                <div style={{ textAlign: 'center', padding: '16px 0' }}>
+                  <Award size={44} color="#f59e0b" />
+                  <h3 style={{ margin: '10px 0 6px' }}>Quiz Completed!</h3>
+                  {displayScore !== null ? (
+                    <>
+                      <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>
+                        Score: {displayScore} / {displayTotal}{' '}
+                        <span style={{ fontSize: 14, color: 'var(--muted)' }}>
+                          ({displayTotal > 0 ? Math.round((displayScore / displayTotal) * 100) : 0}%)
+                        </span>
+                      </div>
+                      <p style={{ color: '#34d399', fontWeight: 700, margin: '4px 0 8px' }}>
+                        +{displayXp ?? displayScore * xpPerItem} Civic XP Earned
+                      </p>
+                    </>
+                  ) : (
+                    <p style={{ color: '#f59e0b', fontSize: 13, fontWeight: 600 }}>
+                      Score synced — tap Online/Sync above to refresh your saved result.
+                    </p>
+                  )}
+                  <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 0 }}>
+                    Your score has been recorded. Retakes are disabled for this quiz.
                   </p>
+                </div>
+              ) : !quizStarted ? (
+                <div style={{ textAlign: 'center', padding: '12px 0' }}>
+                  <Lock size={34} color="#38bdf8" />
+                  <h4 style={{ margin: '10px 0 6px' }}>Exam Mode Ready</h4>
+                  <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.5, margin: '0 0 14px' }}>
+                    • <strong>{shuffledQuizQuestions.length}</strong> randomized questions<br />
+                    • <strong>{quizTimerSec} seconds</strong> per question<br />
+                    • <strong>Lessons & other tabs lock</strong> until you finish<br />
+                    • Leaving the app/tab skips the current item;{' '}
+                    <strong>{MAX_TAB_SWITCHES} switches auto-submit</strong>
+                  </p>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => {
+                      const deadline = Date.now() + quizTimerSec * 1000;
+                      setAntiCheatNotice('');
+                      setTabSwitchStrikes(0);
+                      setQuizScore(0);
+                      setQIndex(0);
+                      setSelectedOpt(null);
+                      setQuizTimedOut(false);
+                      quizDeadlineRef.current = deadline;
+                      setQuizSecondsLeft(quizTimerSec);
+                      setQuizStarted(true);
+                      persistQuizLock(0, 0, deadline, 0);
+                    }}
+                  >
+                    Start Locked Quiz
+                  </button>
+                </div>
+              ) : (
+                (() => {
+                  const safeIndex = Math.min(qIndex, shuffledQuizQuestions.length - 1);
+                  const currentQuestion = shuffledQuizQuestions[safeIndex];
+                  const urgent = quizSecondsLeft <= 10 && selectedOpt === null;
 
-                  {currentQuestion.options.map((opt, idx) => {
-                    const isPicked = selectedOpt === idx;
-                    const isRight = idx === currentQuestion.correct_index;
-                    let border = 'var(--border)';
-                    if (selectedOpt !== null) {
-                      if (isRight) border = 'var(--success)';
-                      else if (isPicked) border = 'var(--danger)';
-                    }
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => {
-                          if (selectedOpt !== null) return;
-                          setSelectedOpt(idx);
-                          if (idx === currentQuestion.correct_index) {
-                            setQuizScore((s) => s + 1);
-                          }
-                        }}
-                        className="tile-btn"
+                  return (
+                    <>
+                      <div
+                        className="row-between"
+                        style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}
+                      >
+                        <span>
+                          Question {safeIndex + 1} of {shuffledQuizQuestions.length} •{' '}
+                          Score: <strong>{quizScore}</strong>
+                        </span>
+                        <span
+                          className={`badge ${urgent ? 'cq-timer-urgent' : ''}`}
+                          style={{
+                            color: urgent ? 'var(--danger)' : '#38bdf8',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4
+                          }}
+                        >
+                          <Clock size={12} /> {quizSecondsLeft}s
+                        </span>
+                      </div>
+
+                      <div
                         style={{
-                          width: '100%',
-                          marginBottom: 8,
-                          borderColor: border,
-                          borderWidth: 2
+                          height: 5,
+                          borderRadius: 999,
+                          background: 'var(--card-alt)',
+                          overflow: 'hidden',
+                          marginBottom: 10
                         }}
                       >
-                        {opt}
-                      </button>
-                    );
-                  })}
+                        <div
+                          style={{
+                            height: '100%',
+                            width: `${Math.min(100, (quizSecondsLeft / quizTimerSec) * 100)}%`,
+                            background: urgent ? 'var(--danger)' : '#38bdf8',
+                            transition: 'width 0.3s linear'
+                          }}
+                        />
+                      </div>
 
-                  {selectedOpt !== null && (
+                      <p style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.4 }}>
+                        {currentQuestion.question_text}
+                      </p>
+
+                      {currentQuestion.options.map((opt, idx) => {
+                        const isPicked = selectedOpt === idx;
+                        const isRight = idx === currentQuestion.correct_index;
+                        let border = 'var(--border)';
+                        if (selectedOpt !== null) {
+                          if (isRight) border = 'var(--success)';
+                          else if (isPicked) border = 'var(--danger)';
+                        }
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => {
+                              if (selectedOpt !== null) return;
+                              setSelectedOpt(idx);
+                              const nextScore =
+                                idx === currentQuestion.correct_index
+                                  ? quizScore + 1
+                                  : quizScore;
+                              if (nextScore !== quizScore) setQuizScore(nextScore);
+                              persistQuizLock(
+                                safeIndex,
+                                nextScore,
+                                quizDeadlineRef.current,
+                                tabSwitchStrikes
+                              );
+                            }}
+                            className="tile-btn"
+                            style={{
+                              width: '100%',
+                              marginBottom: 8,
+                              borderColor: border,
+                              borderWidth: 2
+                            }}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+
+                      {selectedOpt !== null && (
+                        <div
+                          style={{
+                            background: 'var(--card-alt)',
+                            padding: 10,
+                            borderRadius: 10,
+                            fontSize: 12,
+                            marginBottom: 10
+                          }}
+                        >
+                          {quizTimedOut && (
+                            <div style={{ color: 'var(--danger)', fontWeight: 700, marginBottom: 4 }}>
+                              Time expired — 0 pts for this item.
+                            </div>
+                          )}
+                          <strong>Explanation:</strong> {currentQuestion.explanation}
+                        </div>
+                      )}
+
+                      {selectedOpt !== null && (
+                        <button
+                          className="btn btn-primary"
+                          onClick={() => advanceQuestion(quizScore)}
+                        >
+                          {safeIndex + 1 < shuffledQuizQuestions.length
+                            ? 'Next Question'
+                            : `Finish & Claim +${quizScore * xpPerItem} XP`}
+                        </button>
+                      )}
+                    </>
+                  );
+                })()
+              )}
+            </div>
+
+            <div className="card" style={{ marginTop: 12 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: 'var(--muted)',
+                  marginBottom: 10
+                }}
+              >
+                <History size={14} /> PREVIOUS QUIZZES & SCORES
+              </div>
+              {quizHistory.length === 0 ? (
+                <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
+                  Completed quizzes and scores will appear here.
+                </p>
+              ) : (
+                quizHistory.map((item) => {
+                  const pct =
+                    item.total_questions > 0
+                      ? Math.round((item.score / item.total_questions) * 100)
+                      : null;
+                  return (
                     <div
+                      key={item.reference_id}
+                      className="row-between"
                       style={{
                         background: 'var(--card-alt)',
-                        padding: 10,
+                        padding: '10px 12px',
                         borderRadius: 10,
-                        fontSize: 12,
-                        marginBottom: 10
+                        marginBottom: 6,
+                        fontSize: 12
                       }}
                     >
-                      <strong>Explanation:</strong> {currentQuestion.explanation}
+                      <div>
+                        <strong style={{ display: 'block' }}>{item.title}</strong>
+                        <span style={{ fontSize: 10, color: 'var(--muted)' }}>
+                          {new Date(item.created_at).toLocaleDateString()} • +
+                          {item.xp_earned} XP
+                        </span>
+                      </div>
+                      <span
+                        className="badge"
+                        style={{
+                          color:
+                            pct === null
+                              ? '#38bdf8'
+                              : pct >= 80
+                              ? 'var(--success)'
+                              : pct >= 50
+                              ? '#f59e0b'
+                              : 'var(--danger)',
+                          fontWeight: 800
+                        }}
+                      >
+                        {item.total_questions > 0
+                          ? `${item.score} / ${item.total_questions} (${pct}%)`
+                          : `${item.score} pts`}
+                      </span>
                     </div>
-                  )}
-
-                  {selectedOpt !== null && (
-                    <button
-                      className="btn btn-primary"
-                      onClick={() => {
-                        if (safeIndex + 1 < shuffledQuizQuestions.length) {
-                          setQIndex(safeIndex + 1);
-                          setSelectedOpt(null);
-                        } else {
-                          const earned = quizScore * xpPerItem;
-                          markCompletedId(currentQuizRefId);
-                          setCompletedIds(getCompletedIds());
-                          saveQuizScore(currentQuizRefId, quizScore);
-                          setSavedQuizScores(getSavedQuizScores());
-                          rewardStudent(
-                            earned,
-                            'kaalaman',
-                            'quiz',
-                            currentQuizRefId,
-                            quizScore
-                          );
-                          if (student) {
-                            void recordQuizNationBoost(
-                              student.id,
-                              quizScore,
-                              shuffledQuizQuestions.length,
-                              currentQuizRefId,
-                              quiz.title
-                            ).then((updatedNation) => {
-                              setNationState(updatedNation);
-                              setNationToast(updatedNation.last_mentor_feedback);
-                              if (updatedNation.last_impact_summary) {
-                                setImpactModal(updatedNation.last_impact_summary);
-                              }
-                            });
-                          }
-                          setQuizFinished(true);
-                        }
-                      }}
-                    >
-                      {safeIndex + 1 < shuffledQuizQuestions.length
-                        ? 'Next Question'
-                        : `Finish & Claim +${quizScore * xpPerItem} XP`}
-                    </button>
-                  )}
-                </>
-              );
-            })()
-          )}
-        </div>
-      )}
+                  );
+                })
+              )}
+            </div>
+          </>
+        );
+      })()}
 
       {/* ================= TAB 4: STORY QUESTS & SPECIAL TASKS ================= */}
       {tab === 'quests' && (
@@ -1511,7 +1942,9 @@ export default function App() {
                           activeModule.id,
                           0,
                           taskAnswer.trim(),
-                          taskImage
+                          taskImage,
+                          undefined,
+                          activeModule.title
                         );
                         void submitCivicActionForNation(student.id, {
                           source_type: 'task',
@@ -1721,6 +2154,9 @@ export default function App() {
                   <p style={{ fontSize: 12, color: 'var(--muted)' }}>
                     {st.description}
                   </p>
+                  <span className="badge" style={{ color: '#a78bfa' }}>
+                    AI-Evaluated Stats &amp; Nation Impact
+                  </span>
                   {existingSub ? (
                     <div
                       className="badge"
@@ -3067,6 +3503,40 @@ export default function App() {
                           setQuizXpPerQEdit(Number(e.target.value))
                         }
                       />
+                      <div style={{ marginTop: 8 }}>
+                        <label
+                          style={{
+                            fontSize: 11,
+                            color: 'var(--muted)',
+                            display: 'block',
+                            marginBottom: 4
+                          }}
+                        >
+                          Time Limit Per Question (seconds)
+                        </label>
+                        <select
+                          value={quizTimerSec}
+                          onChange={async (e) => {
+                            const sec = Number(e.target.value);
+                            const saved = await teacherSetQuizTimer(sec);
+                            setQuizTimerSec(saved);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: 8,
+                            borderRadius: 8
+                          }}
+                        >
+                          <option value={30}>
+                            30 seconds (Fast / Anti-Lookup)
+                          </option>
+                          <option value={45}>45 seconds (Recommended)</option>
+                          <option value={60}>60 seconds (Standard)</option>
+                          <option value={90}>
+                            90 seconds (Extended Reading)
+                          </option>
+                        </select>
+                      </div>
                       <button
                         className="btn btn-primary"
                         style={{ marginBottom: 12 }}
@@ -3449,19 +3919,6 @@ export default function App() {
                           value={stXp}
                           onChange={(e) => setStXp(Number(e.target.value))}
                         />
-                        <label style={{ fontSize: 12 }}>Stat Rewarded</label>
-                        <select
-                          className="select"
-                          value={stStat}
-                          onChange={(e) =>
-                            setStStat(e.target.value as CivicStatKey)
-                          }
-                        >
-                          <option value="pagkilos">Pagkilos</option>
-                          <option value="pakikiisa">Pakikiisa</option>
-                          <option value="pagsusuri">Pagsusuri</option>
-                          <option value="kaalaman">Kaalaman</option>
-                        </select>
                         <label
                           style={{
                             display: 'flex',
@@ -3487,7 +3944,7 @@ export default function App() {
                               title: stTitle.trim(),
                               description: stDesc.trim(),
                               xp_reward: stXp,
-                              stat_focus: stStat,
+                              stat_focus: 'pagkilos',
                               allow_image: stAllowImg,
                               is_active: true
                             };
@@ -3503,6 +3960,53 @@ export default function App() {
                           <PlusCircle size={15} /> Publish Special Task
                         </button>
                       </div>
+
+                      {specialTasks.length > 0 && (
+                        <div style={{ marginBottom: 14 }}>
+                          <h4 style={{ margin: '8px 0' }}>Published Special Tasks</h4>
+                          {specialTasks.map((task) => (
+                            <div
+                              key={task.id}
+                              className="row-between"
+                              style={{
+                                background: 'var(--card-alt)',
+                                border: '1px solid var(--border)',
+                                borderRadius: 10,
+                                padding: '8px 10px',
+                                marginBottom: 6
+                              }}
+                            >
+                              <div style={{ fontSize: 12 }}>
+                                <strong>{task.title}</strong>
+                                <div style={{ color: 'var(--muted)' }}>
+                                  +{task.xp_reward} XP
+                                </div>
+                              </div>
+                              <button
+                                className="btn"
+                                style={{
+                                  width: 'auto',
+                                  padding: '6px 10px',
+                                  color: 'var(--danger)',
+                                  borderColor: 'var(--danger)',
+                                  fontSize: 12,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4
+                                }}
+                                onClick={async () => {
+                                  if (!window.confirm(`Delete special task "${task.title}"?`)) return;
+                                  const nextTasks =
+                                    await teacherDeleteSpecialTask(task.id);
+                                  setSpecialTasks(nextTasks);
+                                }}
+                              >
+                                <Trash2 size={13} /> Delete
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                       <h4 style={{ margin: '8px 0' }}>
                         Student Submissions for Approval (
@@ -3833,53 +4337,46 @@ export default function App() {
       {/* PERSISTENT BOTTOM NAVIGATION */}
       <nav className="bottom-nav">
         <button
-          className={`nav-item ${tab === 'home' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('home');
-            if (navigator.onLine) handleSync();
-          }}
+          className={`nav-item ${tab === 'home' ? 'active' : ''} ${
+            quizLockActive ? 'nav-locked' : ''
+          }`}
+          onClick={() => goToTab('home')}
         >
-          <Home size={18} />
+          {quizLockActive ? <Lock size={16} /> : <Home size={18} />}
           Home
         </button>
         <button
-          className={`nav-item ${tab === 'lessons' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('lessons');
-            if (navigator.onLine) handleSync();
-          }}
+          className={`nav-item ${tab === 'lessons' ? 'active' : ''} ${
+            quizLockActive ? 'nav-locked' : ''
+          }`}
+          onClick={() => goToTab('lessons')}
         >
-          <FileText size={18} />
+          {quizLockActive ? <Lock size={16} /> : <FileText size={18} />}
           Lessons
         </button>
         <button
           className={`nav-item ${tab === 'quiz' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('quiz');
-            if (navigator.onLine) handleSync();
-          }}
+          onClick={() => goToTab('quiz')}
         >
           <Zap size={18} />
           Quiz
         </button>
         <button
-          className={`nav-item ${tab === 'quests' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('quests');
-            if (navigator.onLine) handleSync();
-          }}
+          className={`nav-item ${tab === 'quests' ? 'active' : ''} ${
+            quizLockActive ? 'nav-locked' : ''
+          }`}
+          onClick={() => goToTab('quests')}
         >
-          <Compass size={18} />
+          {quizLockActive ? <Lock size={16} /> : <Compass size={18} />}
           Quests
         </button>
         <button
-          className={`nav-item ${tab === 'hub' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('hub');
-            if (navigator.onLine) handleSync();
-          }}
+          className={`nav-item ${tab === 'hub' ? 'active' : ''} ${
+            quizLockActive ? 'nav-locked' : ''
+          }`}
+          onClick={() => goToTab('hub')}
         >
-          <Trophy size={18} />
+          {quizLockActive ? <Lock size={16} /> : <Trophy size={18} />}
           Hub
         </button>
       </nav>

@@ -104,6 +104,8 @@ export interface PendingSyncItem {
   score: number;
   xp_earned: number;
   stat_focus: CivicStatKey;
+  total_questions?: number;
+  activity_title?: string;
   response_text?: string;
   image_data?: string | null;
   created_at: string;
@@ -361,5 +363,14 @@ export interface ImpactSummary {
   lipunan_changes: ImpactMetricChange[];
   citizen_changes: ImpactCitizenChange[];
   quotes: CitizenQuote[];
+  created_at: string;
+}
+
+export interface QuizHistoryItem {
+  reference_id: string;
+  title: string;
+  score: number;
+  total_questions: number;
+  xp_earned: number;
   created_at: string;
 }

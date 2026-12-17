@@ -312,3 +312,64 @@ body {
   background: linear-gradient(90deg, rgba(59, 130, 246, 0.16), rgba(245, 158, 11, 0.12));
   pointer-events: none;
 }
+
+/* ================= SPLASH & QUIZ LOCK ANIMATIONS ================= */
+@keyframes cqSplashFade {
+  0%   { opacity: 0; }
+  14%  { opacity: 1; }
+  76%  { opacity: 1; }
+  100% { opacity: 0; pointer-events: none; }
+}
+
+@keyframes cqTitlePop {
+  0%   { opacity: 0; transform: scale(0.86) translateY(10px); }
+  20%  { opacity: 1; transform: scale(1.03) translateY(0); }
+  36%  { opacity: 1; transform: scale(1) translateY(0); }
+  80%  { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(1.06) translateY(-8px); }
+}
+
+@keyframes cqBarFill {
+  0%   { width: 0%; }
+  100% { width: 100%; }
+}
+
+@keyframes cqTimerPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+
+.cq-splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top, #1e293b 0%, #020617 72%);
+  animation: cqSplashFade 2.35s ease-in-out forwards;
+  padding: 24px;
+  text-align: center;
+}
+
+.cq-splash-content {
+  animation: cqTitlePop 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cq-splash-bar {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, #38bdf8, #f59e0b, #34d399);
+  border-radius: 999px;
+  animation: cqBarFill 2.0s ease-out forwards;
+}
+
+.cq-timer-urgent {
+  animation: cqTimerPulse 0.8s ease-in-out infinite;
+}
+
+.nav-item.nav-locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
