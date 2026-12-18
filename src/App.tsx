@@ -10,6 +10,7 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Code,
   Compass,
@@ -24,6 +25,7 @@ import {
   Home,
   History,
   Lock,
+  LogOut,
   Megaphone,
   Medal,
   PlusCircle,
@@ -1085,13 +1087,40 @@ export default function App() {
         </div>
       )}
 
-      {/* TOP IDENTITY & SYNC HEADER */}
-      <div className="card">
+      {/* DEDICATED BRAND HEADER */}
+      <header className="brand-header dashboard-entrance dashboard-entrance-1">
+        <div className="brand-lockup">
+          <span className="brand-emblem" aria-hidden="true">
+            <Shield size={23} />
+            <Globe size={11} />
+          </span>
+          <span className="brand-wordmark">CIVICQUEST <span>BY RDN</span></span>
+        </div>
+        <button
+          onClick={handleSync}
+          className={`badge brand-status ${
+            isOnline ? 'badge-online' : 'badge-offline'
+          }`}
+          style={{ cursor: 'pointer' }}
+          aria-label={isOnline ? 'Online. Sync now' : `Offline. ${pendingCount} pending`}
+        >
+          <span className={`live-dot ${isOnline ? 'live-dot-online' : 'live-dot-offline'}`} />
+          <RefreshCw
+            size={10}
+            style={{ animation: syncing ? 'spin 1s linear infinite' : 'none' }}
+          />
+          {isOnline
+            ? pendingCount > 0
+              ? `Sync (${pendingCount})`
+              : 'Online'
+            : `Offline (${pendingCount})`}
+        </button>
+      </header>
+
+      {/* STUDENT IDENTITY & PROGRESS */}
+      <div className="card dashboard-entrance dashboard-entrance-1">
         <div className="row-between">
           <div>
-            <div style={{ fontSize: 11, color: '#f59e0b', fontWeight: 800 }}>
-              CIVICQUEST BY RDN
-            </div>
             <div style={{ fontWeight: 800, fontSize: 16 }}>
               {student.full_name}
             </div>
@@ -1100,27 +1129,6 @@ export default function App() {
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <button
-              onClick={handleSync}
-              className={`badge ${
-                isOnline ? 'badge-online' : 'badge-offline'
-              }`}
-              style={{ cursor: 'pointer' }}
-            >
-              <RefreshCw
-                size={11}
-                style={{
-                  display: 'inline',
-                  marginRight: 4,
-                  animation: syncing ? 'spin 1s linear infinite' : 'none'
-                }}
-              />
-              {isOnline
-                ? pendingCount > 0
-                  ? `Sync (${pendingCount})`
-                  : 'Online'
-                : `Offline (${pendingCount})`}
-            </button>
             <div
               style={{
                 fontSize: 12,
@@ -1157,14 +1165,12 @@ export default function App() {
         >
           <span>ID: {student.id}</span>
           <button
+            className="logout-icon-btn"
+            type="button"
+            title="Switch Device / Log Out"
+            aria-label="Switch Device / Log Out"
             style={{
-              background: 'none',
-              border: 'none',
-              color: '#f87171',
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: 'pointer',
-              padding: 0
+              color: '#f87171'
             }}
             onClick={async () => {
               if (pendingCount > 0 && navigator.onLine) {
@@ -1181,7 +1187,7 @@ export default function App() {
               }
             }}
           >
-            Switch Device / Log Out
+            <LogOut size={14} />
           </button>
         </div>
       </div>
@@ -1202,32 +1208,28 @@ export default function App() {
           )}
 
           {!showNationView && nationState && (
-            <div className="card" style={{ marginBottom: 12 }}>
+            <div className="card nation-score-card dashboard-entrance dashboard-entrance-2" style={{ marginBottom: 12 }}>
               <div className="row-between">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Globe color="#38bdf8" size={17} />
                   <strong style={{ fontSize: 14 }}>Nation Score</strong>
                 </div>
-                <span className="badge" style={{ color: '#38bdf8' }}>
-                  {nationState.nation_score.toFixed(1)} / 2,000
-                </span>
+                <div className="nation-score-badges">
+                  <span className="badge citizen-badge">1,000 Citizens</span>
+                  <span className="badge" style={{ color: '#38bdf8' }}>
+                    {nationState.nation_score.toFixed(1)} / 2,000
+                  </span>
+                </div>
               </div>
               <div
-                style={{
-                  display: 'flex',
-                  height: 8,
-                  borderRadius: 999,
-                  overflow: 'hidden',
-                  background: 'var(--card-alt)',
-                  margin: '8px 0 6px'
-                }}
+                className="nation-score-track"
               >
-                <div style={{ width: `${(nationState.lipunan_index / 2000) * 100}%`, background: '#38bdf8' }} />
-                <div style={{ width: `${(nationState.mamamayan_index / 2000) * 100}%`, background: '#34d399' }} />
+                <div className="nation-score-segment nation-score-lipunan" style={{ width: `${(nationState.lipunan_index / 2000) * 100}%` }} />
+                <div className="nation-score-segment nation-score-mamamayan" style={{ width: `${(nationState.mamamayan_index / 2000) * 100}%` }} />
               </div>
-              <div className="row-between" style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 10 }}>
-                <span>LIPUNAN: {nationState.lipunan_index.toFixed(1)}</span>
-                <span>MAMAMAYAN: {nationState.mamamayan_index.toFixed(1)}</span>
+              <div className="row-between nation-score-labels">
+                <span className="nation-score-lipunan-text">LIPUNAN: {nationState.lipunan_index.toFixed(1)}</span>
+                <span className="nation-score-mamamayan-text">MAMAMAYAN: {nationState.mamamayan_index.toFixed(1)}</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
                 {[
@@ -1238,12 +1240,33 @@ export default function App() {
                   const m = getStatMultiplier(st.val);
                   const color =
                     m >= 1.7 ? 'var(--success)' : m >= 1.3 ? '#38bdf8' : 'var(--muted)';
+                  const statValue = Math.floor(Math.max(0, Math.min(100, st.val)));
+                  const isMaxTier = statValue >= 91;
+                  const nextThreshold = statValue <= 20
+                    ? 21
+                    : isMaxTier
+                    ? 100
+                    : (Math.floor((statValue - 1) / 10) + 1) * 10 + 1;
+                  const nextMultiplier = isMaxTier
+                    ? '2.0x'
+                    : `${getStatMultiplier(nextThreshold).toFixed(1)}x`;
                   return (
-                    <div key={st.label} style={{ background: 'var(--card-alt)', padding: '6px 4px', borderRadius: 8, textAlign: 'center', fontSize: 11 }}>
+                    <div key={st.label} className="nation-stat-card">
                       <div style={{ color: 'var(--muted)' }}>{st.label}</div>
                       <div style={{ fontWeight: 800, fontSize: 13 }}>
                         {Math.round(st.val)}{' '}
                         <span style={{ color, fontSize: 10 }}>({getMultiplierLabel(st.val)})</span>
+                      </div>
+                      <div className="stat-tier-track" aria-hidden="true">
+                        <div
+                          className="stat-tier-fill"
+                          style={{ width: `${isMaxTier ? 100 : (statValue / nextThreshold) * 100}%` }}
+                        />
+                      </div>
+                      <div className="stat-tier-hint">
+                        {isMaxTier
+                          ? 'MAX TIER • 2.0x'
+                          : `${statValue} / ${nextThreshold} → ${nextMultiplier}`}
                       </div>
                     </div>
                   );
@@ -1254,24 +1277,25 @@ export default function App() {
                   {nationToast}
                 </div>
               )}
-              {nationState.last_impact_summary && (
-                <button
-                  className="btn"
-                  style={{ marginTop: 6, fontSize: 12 }}
-                  onClick={() => setImpactModal(nationState.last_impact_summary || null)}
-                >
-                  View Last Impact Report
+              <div className={`nation-actions ${nationState.last_impact_summary ? '' : 'nation-actions-single'}`}>
+                {nationState.last_impact_summary && (
+                  <button
+                    className="btn btn-impact"
+                    onClick={() => setImpactModal(nationState.last_impact_summary || null)}
+                  >
+                    View Impact Report
+                  </button>
+                )}
+                <button className="btn btn-nation-dashboard" onClick={() => setShowNationView(true)}>
+                  Nation Dashboard
                 </button>
-              )}
-              <button className="btn btn-primary" onClick={() => setShowNationView(true)}>
-                Open Nation Dashboard (10 Pillars • 1,000 Citizens)
-              </button>
+              </div>
             </div>
           )}
 
           {nextQuest && (
             <div
-              className="card"
+              className="card active-quest-card dashboard-entrance dashboard-entrance-3"
               style={{ borderColor: '#3b82f6', background: '#16223d' }}
             >
               <div className="row-between">
@@ -1309,7 +1333,7 @@ export default function App() {
             </div>
           )}
 
-          <div className="grid-2" style={{ marginBottom: 12 }}>
+          <div className="grid-2 quick-tile-grid dashboard-entrance dashboard-entrance-4" style={{ marginBottom: 12 }}>
             <button
               className="tile-btn"
               onClick={() => {
@@ -1317,11 +1341,15 @@ export default function App() {
                 setTab('lessons');
               }}
             >
-              <FileText size={20} color="#38bdf8" />
-              <div style={{ fontWeight: 800, marginTop: 6 }}>Lessons</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+              <div className="tile-heading">
+                <span className="tile-icon tile-icon-cyan"><FileText size={19} color="#38bdf8" /></span>
+                <ChevronRight className="tile-chevron" size={16} />
+              </div>
+              <div className="tile-title">Lessons</div>
+              <div className="tile-subtitle">
                 {unlockedLessons.length}/{reviewers.length} Topics Open
               </div>
+              <span className="tile-status">{unlockedLessons.length ? 'READY' : 'NEW'}</span>
             </button>
 
             <button
@@ -1336,13 +1364,17 @@ export default function App() {
                 setTab('quiz');
               }}
             >
-              <Zap size={20} color="#f59e0b" />
-              <div style={{ fontWeight: 800, marginTop: 6 }}>Quiz Arena</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+              <div className="tile-heading">
+                <span className="tile-icon tile-icon-amber"><Zap size={19} color="#f59e0b" /></span>
+                <ChevronRight className="tile-chevron" size={16} />
+              </div>
+              <div className="tile-title">Quiz Arena</div>
+              <div className="tile-subtitle">
                 {isQuizCompleted
                   ? 'Completed ✓'
                   : `${quiz.questions.length} Items • ${xpPerItem} XP/pt`}
               </div>
+              <span className="tile-status">{isQuizCompleted ? 'DONE' : 'NEW'}</span>
             </button>
 
             <button
@@ -1352,11 +1384,15 @@ export default function App() {
                 setTab('quests');
               }}
             >
-              <BookOpen size={20} color="#3b82f6" />
-              <div style={{ fontWeight: 800, marginTop: 6 }}>Story Quests</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+              <div className="tile-heading">
+                <span className="tile-icon tile-icon-blue"><BookOpen size={19} color="#3b82f6" /></span>
+                <ChevronRight className="tile-chevron" size={16} />
+              </div>
+              <div className="tile-title">Story Quests</div>
+              <div className="tile-subtitle">
                 {unlockedModules.length}/{modules.length} Unlocked
               </div>
+              <span className="tile-status">{unlockedModules.length} OPEN</span>
             </button>
 
             <button
@@ -1366,11 +1402,15 @@ export default function App() {
                 setTab('quests');
               }}
             >
-              <Sparkles size={20} color="#ec4899" />
-              <div style={{ fontWeight: 800, marginTop: 6 }}>Special Tasks</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+              <div className="tile-heading">
+                <span className="tile-icon tile-icon-pink"><Sparkles size={19} color="#ec4899" /></span>
+                <ChevronRight className="tile-chevron" size={16} />
+              </div>
+              <div className="tile-title">Special Tasks</div>
+              <div className="tile-subtitle">
                 {specialTasks.length} Bonus Missions
               </div>
+              <span className="tile-status">{specialTasks.length} OPEN</span>
             </button>
 
             <button
@@ -1380,11 +1420,15 @@ export default function App() {
                 setTab('hub');
               }}
             >
-              <Trophy size={20} color="#10b981" />
-              <div style={{ fontWeight: 800, marginTop: 6 }}>Leaderboard</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+              <div className="tile-heading">
+                <span className="tile-icon tile-icon-green"><Trophy size={19} color="#10b981" /></span>
+                <ChevronRight className="tile-chevron" size={16} />
+              </div>
+              <div className="tile-title">Leaderboard</div>
+              <div className="tile-subtitle">
                 {student.section} Rankings
               </div>
+              <span className="tile-status">RANKS</span>
             </button>
 
             <button
@@ -1394,11 +1438,15 @@ export default function App() {
                 setTab('hub');
               }}
             >
-              <Lock size={20} color="#a855f7" />
-              <div style={{ fontWeight: 800, marginTop: 6 }}>Teacher Hub</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+              <div className="tile-heading">
+                <span className="tile-icon tile-icon-purple"><Lock size={19} color="#a855f7" /></span>
+                <ChevronRight className="tile-chevron" size={16} />
+              </div>
+              <div className="tile-title">Teacher Hub</div>
+              <div className="tile-subtitle">
                 Controls & Gradebook
               </div>
+              <span className="tile-status">TOOLS</span>
             </button>
           </div>
 
