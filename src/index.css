@@ -814,3 +814,231 @@ body {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* ================= UI & GRAPHICS ENHANCEMENTS ================= */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.profile-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rank-crest-wrap {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fb923c;
+  background: rgba(251, 146, 60, 0.14);
+  border: 1px solid rgba(251, 146, 60, 0.35);
+}
+
+.nation-skyline-wrap {
+  position: relative;
+  height: 70px;
+  margin: 8px -14px 10px;
+  overflow: hidden;
+  border-top: 1px solid rgba(56, 189, 248, 0.18);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+}
+
+.nation-skyline-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.nation-stage-chip {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: rgba(6, 11, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+}
+
+.nation-score-track-wrap {
+  position: relative;
+}
+
+.nation-score-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nation-score-ticks span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: rgba(6, 11, 22, 0.75);
+}
+
+.stat-card-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.stat-bar-integrity {
+  background: linear-gradient(90deg, #3b82f6, #f59e0b);
+}
+
+.stat-bar-malasakit {
+  background: linear-gradient(90deg, #10b981, #2dd4bf);
+}
+
+.stat-bar-foresight {
+  background: linear-gradient(90deg, #8b5cf6, #f59e0b);
+}
+
+.btn-impact {
+  background: linear-gradient(110deg, #1e3a5f, #1d4ed8);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #f0f9ff;
+}
+
+.btn-impact:hover {
+  border-color: rgba(125, 211, 252, 0.75);
+}
+
+.btn-nation-dashboard {
+  background: var(--card-alt);
+  border: 1px solid var(--border);
+  color: #cbd5e1;
+}
+
+.active-quest-card {
+  background-color: #16223d;
+  background-image:
+    radial-gradient(circle at 90% 10%, rgba(59, 130, 246, 0.16), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2338bdf8' stroke-opacity='0.06' stroke-width='1'%3E%3Ccircle cx='60' cy='60' r='18'/%3E%3Ccircle cx='60' cy='60' r='34'/%3E%3Ccircle cx='60' cy='60' r='50'/%3E%3C/g%3E%3C/svg%3E");
+  border-color: #3b82f6;
+}
+
+.quest-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 8px;
+}
+
+.quest-icon-badge {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.tile-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tile-ring-svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.tile-ring-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tile-status-ready {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.38);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.tile-status-new {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.38);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.tile-status-done {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.38);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.tile-status-open {
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.38);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.tile-status-special {
+  color: #f472b6;
+  border-color: rgba(236, 72, 153, 0.38);
+  background: rgba(236, 72, 153, 0.1);
+}
+
+.tile-status-ranks {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.38);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.tile-status-tools {
+  color: #c084fc;
+  border-color: rgba(168, 85, 247, 0.38);
+  background: rgba(168, 85, 247, 0.1);
+}
+
+.nav-item.active {
+  background: rgba(245, 158, 11, 0.12);
+  border-radius: 12px;
+  padding-bottom: 4px;
+}

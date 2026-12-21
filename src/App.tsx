@@ -22,6 +22,7 @@ import {
   Flame,
   Gift,
   Globe,
+  Heart,
   Home,
   History,
   Lock,
@@ -39,6 +40,11 @@ import {
   Zap
 } from 'lucide-react';
 import { CivicQuestSplash, LoginMissionModal } from './components/IntroOverlays';
+import {
+  NationSkylineBanner,
+  RankCrestBadge,
+  TileProgressRing
+} from './components/CivicVisuals';
 import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
@@ -1096,6 +1102,7 @@ export default function App() {
           </span>
           <span className="brand-wordmark">CIVICQUEST <span>BY RDN</span></span>
         </div>
+      <div className="brand-actions">
         <button
           onClick={handleSync}
           className={`badge brand-status ${
@@ -1115,32 +1122,60 @@ export default function App() {
               : 'Online'
             : `Offline (${pendingCount})`}
         </button>
+        <button
+          className="logout-icon-btn"
+          type="button"
+          title="Switch Device / Log Out"
+          aria-label="Switch Device / Log Out"
+          style={{ color: '#f87171' }}
+          onClick={async () => {
+            if (pendingCount > 0 && navigator.onLine) {
+              await handleSync();
+            }
+            if (
+              confirm(
+                'Log out of this device? Make sure you are Online first so all XP is saved to the cloud.'
+              )
+            ) {
+              logoutLocalStudent();
+              setPinCodeInput('');
+              setStudent(null);
+            }
+          }}
+        >
+          <LogOut size={13} />
+        </button>
+      </div>
       </header>
 
       {/* STUDENT IDENTITY & PROGRESS */}
       <div className="card dashboard-entrance dashboard-entrance-1">
-        <div className="row-between">
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 16 }}>
-              {student.full_name}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-              Lv. {level} • {rank}
+        <div className="profile-header-row">
+          <div className="profile-identity">
+            <RankCrestBadge name={student.full_name} level={level} />
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontWeight: 800,
+                  fontSize: 16,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
+              >
+                {student.full_name}
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                Lv. {level} • {rank}
+              </div>
+              <div style={{ fontSize: 10, color: '#64748b', marginTop: 1 }}>
+                ID: {student.id}
+              </div>
             </div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div
-              style={{
-                fontSize: 12,
-                color: '#fb923c',
-                fontWeight: 700,
-                marginTop: 6
-              }}
-            >
-              <Flame size={13} style={{ display: 'inline' }} /> {student.streak}
-              -Day Streak
-            </div>
-          </div>
+          <span className="streak-pill tabular-nums">
+            <Flame size={12} /> {student.streak}-Day
+          </span>
         </div>
         <div className="xp-track">
           <div
@@ -1149,8 +1184,8 @@ export default function App() {
           />
         </div>
         <div
-          className="row-between"
-          style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}
+          className="row-between tabular-nums"
+          style={{ fontSize: 11, color: 'var(--muted)', marginTop: 5 }}
         >
           <span>Total: {student.xp.toLocaleString()} XP</span>
           <span>
@@ -1158,37 +1193,6 @@ export default function App() {
               ? 'MAX LEVEL REACHED (7,000 XP)'
               : `${currentLevelXp} / ${nextLevelXp} XP to Lv. ${level + 1}`}
           </span>
-        </div>
-        <div
-          className="row-between"
-          style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}
-        >
-          <span>ID: {student.id}</span>
-          <button
-            className="logout-icon-btn"
-            type="button"
-            title="Switch Device / Log Out"
-            aria-label="Switch Device / Log Out"
-            style={{
-              color: '#f87171'
-            }}
-            onClick={async () => {
-              if (pendingCount > 0 && navigator.onLine) {
-                await handleSync();
-              }
-              if (
-                confirm(
-                  'Log out of this device? Make sure you are Online first so all XP is saved to the cloud.'
-                )
-              ) {
-                logoutLocalStudent();
-                setPinCodeInput('');
-                setStudent(null);
-              }
-            }}
-          >
-            <LogOut size={14} />
-          </button>
         </div>
       </div>
 
@@ -1214,28 +1218,51 @@ export default function App() {
                   <Globe color="#38bdf8" size={17} />
                   <strong style={{ fontSize: 14 }}>Nation Score</strong>
                 </div>
-                <div className="nation-score-badges">
+                <div className="nation-score-badges tabular-nums">
                   <span className="badge citizen-badge">1,000 Citizens</span>
                   <span className="badge" style={{ color: '#38bdf8' }}>
                     {nationState.nation_score.toFixed(1)} / 2,000
                   </span>
                 </div>
               </div>
-              <div
-                className="nation-score-track"
-              >
-                <div className="nation-score-segment nation-score-lipunan" style={{ width: `${(nationState.lipunan_index / 2000) * 100}%` }} />
-                <div className="nation-score-segment nation-score-mamamayan" style={{ width: `${(nationState.mamamayan_index / 2000) * 100}%` }} />
+
+              <NationSkylineBanner nationScore={nationState.nation_score} />
+
+              <div className="nation-score-track-wrap">
+                <div className="nation-score-track">
+                  <div className="nation-score-segment nation-score-lipunan" style={{ width: `${(nationState.lipunan_index / 2000) * 100}%` }} />
+                  <div className="nation-score-segment nation-score-mamamayan" style={{ width: `${(nationState.mamamayan_index / 2000) * 100}%` }} />
+                </div>
+                <div className="nation-score-ticks" aria-hidden="true">
+                  <span style={{ left: '25%' }} />
+                  <span style={{ left: '50%' }} />
+                  <span style={{ left: '75%' }} />
+                </div>
               </div>
-              <div className="row-between nation-score-labels">
+              <div className="row-between nation-score-labels tabular-nums">
                 <span className="nation-score-lipunan-text">LIPUNAN: {nationState.lipunan_index.toFixed(1)}</span>
                 <span className="nation-score-mamamayan-text">MAMAMAYAN: {nationState.mamamayan_index.toFixed(1)}</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
                 {[
-                  { label: 'Integrity', val: nationState.stats.integrity },
-                  { label: 'Malasakit', val: nationState.stats.malasakit },
-                  { label: 'Foresight', val: nationState.stats.foresight }
+                  {
+                    label: 'Integrity',
+                    val: nationState.stats.integrity,
+                    barClass: 'stat-bar-integrity',
+                    icon: <Shield size={11} color="#60a5fa" />
+                  },
+                  {
+                    label: 'Malasakit',
+                    val: nationState.stats.malasakit,
+                    barClass: 'stat-bar-malasakit',
+                    icon: <Heart size={11} color="#34d399" />
+                  },
+                  {
+                    label: 'Foresight',
+                    val: nationState.stats.foresight,
+                    barClass: 'stat-bar-foresight',
+                    icon: <Compass size={11} color="#c084fc" />
+                  }
                 ].map((st) => {
                   const m = getStatMultiplier(st.val);
                   const color =
@@ -1251,15 +1278,18 @@ export default function App() {
                     ? '2.0x'
                     : `${getStatMultiplier(nextThreshold).toFixed(1)}x`;
                   return (
-                    <div key={st.label} className="nation-stat-card">
-                      <div style={{ color: 'var(--muted)' }}>{st.label}</div>
+                    <div key={st.label} className="nation-stat-card tabular-nums">
+                      <div className="stat-card-label">
+                        {st.icon}
+                        <span>{st.label}</span>
+                      </div>
                       <div style={{ fontWeight: 800, fontSize: 13 }}>
                         {Math.round(st.val)}{' '}
                         <span style={{ color, fontSize: 10 }}>({getMultiplierLabel(st.val)})</span>
                       </div>
                       <div className="stat-tier-track" aria-hidden="true">
                         <div
-                          className="stat-tier-fill"
+                          className={`stat-tier-fill ${st.barClass}`}
                           style={{ width: `${isMaxTier ? 100 : (statValue / nextThreshold) * 100}%` }}
                         />
                       </div>
@@ -1294,32 +1324,31 @@ export default function App() {
           )}
 
           {nextQuest && (
-            <div
-              className="card active-quest-card dashboard-entrance dashboard-entrance-3"
-              style={{ borderColor: '#3b82f6', background: '#16223d' }}
-            >
+            <div className="card active-quest-card dashboard-entrance dashboard-entrance-3">
               <div className="row-between">
                 <span className="badge" style={{ color: '#60a5fa' }}>
                   ACTIVE QUEST • Q{nextQuest.quarter} ({nextQuest.week_label})
                 </span>
                 <span
+                  className="tabular-nums"
                   style={{ fontSize: 12, color: '#f59e0b', fontWeight: 700 }}
                 >
                   +{nextQuest.xp_reward} XP
                 </span>
               </div>
-              <h3 style={{ margin: '8px 0 4px', fontSize: 16 }}>
-                {nextQuest.title}
-              </h3>
-              <p
-                style={{
-                  fontSize: 12,
-                  color: 'var(--muted)',
-                  margin: '0 0 10px'
-                }}
-              >
-                {nextQuest.summary}
-              </p>
+              <div className="quest-title-row">
+                <span className="quest-icon-badge" aria-hidden="true">
+                  <Compass size={19} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ margin: 0, fontSize: 16 }}>
+                    {nextQuest.title}
+                  </h3>
+                  <p style={{ fontSize: 12, color: 'var(--muted)', margin: '2px 0 0' }}>
+                    {nextQuest.summary}
+                  </p>
+                </div>
+              </div>
               <button
                 className="btn btn-primary"
                 onClick={() => {
@@ -1342,14 +1371,21 @@ export default function App() {
               }}
             >
               <div className="tile-heading">
-                <span className="tile-icon tile-icon-cyan"><FileText size={19} color="#38bdf8" /></span>
+                <TileProgressRing
+                  progress={reviewers.length ? unlockedLessons.length / reviewers.length : 0}
+                  color="#38bdf8"
+                >
+                  <FileText size={17} color="#38bdf8" />
+                </TileProgressRing>
                 <ChevronRight className="tile-chevron" size={16} />
               </div>
               <div className="tile-title">Lessons</div>
-              <div className="tile-subtitle">
+              <div className="tile-subtitle tabular-nums">
                 {unlockedLessons.length}/{reviewers.length} Topics Open
               </div>
-              <span className="tile-status">{unlockedLessons.length ? 'READY' : 'NEW'}</span>
+              <span className={`tile-status ${unlockedLessons.length ? 'tile-status-ready' : 'tile-status-new'}`}>
+                {unlockedLessons.length ? 'READY' : 'NEW'}
+              </span>
             </button>
 
             <button
@@ -1369,12 +1405,14 @@ export default function App() {
                 <ChevronRight className="tile-chevron" size={16} />
               </div>
               <div className="tile-title">Quiz Arena</div>
-              <div className="tile-subtitle">
+              <div className="tile-subtitle tabular-nums">
                 {isQuizCompleted
                   ? 'Completed ✓'
                   : `${quiz.questions.length} Items • ${xpPerItem} XP/pt`}
               </div>
-              <span className="tile-status">{isQuizCompleted ? 'DONE' : 'NEW'}</span>
+              <span className={`tile-status ${isQuizCompleted ? 'tile-status-done' : 'tile-status-new'}`}>
+                {isQuizCompleted ? 'DONE' : 'NEW'}
+              </span>
             </button>
 
             <button
@@ -1385,14 +1423,19 @@ export default function App() {
               }}
             >
               <div className="tile-heading">
-                <span className="tile-icon tile-icon-blue"><BookOpen size={19} color="#3b82f6" /></span>
+                <TileProgressRing
+                  progress={modules.length ? unlockedModules.length / modules.length : 0}
+                  color="#3b82f6"
+                >
+                  <BookOpen size={17} color="#3b82f6" />
+                </TileProgressRing>
                 <ChevronRight className="tile-chevron" size={16} />
               </div>
               <div className="tile-title">Story Quests</div>
-              <div className="tile-subtitle">
+              <div className="tile-subtitle tabular-nums">
                 {unlockedModules.length}/{modules.length} Unlocked
               </div>
-              <span className="tile-status">{unlockedModules.length} OPEN</span>
+              <span className="tile-status tile-status-open">{unlockedModules.length} OPEN</span>
             </button>
 
             <button
@@ -1407,10 +1450,10 @@ export default function App() {
                 <ChevronRight className="tile-chevron" size={16} />
               </div>
               <div className="tile-title">Special Tasks</div>
-              <div className="tile-subtitle">
+              <div className="tile-subtitle tabular-nums">
                 {specialTasks.length} Bonus Missions
               </div>
-              <span className="tile-status">{specialTasks.length} OPEN</span>
+              <span className="tile-status tile-status-special">{specialTasks.length} OPEN</span>
             </button>
 
             <button
@@ -1428,7 +1471,7 @@ export default function App() {
               <div className="tile-subtitle">
                 {student.section} Rankings
               </div>
-              <span className="tile-status">RANKS</span>
+              <span className="tile-status tile-status-ranks">RANKS</span>
             </button>
 
             <button
@@ -1446,7 +1489,7 @@ export default function App() {
               <div className="tile-subtitle">
                 Controls & Gradebook
               </div>
-              <span className="tile-status">TOOLS</span>
+              <span className="tile-status tile-status-tools">TOOLS</span>
             </button>
           </div>
 
