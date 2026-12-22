@@ -1460,7 +1460,7 @@ export default function App() {
                 </TileProgressRing>
                 <ChevronRight className="tile-chevron" size={16} />
               </div>
-              <div className="tile-title">Story Quests</div>
+              <div className="tile-title">Quests</div>
               <div className="tile-subtitle tabular-nums">
                 {unlockedModules.length}/{modules.length} Unlocked
               </div>
@@ -1944,7 +1944,7 @@ export default function App() {
         );
       })()}
 
-      {/* ================= TAB 4: STORY QUESTS & SPECIAL TASKS ================= */}
+      {/* ================= TAB 4: QUESTS & SPECIAL TASKS ================= */}
       {tab === 'quests' && (
         <>
           <div className="pill-bar">
@@ -1955,7 +1955,7 @@ export default function App() {
                 setQuestSubTab('main');
               }}
             >
-              Story Quests ({modules.length})
+              Quests ({modules.length})
             </button>
             <button
               className={`pill-btn ${
@@ -2925,7 +2925,7 @@ export default function App() {
                             <h4 style={{ marginTop: 0 }}>
                               {modules.some((m) => m.id === editingModule.id)
                                 ? `Edit Quest (${editingModule.week_label})`
-                                : 'Create New Story Quest'}
+                                : 'Create New Quest'}
                             </h4>
 
                             <div className="grid-2">

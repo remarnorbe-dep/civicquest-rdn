@@ -8,7 +8,7 @@ export interface CivicQuestSplashProps {
 }
 
 const ORBITS = [
-  { enterMs: 0,   start: { x: -102, y: -96 },  end: { x: -112, y: -162 }, rot: -5, icon: '🇵🇭', label: 'Soberanya' },
+  { enterMs: 0,   start: { x: -118, y: -96 },  end: { x: -120, y: -162 }, rot: -5, icon: '🇵🇭', label: 'Soberanya' },
   { enterMs: 140, start: { x: -96,  y: 78 },   end: { x: -166, y: 120 },  rot: 4,  icon: '⚖️', label: 'Integrity' },
   { enterMs: 220, start: { x: 112,  y: -18 },  end: { x: 168,  y: -26 },  rot: -4, icon: '🤝', label: 'Malasakit' },
   { enterMs: 280, start: { x: 96,   y: -175 }, end: { x: 118,  y: -214 }, rot: 5,  icon: '🧭', label: 'Foresight' },
@@ -90,8 +90,8 @@ export function CivicQuestSplash({
         aria-hidden="true"
         style={{
           position: 'absolute',
-          width: 360,
-          height: 360,
+          width: 820,
+          height: 820,
           borderRadius: '50%',
           background: 'radial-gradient(circle, rgba(56,127,245,0.22) 0%, rgba(14,22,41,0) 70%)',
           pointerEvents: 'none',
@@ -163,11 +163,11 @@ export function CivicQuestSplash({
         style={{
           position: 'absolute',
           left: '50%',
-          top: '45%',
-          marginLeft: -44,
-          marginTop: -44,
-          width: 88,
-          height: 88,
+          top: '50%',
+          marginLeft: -84,
+          marginTop: -84,
+          width: 168,
+          height: 168,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
