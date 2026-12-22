@@ -231,11 +231,23 @@ export function CivicQuestSplash({
         >
           by RDN
         </span>
+        <p
+          style={{
+            margin: '12px 0 0',
+            maxWidth: 280,
+            fontSize: 12.5,
+            lineHeight: 1.5,
+            color: '#cbd5e1',
+            fontWeight: 500,
+          }}
+        >
+          Learn and Level Up, you are tasked to empower 1000 citizens and build a better nation.
+        </p>
         <button
           type="button"
           onClick={onComplete}
           style={{
-            marginTop: 20,
+            marginTop: 18,
             borderRadius: 12,
             border: 'none',
             background: 'linear-gradient(90deg, #387FF5 0%, #2765EC 100%)',
