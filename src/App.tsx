@@ -39,7 +39,8 @@ import {
   Unlock,
   Zap
 } from 'lucide-react';
-import { CivicQuestSplash, LoginMissionModal } from './components/IntroOverlays';
+import { LoginMissionModal } from './components/IntroOverlays';
+import { CivicQuestSplash } from './components/CivicQuestSplash';
 import {
   NationSkylineBanner,
   RankCrestBadge,
@@ -379,7 +380,7 @@ export default function App() {
   const [showMissionBriefing, setShowMissionBriefing] = useState(
     () => sessionStorage.getItem('cq_mission_accepted') !== '1'
   );
-  const [showIntroSplash, setShowIntroSplash] = useState(false);
+  const [showIntroSplash, setShowIntroSplash] = useState(true);
   const [quizHistory, setQuizHistory] = useState<QuizHistoryItem[]>(
     () => getQuizHistory()
   );
@@ -865,7 +866,7 @@ export default function App() {
       <div className="app-shell">
         {showIntroSplash && (
           <CivicQuestSplash
-            onDone={() => setShowIntroSplash(false)}
+            onComplete={() => setShowIntroSplash(false)}
           />
         )}
         {showMissionBriefing && (
@@ -883,9 +884,31 @@ export default function App() {
             </span>
             <span className="badge">Multi-Device Sync</span>
           </div>
-          <h1 style={{ margin: '12px 0 4px', fontSize: 24 }}>
-            CivicQuest <span style={{ color: '#f59e0b' }}>by RDN</span>
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '12px 0 6px' }}>
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 14,
+                background: 'rgba(255, 255, 255, 0.95)',
+                border: '1.5px solid rgba(251, 191, 36, 0.55)',
+                padding: 5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <img
+                src="/civicquest-emblem.png"
+                alt="CivicQuest by RDN"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
+            </div>
+            <h1 style={{ margin: 0, fontSize: 24 }}>
+              CivicQuest <span style={{ color: '#f59e0b' }}>by RDN</span>
+            </h1>
+          </div>
           <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 0 }}>
             Log in with your Student ID / LRN and 4-digit PIN to save and
             restore your XP across any device.
@@ -1037,6 +1060,9 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {showIntroSplash && (
+        <CivicQuestSplash onComplete={() => setShowIntroSplash(false)} />
+      )}
       {/* BONUS / PENALTY POP-UP NOTIFICATION MODAL */}
       {currentPopup && (
         <div className="modal-backdrop">
@@ -1097,8 +1123,11 @@ export default function App() {
       <header className="brand-header dashboard-entrance dashboard-entrance-1">
         <div className="brand-lockup">
           <span className="brand-emblem" aria-hidden="true">
-            <Shield size={23} />
-            <Globe size={11} />
+            <img
+              src="/civicquest-emblem.png"
+              alt="CivicQuest by RDN"
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
           </span>
           <span className="brand-wordmark">CIVICQUEST <span>BY RDN</span></span>
         </div>
