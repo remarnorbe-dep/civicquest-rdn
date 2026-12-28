@@ -52,13 +52,8 @@ import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
-import {
-  ChatRdnTab,
-  generateChatRdnDiagnostic,
-  loadCachedChatRdnDiagnostic
-} from './components/ChatRdnTab';
+import { ChatRdnTab } from './components/ChatRdnTab';
 import type {
-  ChatRdnDiagnostic,
   CivicStatKey,
   CurriculumModule,
   ImpactSummary,
@@ -374,8 +369,6 @@ export default function App() {
   >('home');
   const [showInboxModal, setShowInboxModal] = useState(false);
   const [showChatRdnModal, setShowChatRdnModal] = useState(false);
-  const [chatRdnDiagnostic, setChatRdnDiagnostic] =
-    useState<ChatRdnDiagnostic | null>(null);
   const [questSubTab, setQuestSubTab] = useState<'main' | 'special'>('main');
   const [hubSubTab, setHubSubTab] = useState<'ranks' | 'teacher'>('ranks');
 
@@ -503,7 +496,6 @@ export default function App() {
       setNationState(getLocalNationState(student.id));
       setNationalEvents(getLocalNationalEvents());
       setNationLeaderboard(getLocalNationLeaderboard());
-      setChatRdnDiagnostic(loadCachedChatRdnDiagnostic(student.id));
     }
   }, [student?.id]);
 
@@ -764,27 +756,7 @@ export default function App() {
         if (updatedNation.last_impact_summary) {
           setImpactModal(updatedNation.last_impact_summary);
         }
-        // Automatically generate ChatRDN 3-Part Diagnostic ONCE after every quiz (when online)
-        if (navigator.onLine) {
-          const completedTitles = modules
-            .filter((m) => getCompletedIds().includes(m.id))
-            .slice(-4)
-            .map((m) => m.title);
-          const digest = buildChatRdnDigest({
-            student,
-            nation: updatedNation,
-            quizHistory: updatedHistory,
-            recentCompletedTitles: completedTitles,
-            pendingOfflineCount: getPendingQueue().length
-          });
-          void generateChatRdnDiagnostic({
-            studentId: student.id,
-            digest,
-            quizRefId: currentQuizRefId
-          }).then((diag) => {
-            if (diag) setChatRdnDiagnostic(diag);
-          });
-        }
+
       });
 
       setQuizStarted(false);
@@ -4706,13 +4678,7 @@ export default function App() {
                   .map((m) => m.title),
                 pendingOfflineCount: pendingCount
               })}
-              diagnostic={chatRdnDiagnostic}
               onClose={() => setShowChatRdnModal(false)}
-              onNavigateTab={(target) => {
-                setShowChatRdnModal(false);
-                setTab(target);
-                if (navigator.onLine) handleSync();
-              }}
             />
           </div>
         </div>

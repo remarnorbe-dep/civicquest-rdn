@@ -1,18 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  ArrowRight,
-  Bot,
-  Send,
-  Sparkles,
-  TrendingUp,
-  WifiOff,
-  X
-} from 'lucide-react';
-import type { ChatRdnDiagnostic, ChatRdnMessage } from '../types';
+import React, { useEffect, useRef, useState } from 'react';
+import { Bot, Send, WifiOff, X } from 'lucide-react';
+import type { ChatRdnMessage } from '../types';
 
-export const CHATRDN_DIAGNOSTIC_KEY = 'cq_rdn_chatrdn_diagnostic_v1';
 export const CHATRDN_HISTORY_KEY = 'cq_rdn_chatrdn_history_v1';
+export const CHATRDN_QUOTA_KEY = 'cq_rdn_chatrdn_quota_v1';
+export const CHATRDN_DAILY_LIMIT = 10;
 
 const GUIDED_CHIPS = [
   'Explain my last quiz mistake',
@@ -27,29 +19,30 @@ const THINKING_PHRASES = [
   'Drafting coaching tip...'
 ];
 
-export function loadCachedChatRdnDiagnostic(
-  studentId: string
-): ChatRdnDiagnostic | null {
-  try {
-    const raw = localStorage.getItem(`${CHATRDN_DIAGNOSTIC_KEY}_${studentId}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as ChatRdnDiagnostic;
-    if (parsed && parsed.strengths && parsed.lacking && parsed.next_step) {
-      return parsed;
-    }
-  } catch {
-    // ignore corrupt cache
-  }
-  return null;
+function getTodayKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
-export function saveCachedChatRdnDiagnostic(
-  studentId: string,
-  diag: ChatRdnDiagnostic
-): void {
+function loadDailyUsage(studentId: string): number {
+  try {
+    const raw = localStorage.getItem(`${CHATRDN_QUOTA_KEY}_${studentId}`);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { date?: string; count?: number };
+    if (parsed.date !== getTodayKey()) return 0;
+    return Math.max(0, Math.min(CHATRDN_DAILY_LIMIT, Number(parsed.count) || 0));
+  } catch {
+    return 0;
+  }
+}
+
+function saveDailyUsage(studentId: string, count: number): void {
   localStorage.setItem(
-    `${CHATRDN_DIAGNOSTIC_KEY}_${studentId}`,
-    JSON.stringify(diag)
+    `${CHATRDN_QUOTA_KEY}_${studentId}`,
+    JSON.stringify({ date: getTodayKey(), count })
   );
 }
 
@@ -71,45 +64,10 @@ function saveChatHistory(studentId: string, messages: ChatRdnMessage[]): void {
   );
 }
 
-export async function generateChatRdnDiagnostic(params: {
-  studentId: string;
-  digest: string;
-  quizRefId?: string;
-}): Promise<ChatRdnDiagnostic | null> {
-  if (!navigator.onLine) return null;
-  try {
-    const res = await fetch('/api/chat-rdn', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode: 'diagnostic',
-        digest: params.digest
-      })
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      ok?: boolean;
-      diagnostic?: Omit<ChatRdnDiagnostic, 'generated_at' | 'quiz_ref_id'>;
-    };
-    if (!data.ok || !data.diagnostic) return null;
-    const full: ChatRdnDiagnostic = {
-      ...data.diagnostic,
-      generated_at: new Date().toISOString(),
-      quiz_ref_id: params.quizRefId
-    };
-    saveCachedChatRdnDiagnostic(params.studentId, full);
-    return full;
-  } catch {
-    return null;
-  }
-}
-
 interface ChatRdnTabProps {
   studentId: string;
   isOnline: boolean;
   digest: string;
-  diagnostic: ChatRdnDiagnostic | null;
-  onNavigateTab: (target: 'lessons' | 'quiz' | 'quests') => void;
   onClose?: () => void;
 }
 
@@ -117,21 +75,31 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
   studentId,
   isOnline,
   digest,
-  diagnostic,
-  onNavigateTab,
   onClose
 }) => {
   const [messages, setMessages] = useState<ChatRdnMessage[]>(() =>
     loadChatHistory(studentId)
   );
+  const [usedToday, setUsedToday] = useState<number>(() =>
+    loadDailyUsage(studentId)
+  );
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [thinkingIdx, setThinkingIdx] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
+  const threadEndRef = useRef<HTMLDivElement | null>(null);
+
+  const remainingToday = Math.max(0, CHATRDN_DAILY_LIMIT - usedToday);
+  const limitReached = remainingToday <= 0;
 
   useEffect(() => {
     setMessages(loadChatHistory(studentId));
+    setUsedToday(loadDailyUsage(studentId));
   }, [studentId]);
+
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, sending]);
 
   useEffect(() => {
     if (!sending) {
@@ -147,6 +115,13 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
   const sendPrompt = async (promptText: string) => {
     const clean = promptText.trim();
     if (!clean || !isOnline || sending) return;
+
+    const freshUsed = loadDailyUsage(studentId);
+    if (freshUsed >= CHATRDN_DAILY_LIMIT) {
+      setUsedToday(freshUsed);
+      setErrorMsg('Daily limit reached (10/10). Come back tomorrow!');
+      return;
+    }
 
     setErrorMsg('');
     const userMsg: ChatRdnMessage = {
@@ -184,11 +159,16 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
 
       if (!res.ok || !data.ok || !data.reply) {
         setErrorMsg(
-          data.error || 'ChatRDN is temporarily busy. Please try again in a moment.'
+          data.error ||
+            'ChatRDN is temporarily busy. Please try again in a moment.'
         );
         setSending(false);
         return;
       }
+
+      const nextUsed = freshUsed + 1;
+      saveDailyUsage(studentId, nextUsed);
+      setUsedToday(nextUsed);
 
       const aiMsg: ChatRdnMessage = {
         id: `a-${Date.now()}`,
@@ -207,11 +187,11 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* Header Card */}
-      <div className="card" style={{ padding: '12px 14px' }}>
-        <div className="row-between" style={{ alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* Header Card with Daily Remaining Counter */}
+      <div className="card" style={{ padding: '11px 13px', marginBottom: 0 }}>
+        <div className="row-between" style={{ alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <div
               style={{
                 width: 34,
@@ -221,19 +201,33 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
                 color: '#c084fc',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                flexShrink: 0
               }}
             >
               <Bot size={19} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 800, fontSize: 15 }}>ChatRDN</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                AI Civic Coach • Uses compact progress digest
+              <div
+                className="tabular-nums"
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color:
+                    remainingToday === 0
+                      ? '#f87171'
+                      : remainingToday <= 3
+                      ? '#fbbf24'
+                      : '#38bdf8'
+                }}
+              >
+                {remainingToday}/{CHATRDN_DAILY_LIMIT} chats left today
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
             <span
               className="badge"
               style={{
@@ -263,9 +257,10 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
         <div
           className="card"
           style={{
+            marginBottom: 0,
             borderColor: 'rgba(248, 113, 113, 0.5)',
             background: 'rgba(239, 68, 68, 0.1)',
-            padding: '10px 12px',
+            padding: '9px 12px',
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -275,203 +270,24 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
         >
           <WifiOff size={16} style={{ flexShrink: 0 }} />
           <span>
-            ChatRDN requires an internet connection. Your last cached diagnostic
-            is still shown below.
+            ChatRDN requires an internet connection. Your past messages are
+            still saved here.
           </span>
         </div>
       )}
 
-      {/* 3-Part Diagnostic Card */}
-      <div
-        className="card"
-        style={{
-          borderColor: 'rgba(168, 85, 247, 0.45)',
-          padding: 14
-        }}
-      >
-        <div
-          className="row-between"
-          style={{ marginBottom: 10, alignItems: 'center' }}
-        >
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 800,
-              letterSpacing: 0.4,
-              color: '#c084fc',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5
-            }}
-          >
-            <Sparkles size={13} /> 3-PART DIAGNOSTIC
-          </span>
-          {diagnostic && (
-            <span style={{ fontSize: 10, color: 'var(--muted)' }}>
-              Auto-updated{' '}
-              {new Date(diagnostic.generated_at).toLocaleDateString(undefined, {
-                month: 'short',
-                day: 'numeric'
-              })}
-            </span>
-          )}
-        </div>
-
-        {diagnostic ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div
-              style={{
-                background: 'rgba(16, 185, 129, 0.1)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                borderRadius: 10,
-                padding: '9px 11px'
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: '#34d399',
-                  marginBottom: 3,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 5
-                }}
-              >
-                <TrendingUp size={13} /> 1. What you&apos;re strong at
-              </div>
-              <div style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-                {diagnostic.strengths}
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'rgba(245, 158, 11, 0.1)',
-                border: '1px solid rgba(245, 158, 11, 0.3)',
-                borderRadius: 10,
-                padding: '9px 11px'
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: '#fbbf24',
-                  marginBottom: 3,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 5
-                }}
-              >
-                <AlertCircle size={13} /> 2. What you&apos;re lacking
-              </div>
-              <div style={{ fontSize: 12.5, lineHeight: 1.45 }}>
-                {diagnostic.lacking}
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'var(--card-alt)',
-                border: '1px solid var(--border)',
-                borderRadius: 10,
-                padding: '9px 11px'
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: '#38bdf8',
-                  marginBottom: 3
-                }}
-              >
-                3. Your 1-step upgrade
-              </div>
-              <div
-                style={{
-                  fontSize: 12,
-                  color: 'var(--muted)',
-                  marginBottom: 8,
-                  lineHeight: 1.4
-                }}
-              >
-                {diagnostic.next_step.reason}
-              </div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  fontSize: 12.5,
-                  padding: '9px 12px'
-                }}
-                onClick={() => onNavigateTab(diagnostic.next_step.target_tab)}
-              >
-                {diagnostic.next_step.label}
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.5 }}>
-            Your automatic 3-Part Diagnostic Card is generated once after every
-            completed quiz (to protect free-tier API limits). Finish a quiz or
-            tap a prompt chip below while online to start reviewing!
-          </div>
-        )}
-      </div>
-
-      {/* 1-Tap Guided Prompt Chips */}
-      <div className="card" style={{ padding: 12 }}>
-        <div
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            color: 'var(--muted)',
-            marginBottom: 8
-          }}
-        >
-          QUICK PROMPTS
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {GUIDED_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              disabled={!isOnline || sending}
-              onClick={() => void sendPrompt(chip)}
-              style={{
-                background: 'var(--card-alt)',
-                border: '1px solid var(--border)',
-                color: isOnline ? '#e2e8f0' : 'var(--muted)',
-                borderRadius: 999,
-                padding: '6px 11px',
-                fontSize: 11.5,
-                cursor: isOnline && !sending ? 'pointer' : 'not-allowed',
-                opacity: isOnline ? 1 : 0.6
-              }}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Chat Thread */}
-      <div className="card" style={{ padding: 12 }}>
+      {/* Chat Thread + Quick Prompts (above input) + Input Box */}
+      <div className="card" style={{ padding: 12, marginBottom: 0 }}>
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
-            maxHeight: 280,
+            maxHeight: '44vh',
+            minHeight: 160,
             overflowY: 'auto',
-            marginBottom: 10
+            marginBottom: 10,
+            paddingRight: 2
           }}
         >
           {messages.length === 0 ? (
@@ -480,11 +296,11 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
                 fontSize: 12,
                 color: 'var(--muted)',
                 textAlign: 'center',
-                padding: '12px 6px'
+                padding: '24px 8px'
               }}
             >
-              Ask ChatRDN about your quiz mistakes, citizen feedback, or next
-              best quest.
+              Ask ChatRDN about your quiz mistakes, citizen feedback, or how to
+              level up your nation.
             </div>
           ) : (
             messages.map((m) => (
@@ -523,9 +339,11 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
               <span>{THINKING_PHRASES[thinkingIdx]}</span>
             </div>
           )}
+          <div ref={threadEndRef} />
         </div>
 
-        {errorMsg && (
+        {/* Error / Daily Limit Notice */}
+        {(errorMsg || limitReached) && (
           <div
             style={{
               fontSize: 11.5,
@@ -536,9 +354,46 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
               marginBottom: 8
             }}
           >
-            {errorMsg}
+            {errorMsg || 'Daily limit reached (10/10). Come back tomorrow!'}
           </div>
         )}
+
+        {/* Quick Prompts — positioned right above the input box */}
+        <div
+          style={{
+            display: 'flex',
+            gap: 6,
+            overflowX: 'auto',
+            paddingBottom: 8,
+            marginBottom: 2
+          }}
+        >
+          {GUIDED_CHIPS.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              disabled={!isOnline || sending || limitReached}
+              onClick={() => void sendPrompt(chip)}
+              style={{
+                flexShrink: 0,
+                background: 'var(--card-alt)',
+                border: '1px solid var(--border)',
+                color: isOnline && !limitReached ? '#e2e8f0' : 'var(--muted)',
+                borderRadius: 999,
+                padding: '6px 10px',
+                fontSize: 11,
+                whiteSpace: 'nowrap',
+                cursor:
+                  isOnline && !sending && !limitReached
+                    ? 'pointer'
+                    : 'not-allowed',
+                opacity: isOnline && !limitReached ? 1 : 0.55
+              }}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
 
         <form
           onSubmit={(e) => {
@@ -551,19 +406,21 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
             className="input"
             style={{ marginBottom: 0, flex: 1 }}
             placeholder={
-              isOnline
+              limitReached
+                ? 'Daily limit reached (10/10)'
+                : isOnline
                 ? 'Ask ChatRDN how to improve...'
                 : 'Reconnect to chat with ChatRDN'
             }
             value={input}
-            disabled={!isOnline || sending}
+            disabled={!isOnline || sending || limitReached}
             onChange={(e) => setInput(e.target.value)}
           />
           <button
             type="submit"
             className="btn btn-primary"
             style={{ width: 'auto', padding: '0 14px' }}
-            disabled={!isOnline || sending || !input.trim()}
+            disabled={!isOnline || sending || limitReached || !input.trim()}
             aria-label="Send message to ChatRDN"
           >
             <Send size={15} />
