@@ -376,7 +376,7 @@ export default function App() {
     window.setTimeout(() => {
       setShowChatRdnModal(false);
       setChatRdnClosing(false);
-    }, 200);
+    }, 300);
   }, [chatRdnClosing]);
   const [questSubTab, setQuestSubTab] = useState<'main' | 'special'>('main');
   const [hubSubTab, setHubSubTab] = useState<'ranks' | 'teacher'>('ranks');
@@ -4628,12 +4628,12 @@ export default function App() {
       </nav>
 
       {/* FLOATING MESSENGER-STYLE ChatRDN HEAD */}
-      {!quizLockActive && nationState && !showChatRdnModal && (
+      {!quizLockActive && nationState && (!showChatRdnModal || chatRdnClosing) && (
         <>
-          <span className="chatrdn-fab-label">ChatRDN</span>
+          {!showChatRdnModal && <span className="chatrdn-fab-label">ChatRDN</span>}
           <button
             type="button"
-            className={`chatrdn-fab ${isOnline ? '' : 'chatrdn-fab-offline'}`}
+            className={`chatrdn-fab ${isOnline ? '' : 'chatrdn-fab-offline'} ${chatRdnClosing ? 'chatrdn-fab-portal' : ''}`}
             onClick={() => {
               setChatRdnClosing(false);
               setShowChatRdnModal(true);
