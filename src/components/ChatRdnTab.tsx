@@ -6,7 +6,8 @@ import {
   Send,
   Sparkles,
   TrendingUp,
-  WifiOff
+  WifiOff,
+  X
 } from 'lucide-react';
 import type { ChatRdnDiagnostic, ChatRdnMessage } from '../types';
 
@@ -18,6 +19,12 @@ const GUIDED_CHIPS = [
   "Why did my citizens' score drop?",
   'Quiz me on my weakest topic',
   'How can I earn XP for my nation?'
+];
+
+const THINKING_PHRASES = [
+  'Reading your digest...',
+  'Checking weak spots...',
+  'Drafting coaching tip...'
 ];
 
 export function loadCachedChatRdnDiagnostic(
@@ -103,6 +110,7 @@ interface ChatRdnTabProps {
   digest: string;
   diagnostic: ChatRdnDiagnostic | null;
   onNavigateTab: (target: 'lessons' | 'quiz' | 'quests') => void;
+  onClose?: () => void;
 }
 
 export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
@@ -110,18 +118,31 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
   isOnline,
   digest,
   diagnostic,
-  onNavigateTab
+  onNavigateTab,
+  onClose
 }) => {
   const [messages, setMessages] = useState<ChatRdnMessage[]>(() =>
     loadChatHistory(studentId)
   );
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [thinkingIdx, setThinkingIdx] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     setMessages(loadChatHistory(studentId));
   }, [studentId]);
+
+  useEffect(() => {
+    if (!sending) {
+      setThinkingIdx(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setThinkingIdx((prev) => (prev + 1) % THINKING_PHRASES.length);
+    }, 1400);
+    return () => window.clearInterval(timer);
+  }, [sending]);
 
   const sendPrompt = async (promptText: string) => {
     const clean = promptText.trim();
@@ -148,7 +169,7 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
           mode: 'chat',
           digest,
           question: clean,
-          messages: messages.slice(-4).map((m) => ({
+          messages: messages.slice(-2).map((m) => ({
             role: m.role,
             text: m.text
           }))
@@ -212,15 +233,28 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
               </div>
             </div>
           </div>
-          <span
-            className="badge"
-            style={{
-              color: isOnline ? '#34d399' : '#f87171',
-              fontSize: 10.5
-            }}
-          >
-            {isOnline ? 'Online' : 'Offline'}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span
+              className="badge"
+              style={{
+                color: isOnline ? '#34d399' : '#f87171',
+                fontSize: 10.5
+              }}
+            >
+              {isOnline ? 'Online' : 'Offline'}
+            </span>
+            {onClose && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ width: 30, height: 30, padding: 0 }}
+                onClick={onClose}
+                aria-label="Close ChatRDN"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -480,15 +514,13 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
             ))
           )}
           {sending && (
-            <div
-              style={{
-                alignSelf: 'flex-start',
-                fontSize: 12,
-                color: 'var(--muted)',
-                padding: '4px 6px'
-              }}
-            >
-              ChatRDN is thinking...
+            <div className="chatrdn-typing-bubble" aria-live="polite">
+              <div className="chatrdn-typing-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <span>{THINKING_PHRASES[thinkingIdx]}</span>
             </div>
           )}
         </div>

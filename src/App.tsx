@@ -370,9 +370,10 @@ export default function App() {
 
   // Main Bottom Navigation
   const [tab, setTab] = useState<
-    'home' | 'lessons' | 'quiz' | 'quests' | 'hub' | 'chatrdn'
+    'home' | 'lessons' | 'quiz' | 'quests' | 'hub'
   >('home');
   const [showInboxModal, setShowInboxModal] = useState(false);
+  const [showChatRdnModal, setShowChatRdnModal] = useState(false);
   const [chatRdnDiagnostic, setChatRdnDiagnostic] =
     useState<ChatRdnDiagnostic | null>(null);
   const [questSubTab, setQuestSubTab] = useState<'main' | 'special'>('main');
@@ -4598,30 +4599,7 @@ export default function App() {
         </>
       )}
 
-      {/* ================= TAB 6: ChatRDN (ONLINE ONLY) ================= */}
-      {tab === 'chatrdn' && nationState && (
-        <ChatRdnTab
-          studentId={student.id}
-          isOnline={isOnline}
-          digest={buildChatRdnDigest({
-            student,
-            nation: nationState,
-            quizHistory,
-            recentCompletedTitles: modules
-              .filter((m) => completedIds.includes(m.id))
-              .slice(-4)
-              .map((m) => m.title),
-            pendingOfflineCount: pendingCount
-          })}
-          diagnostic={chatRdnDiagnostic}
-          onNavigateTab={(target) => {
-            setTab(target);
-            if (navigator.onLine) handleSync();
-          }}
-        />
-      )}
-
-      {/* PERSISTENT BOTTOM NAVIGATION */}
+      {/* PERSISTENT 5-TAB BOTTOM NAVIGATION */}
       <nav className="bottom-nav">
         <button
           className={`nav-item ${tab === 'home' ? 'active' : ''} ${
@@ -4658,15 +4636,6 @@ export default function App() {
           Quests
         </button>
         <button
-          className={`nav-item ${tab === 'chatrdn' ? 'active' : ''} ${
-            quizLockActive ? 'nav-locked' : ''
-          }`}
-          onClick={() => goToTab('chatrdn')}
-        >
-          {quizLockActive ? <Lock size={16} /> : <Bot size={18} />}
-          ChatRDN
-        </button>
-        <button
           className={`nav-item ${tab === 'hub' ? 'active' : ''} ${
             quizLockActive ? 'nav-locked' : ''
           }`}
@@ -4676,6 +4645,78 @@ export default function App() {
           Hub
         </button>
       </nav>
+
+      {/* FLOATING MESSENGER-STYLE ChatRDN HEAD */}
+      {!quizLockActive && nationState && !showChatRdnModal && (
+        <>
+          <span className="chatrdn-fab-label">ChatRDN</span>
+          <button
+            type="button"
+            className={`chatrdn-fab ${isOnline ? '' : 'chatrdn-fab-offline'}`}
+            onClick={() => setShowChatRdnModal(true)}
+            aria-label="Open ChatRDN AI Coach"
+            title="Open ChatRDN AI Coach"
+          >
+            <Bot size={25} />
+            <span
+              className="chatrdn-fab-dot"
+              style={{
+                background: isOnline ? '#34d399' : '#94a3b8'
+              }}
+            />
+          </button>
+        </>
+      )}
+
+      {/* FLOATING ChatRDN OVERLAY SHEET */}
+      {showChatRdnModal && nationState && (
+        <div
+          className="modal-backdrop"
+          style={{
+            alignItems: 'flex-end',
+            padding: '12px 10px 76px',
+            zIndex: 1100
+          }}
+          onClick={() => setShowChatRdnModal(false)}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              maxHeight: '82vh',
+              overflowY: 'auto',
+              borderRadius: 18,
+              background: '#0b1222',
+              border: '1px solid rgba(192, 132, 252, 0.45)',
+              padding: 12,
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.72)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ChatRdnTab
+              studentId={student.id}
+              isOnline={isOnline}
+              digest={buildChatRdnDigest({
+                student,
+                nation: nationState,
+                quizHistory,
+                recentCompletedTitles: modules
+                  .filter((m) => completedIds.includes(m.id))
+                  .slice(-4)
+                  .map((m) => m.title),
+                pendingOfflineCount: pendingCount
+              })}
+              diagnostic={chatRdnDiagnostic}
+              onClose={() => setShowChatRdnModal(false)}
+              onNavigateTab={(target) => {
+                setShowChatRdnModal(false);
+                setTab(target);
+                if (navigator.onLine) handleSync();
+              }}
+            />
+          </div>
+        </div>
+      )}
       {showInboxModal && nationState && (
         <MamamayanInboxModal
           messages={nationState.feed}
