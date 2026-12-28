@@ -369,6 +369,15 @@ export default function App() {
   >('home');
   const [showInboxModal, setShowInboxModal] = useState(false);
   const [showChatRdnModal, setShowChatRdnModal] = useState(false);
+  const [chatRdnClosing, setChatRdnClosing] = useState(false);
+  const closeChatRdn = useCallback(() => {
+    if (chatRdnClosing) return;
+    setChatRdnClosing(true);
+    window.setTimeout(() => {
+      setShowChatRdnModal(false);
+      setChatRdnClosing(false);
+    }, 200);
+  }, [chatRdnClosing]);
   const [questSubTab, setQuestSubTab] = useState<'main' | 'special'>('main');
   const [hubSubTab, setHubSubTab] = useState<'ranks' | 'teacher'>('ranks');
 
@@ -4625,7 +4634,10 @@ export default function App() {
           <button
             type="button"
             className={`chatrdn-fab ${isOnline ? '' : 'chatrdn-fab-offline'}`}
-            onClick={() => setShowChatRdnModal(true)}
+            onClick={() => {
+              setChatRdnClosing(false);
+              setShowChatRdnModal(true);
+            }}
             aria-label="Open ChatRDN AI Coach"
             title="Open ChatRDN AI Coach"
           >
@@ -4643,26 +4655,20 @@ export default function App() {
       {/* FLOATING ChatRDN OVERLAY SHEET */}
       {showChatRdnModal && nationState && (
         <div
-          className="modal-backdrop"
+          className={`modal-backdrop ${
+            chatRdnClosing ? 'chatrdn-backdrop-exit' : 'chatrdn-backdrop-enter'
+          }`}
           style={{
             alignItems: 'flex-end',
             padding: '12px 10px 76px',
             zIndex: 1100
           }}
-          onClick={() => setShowChatRdnModal(false)}
+          onClick={closeChatRdn}
         >
           <div
-            style={{
-              width: '100%',
-              maxWidth: 460,
-              maxHeight: '82vh',
-              overflowY: 'auto',
-              borderRadius: 18,
-              background: '#0b1222',
-              border: '1px solid rgba(192, 132, 252, 0.45)',
-              padding: 12,
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.72)'
-            }}
+            className={`chatrdn-sheet ${
+              chatRdnClosing ? 'chatrdn-sheet-exit' : 'chatrdn-sheet-enter'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <ChatRdnTab
@@ -4678,7 +4684,7 @@ export default function App() {
                   .map((m) => m.title),
                 pendingOfflineCount: pendingCount
               })}
-              onClose={() => setShowChatRdnModal(false)}
+              onClose={closeChatRdn}
             />
           </div>
         </div>
