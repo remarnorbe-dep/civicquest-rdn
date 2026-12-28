@@ -8,6 +8,7 @@ import React, {
 import {
   Award,
   BookOpen,
+  Bot,
   Camera,
   CheckCircle2,
   ChevronRight,
@@ -27,6 +28,7 @@ import {
   History,
   Lock,
   LogOut,
+  Mail,
   Megaphone,
   Medal,
   PlusCircle,
@@ -49,7 +51,14 @@ import {
 import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
+import { MamamayanInboxModal } from './components/MamamayanInboxModal';
+import {
+  ChatRdnTab,
+  generateChatRdnDiagnostic,
+  loadCachedChatRdnDiagnostic
+} from './components/ChatRdnTab';
 import type {
+  ChatRdnDiagnostic,
   CivicStatKey,
   CurriculumModule,
   ImpactSummary,
@@ -115,10 +124,18 @@ import {
   getLocalNationalEvents,
   getPendingAiQueue,
   recordQuizNationBoost,
+  saveLocalNationState,
   submitCivicActionForNation,
   teacherSaveNationalEvent
 } from './lib/nationClient';
-import { getMultiplierLabel, getStatMultiplier } from './lib/nationEngine';
+import {
+  buildChatRdnDigest,
+  getMultiplierLabel,
+  getStatMultiplier,
+  getUnreadMessageCount,
+  markAllCitizenMessagesRead,
+  markCitizenMessageRead
+} from './lib/nationEngine';
 
 const AI_QUIZ_PROMPT_TEMPLATE = `Generate a JSON quiz for CivicQuest by RDN. Return ONLY valid JSON (no extra commentary) matching this exact format:
 
@@ -353,8 +370,11 @@ export default function App() {
 
   // Main Bottom Navigation
   const [tab, setTab] = useState<
-    'home' | 'lessons' | 'quiz' | 'quests' | 'hub'
+    'home' | 'lessons' | 'quiz' | 'quests' | 'hub' | 'chatrdn'
   >('home');
+  const [showInboxModal, setShowInboxModal] = useState(false);
+  const [chatRdnDiagnostic, setChatRdnDiagnostic] =
+    useState<ChatRdnDiagnostic | null>(null);
   const [questSubTab, setQuestSubTab] = useState<'main' | 'special'>('main');
   const [hubSubTab, setHubSubTab] = useState<'ranks' | 'teacher'>('ranks');
 
@@ -374,6 +394,7 @@ export default function App() {
   const [qIndex, setQIndex] = useState(0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
+  const [missedTopics, setMissedTopics] = useState<string[]>([]);
   const [quizFinished, setQuizFinished] = useState(false);
   const QUIZ_LOCK_KEY = 'cq_rdn_active_quiz_lock_v1';
   const MAX_TAB_SWITCHES = 2;
@@ -481,6 +502,7 @@ export default function App() {
       setNationState(getLocalNationState(student.id));
       setNationalEvents(getLocalNationalEvents());
       setNationLeaderboard(getLocalNationLeaderboard());
+      setChatRdnDiagnostic(loadCachedChatRdnDiagnostic(student.id));
     }
   }, [student?.id]);
 
@@ -645,6 +667,7 @@ export default function App() {
         quizScore: number;
         deadline: number;
         strikes: number;
+        missedTopics?: string[];
       };
       if (
         saved.studentId === student.id &&
@@ -654,6 +677,7 @@ export default function App() {
         setQuizStarted(true);
         setQIndex(saved.qIndex);
         setQuizScore(saved.quizScore);
+        setMissedTopics(Array.isArray(saved.missedTopics) ? saved.missedTopics : []);
         setTabSwitchStrikes(saved.strikes || 0);
         quizDeadlineRef.current = saved.deadline;
         const rem = Math.max(
@@ -672,7 +696,8 @@ export default function App() {
       nextIndex: number,
       nextScore: number,
       nextDeadline: number,
-      nextStrikes: number
+      nextStrikes: number,
+      nextMissedTopics?: string[]
     ) => {
       if (!student?.id) return;
       localStorage.setItem(
@@ -683,19 +708,21 @@ export default function App() {
           qIndex: nextIndex,
           quizScore: nextScore,
           deadline: nextDeadline,
-          strikes: nextStrikes
+          strikes: nextStrikes,
+          missedTopics: nextMissedTopics ?? missedTopics
         })
       );
     },
-    [student?.id, currentQuizRefId]
+    [student?.id, currentQuizRefId, missedTopics]
   );
 
   const finalizeQuiz = useCallback(
-    (finalScore: number) => {
+    (finalScore: number, finalMissedTopics?: string[]) => {
       if (!student) return;
       localStorage.removeItem(QUIZ_LOCK_KEY);
       const total = shuffledQuizQuestions.length;
       const earned = finalScore * xpPerItem;
+      const recordedMissed = (finalMissedTopics ?? missedTopics).slice(0, 12);
 
       markCompletedId(currentQuizRefId);
       setCompletedIds(getCompletedIds());
@@ -708,7 +735,8 @@ export default function App() {
         score: finalScore,
         total_questions: total,
         xp_earned: earned,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        missed_topics: recordedMissed
       });
       setQuizHistory(updatedHistory);
 
@@ -735,6 +763,27 @@ export default function App() {
         if (updatedNation.last_impact_summary) {
           setImpactModal(updatedNation.last_impact_summary);
         }
+        // Automatically generate ChatRDN 3-Part Diagnostic ONCE after every quiz (when online)
+        if (navigator.onLine) {
+          const completedTitles = modules
+            .filter((m) => getCompletedIds().includes(m.id))
+            .slice(-4)
+            .map((m) => m.title);
+          const digest = buildChatRdnDigest({
+            student,
+            nation: updatedNation,
+            quizHistory: updatedHistory,
+            recentCompletedTitles: completedTitles,
+            pendingOfflineCount: getPendingQueue().length
+          });
+          void generateChatRdnDiagnostic({
+            studentId: student.id,
+            digest,
+            quizRefId: currentQuizRefId
+          }).then((diag) => {
+            if (diag) setChatRdnDiagnostic(diag);
+          });
+        }
       });
 
       setQuizStarted(false);
@@ -746,12 +795,14 @@ export default function App() {
       shuffledQuizQuestions.length,
       xpPerItem,
       currentQuizRefId,
-      quiz.title
+      quiz.title,
+      missedTopics,
+      modules
     ]
   );
 
   const advanceQuestion = useCallback(
-    (currentScoreVal: number) => {
+    (currentScoreVal: number, nextMissed?: string[]) => {
       const safeIdx = Math.min(qIndex, shuffledQuizQuestions.length - 1);
       if (safeIdx + 1 < shuffledQuizQuestions.length) {
         const nextIdx = safeIdx + 1;
@@ -765,10 +816,11 @@ export default function App() {
           nextIdx,
           currentScoreVal,
           nextDeadline,
-          tabSwitchStrikes
+          tabSwitchStrikes,
+          nextMissed ?? missedTopics
         );
       } else {
-        finalizeQuiz(currentScoreVal);
+        finalizeQuiz(currentScoreVal, nextMissed ?? missedTopics);
       }
     },
     [
@@ -777,19 +829,24 @@ export default function App() {
       quizTimerSec,
       tabSwitchStrikes,
       persistQuizLock,
-      finalizeQuiz
+      finalizeQuiz,
+      missedTopics
     ]
   );
 
   const latestQuizRef = useRef({
+    qIndex,
     quizScore,
+    missedTopics,
     selectedOpt,
     tabSwitchStrikes,
     advanceQuestion,
     finalizeQuiz
   });
   latestQuizRef.current = {
+    qIndex,
     quizScore,
+    missedTopics,
     selectedOpt,
     tabSwitchStrikes,
     advanceQuestion,
@@ -807,6 +864,25 @@ export default function App() {
       );
       setQuizSecondsLeft(rem);
       if (rem <= 0) {
+        const safeIdx = Math.min(
+          latestQuizRef.current.qIndex,
+          shuffledQuizQuestions.length - 1
+        );
+        const q = shuffledQuizQuestions[safeIdx];
+        if (q) {
+          const label = `${q.stat_tag}: ${q.question_text.slice(0, 60)}`;
+          const nextMissed = latestQuizRef.current.missedTopics.includes(label)
+            ? latestQuizRef.current.missedTopics
+            : [...latestQuizRef.current.missedTopics, label];
+          setMissedTopics(nextMissed);
+          persistQuizLock(
+            safeIdx,
+            latestQuizRef.current.quizScore,
+            quizDeadlineRef.current,
+            latestQuizRef.current.tabSwitchStrikes,
+            nextMissed
+          );
+        }
         setQuizTimedOut(true);
         setSelectedOpt(-1);
         setAntiCheatNotice(
@@ -816,13 +892,27 @@ export default function App() {
     }, 300);
 
     return () => window.clearInterval(interval);
-  }, [quizLockActive]);
+  }, [quizLockActive, shuffledQuizQuestions, persistQuizLock]);
 
   useEffect(() => {
     if (!quizLockActive) return;
 
     const handleVisibility = () => {
       if (document.visibilityState !== 'hidden') return;
+      const safeIdx = Math.min(
+        latestQuizRef.current.qIndex,
+        shuffledQuizQuestions.length - 1
+      );
+      const q = shuffledQuizQuestions[safeIdx];
+      let nextMissed = latestQuizRef.current.missedTopics;
+      if (q && latestQuizRef.current.selectedOpt === null) {
+        const label = `${q.stat_tag}: ${q.question_text.slice(0, 60)}`;
+        if (!nextMissed.includes(label)) {
+          nextMissed = [...nextMissed, label];
+          setMissedTopics(nextMissed);
+        }
+      }
+
       const nextStrikes =
         latestQuizRef.current.tabSwitchStrikes + 1;
       setTabSwitchStrikes(nextStrikes);
@@ -832,14 +922,16 @@ export default function App() {
           `Tab switch limit reached (${nextStrikes}/${MAX_TAB_SWITCHES}). Quiz auto-submitted.`
         );
         latestQuizRef.current.finalizeQuiz(
-          latestQuizRef.current.quizScore
+          latestQuizRef.current.quizScore,
+          nextMissed
         );
       } else {
         setAntiCheatNotice(
           `Warning ${nextStrikes}/${MAX_TAB_SWITCHES}: Leaving the quiz app/tab skipped your current question. One more switch auto-submits the quiz.`
         );
         latestQuizRef.current.advanceQuestion(
-          latestQuizRef.current.quizScore
+          latestQuizRef.current.quizScore,
+          nextMissed
         );
       }
     };
@@ -847,7 +939,7 @@ export default function App() {
     document.addEventListener('visibilitychange', handleVisibility);
     return () =>
       document.removeEventListener('visibilitychange', handleVisibility);
-  }, [quizLockActive]);
+  }, [quizLockActive, shuffledQuizQuestions]);
 
   const goToTab = (nextTab: typeof tab) => {
     if (quizLockActive && nextTab !== 'quiz') {
@@ -1150,6 +1242,41 @@ export default function App() {
               ? `Sync (${pendingCount})`
               : 'Online'
             : `Offline (${pendingCount})`}
+        </button>
+        <button
+          type="button"
+          className="logout-icon-btn"
+          title="Mamamayan Inbox"
+          aria-label="Mamamayan Inbox"
+          style={{ position: 'relative', color: '#38bdf8' }}
+          onClick={() => setShowInboxModal(true)}
+        >
+          <Mail size={13} />
+          {getUnreadMessageCount(nationState) > 0 && (
+            <span
+              style={{
+                position: 'absolute',
+                top: -5,
+                right: -5,
+                minWidth: 15,
+                height: 15,
+                padding: '0 4px',
+                borderRadius: 999,
+                background: '#ef4444',
+                color: '#fff',
+                fontSize: 9,
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1
+              }}
+            >
+              {getUnreadMessageCount(nationState) > 9
+                ? '9+'
+                : getUnreadMessageCount(nationState)}
+            </span>
+          )}
         </button>
         <button
           className="logout-icon-btn"
@@ -1736,13 +1863,14 @@ export default function App() {
                       setAntiCheatNotice('');
                       setTabSwitchStrikes(0);
                       setQuizScore(0);
+                      setMissedTopics([]);
                       setQIndex(0);
                       setSelectedOpt(null);
                       setQuizTimedOut(false);
                       quizDeadlineRef.current = deadline;
                       setQuizSecondsLeft(quizTimerSec);
                       setQuizStarted(true);
-                      persistQuizLock(0, 0, deadline, 0);
+                      persistQuizLock(0, 0, deadline, 0, []);
                     }}
                   >
                     Start Locked Quiz
@@ -1814,16 +1942,23 @@ export default function App() {
                             onClick={() => {
                               if (selectedOpt !== null) return;
                               setSelectedOpt(idx);
-                              const nextScore =
-                                idx === currentQuestion.correct_index
-                                  ? quizScore + 1
-                                  : quizScore;
+                              const isCorrect = idx === currentQuestion.correct_index;
+                              const nextScore = isCorrect ? quizScore + 1 : quizScore;
                               if (nextScore !== quizScore) setQuizScore(nextScore);
+                              let nextMissed = missedTopics;
+                              if (!isCorrect) {
+                                const label = `${currentQuestion.stat_tag}: ${currentQuestion.question_text.slice(0, 60)}`;
+                                if (!missedTopics.includes(label)) {
+                                  nextMissed = [...missedTopics, label];
+                                  setMissedTopics(nextMissed);
+                                }
+                              }
                               persistQuizLock(
                                 safeIndex,
                                 nextScore,
                                 quizDeadlineRef.current,
-                                tabSwitchStrikes
+                                tabSwitchStrikes,
+                                nextMissed
                               );
                             }}
                             className="tile-btn"
@@ -4463,6 +4598,29 @@ export default function App() {
         </>
       )}
 
+      {/* ================= TAB 6: ChatRDN (ONLINE ONLY) ================= */}
+      {tab === 'chatrdn' && nationState && (
+        <ChatRdnTab
+          studentId={student.id}
+          isOnline={isOnline}
+          digest={buildChatRdnDigest({
+            student,
+            nation: nationState,
+            quizHistory,
+            recentCompletedTitles: modules
+              .filter((m) => completedIds.includes(m.id))
+              .slice(-4)
+              .map((m) => m.title),
+            pendingOfflineCount: pendingCount
+          })}
+          diagnostic={chatRdnDiagnostic}
+          onNavigateTab={(target) => {
+            setTab(target);
+            if (navigator.onLine) handleSync();
+          }}
+        />
+      )}
+
       {/* PERSISTENT BOTTOM NAVIGATION */}
       <nav className="bottom-nav">
         <button
@@ -4500,6 +4658,15 @@ export default function App() {
           Quests
         </button>
         <button
+          className={`nav-item ${tab === 'chatrdn' ? 'active' : ''} ${
+            quizLockActive ? 'nav-locked' : ''
+          }`}
+          onClick={() => goToTab('chatrdn')}
+        >
+          {quizLockActive ? <Lock size={16} /> : <Bot size={18} />}
+          ChatRDN
+        </button>
+        <button
           className={`nav-item ${tab === 'hub' ? 'active' : ''} ${
             quizLockActive ? 'nav-locked' : ''
           }`}
@@ -4509,6 +4676,22 @@ export default function App() {
           Hub
         </button>
       </nav>
+      {showInboxModal && nationState && (
+        <MamamayanInboxModal
+          messages={nationState.feed}
+          onClose={() => setShowInboxModal(false)}
+          onMarkRead={(quoteId) => {
+            const updated = markCitizenMessageRead(nationState, quoteId);
+            saveLocalNationState(updated);
+            setNationState(updated);
+          }}
+          onMarkAllRead={() => {
+            const updated = markAllCitizenMessagesRead(nationState);
+            saveLocalNationState(updated);
+            setNationState(updated);
+          }}
+        />
+      )}
       {impactModal && (
         <NationImpactModal
           impact={impactModal}

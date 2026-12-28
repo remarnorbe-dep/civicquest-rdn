@@ -6,6 +6,7 @@ import {
 } from '../data/nationSeed';
 import type {
   AiCivicEvaluation,
+  CitizenMessageCategory,
   CitizenProfile,
   CitizenQuote,
   DynamicAttrKey,
@@ -18,7 +19,9 @@ import type {
   LipunanMetrics,
   NationState,
   NationZone,
-  NationalEvent
+  NationalEvent,
+  QuizHistoryItem,
+  StudentProfile
 } from '../types';
 
 export const DYNAMIC_ATTR_KEYS: DynamicAttrKey[] = [
@@ -171,7 +174,9 @@ export function createInitialNationState(studentId: string): NationState {
         quote:
           'Our young nation starts with humble beginnings. Every lesson, quiz, quest, and task you complete will raise our 1,000 citizens.',
         source_title: 'Republic Founding',
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        is_read: false,
+        category: 'mentor'
       }
     ],
     last_mentor_feedback:
@@ -402,13 +407,30 @@ export function applyEvaluation(
   });
 
   const now = new Date().toISOString();
+  const lipunanSum = Object.values(evalPayload.lipunan_deltas || {}).reduce(
+    (acc, v) => acc + (Number(v) || 0),
+    0
+  );
+  const statSum =
+    (evalPayload.evaluation.player_stat_deltas.integrity || 0) +
+    (evalPayload.evaluation.player_stat_deltas.malasakit || 0) +
+    (evalPayload.evaluation.player_stat_deltas.foresight || 0);
+  const derivedCategory: CitizenMessageCategory =
+    sourceLabel === 'Weekly Quiz'
+      ? 'mentor'
+      : lipunanSum < 0 || statSum < 0
+      ? 'complaint'
+      : 'praise';
+
   const newQuotes: CitizenQuote[] = (evalPayload.citizen_reactions || []).slice(0, 3).map((r, i) => ({
     id: `q-${Date.now()}-${i}`,
     archetype: r.archetype,
     zone: r.zone,
     quote: r.quote,
     source_title: sourceTitle,
-    created_at: now
+    created_at: now,
+    is_read: false,
+    category: derivedCategory
   }));
 
   const nextIndices = computeNationIndices(nextLipunan, nextCitizens);
@@ -433,7 +455,7 @@ export function applyEvaluation(
     lipunan: nextLipunan,
     citizens: nextCitizens,
     ...nextIndices,
-    feed: [...newQuotes, ...state.feed].slice(0, 25),
+    feed: [...newQuotes, ...state.feed].slice(0, 40),
     last_mentor_feedback: mentorFeedback,
     last_impact_summary: impact,
     evaluated_ids: referenceId
@@ -540,13 +562,19 @@ export function applyNationalEvent(
   });
 
   const now = new Date().toISOString();
+  const evtCategory: CitizenMessageCategory =
+    event.category === 'Disaster' || event.category === 'Disinfo'
+      ? 'alert'
+      : 'event';
   const evtQuote: CitizenQuote = {
     id: `evtq-${event.id}`,
     archetype: 'National Advisory',
     zone: (event.affected_zone || 'Metro Core') as NationZone,
     quote: `${event.title}: ${event.description}`,
     source_title: `Event • ${event.category}`,
-    created_at: now
+    created_at: now,
+    is_read: false,
+    category: evtCategory
   };
 
   const nextIndices = computeNationIndices(nextLipunan, nextCitizens);
@@ -556,7 +584,7 @@ export function applyNationalEvent(
     lipunan: nextLipunan,
     citizens: nextCitizens,
     ...nextIndices,
-    feed: [evtQuote, ...state.feed].slice(0, 25),
+    feed: [evtQuote, ...state.feed].slice(0, 40),
     applied_event_ids: [...state.applied_event_ids, event.id].slice(-100),
     last_updated_at: now
   };
@@ -658,4 +686,125 @@ export function buildAiSnapshot(state: NationState) {
     nationScore: state.nation_score,
     zoneAverages
   };
+}
+
+export function getUnreadMessageCount(state: NationState | null): number {
+  if (!state) return 0;
+  return state.feed.filter((q) => !q.is_read).length;
+}
+
+export function markCitizenMessageRead(
+  state: NationState,
+  quoteId: string
+): NationState {
+  let changed = false;
+  const feed = state.feed.map((q) => {
+    if (q.id === quoteId && !q.is_read) {
+      changed = true;
+      return { ...q, is_read: true };
+    }
+    return q;
+  });
+  if (!changed) return state;
+  return { ...state, feed, last_updated_at: new Date().toISOString() };
+}
+
+export function markAllCitizenMessagesRead(state: NationState): NationState {
+  if (state.feed.every((q) => q.is_read)) return state;
+  return {
+    ...state,
+    feed: state.feed.map((q) => (q.is_read ? q : { ...q, is_read: true })),
+    last_updated_at: new Date().toISOString()
+  };
+}
+
+export interface ChatRdnDigestInput {
+  student: StudentProfile;
+  nation: NationState;
+  quizHistory: QuizHistoryItem[];
+  recentCompletedTitles?: string[];
+  pendingOfflineCount?: number;
+}
+
+export function buildChatRdnDigest({
+  student,
+  nation,
+  quizHistory,
+  recentCompletedTitles = [],
+  pendingOfflineCount = 0
+}: ChatRdnDigestInput): string {
+  const statEntries: Array<[string, number]> = [
+    ['Integrity', Math.round(nation.stats.integrity)],
+    ['Malasakit', Math.round(nation.stats.malasakit)],
+    ['Foresight', Math.round(nation.stats.foresight)]
+  ];
+  statEntries.sort((a, b) => b[1] - a[1]);
+  const topStat = statEntries[0];
+  const lowStat = statEntries[statEntries.length - 1];
+  const avgMult = getStatMultiplier(
+    (nation.stats.integrity + nation.stats.malasakit + nation.stats.foresight) / 3
+  ).toFixed(1);
+
+  const lipunanRanked = LIPUNAN_META.map((m) => ({
+    label: m.label,
+    val: round1(nation.lipunan[m.key])
+  })).sort((a, b) => a.val - b.val);
+  const weakestLipunan = lipunanRanked
+    .slice(0, 3)
+    .map((m) => `${m.label} (${m.val})`)
+    .join(', ');
+  const strongestLipunan = lipunanRanked
+    .slice(-2)
+    .reverse()
+    .map((m) => `${m.label} (${m.val})`)
+    .join(', ');
+
+  const zoneAvgs = ALL_ZONES.map((zone) => {
+    const group = nation.citizens.filter((c) => c.zone === zone);
+    const n = Math.max(1, group.length);
+    const avgScore =
+      group.reduce((acc, c) => acc + computeCitizenScore(c), 0) / n;
+    return { zone, avg: round1(avgScore) };
+  }).sort((a, b) => a.avg - b.avg);
+  const lowestZones = zoneAvgs
+    .slice(0, 2)
+    .map((z) => `${z.zone} (${z.avg})`)
+    .join(', ');
+
+  const recentQuizzes = quizHistory.slice(0, 3).map((q) => {
+    const missed =
+      q.missed_topics && q.missed_topics.length > 0
+        ? ` | Missed: ${q.missed_topics.slice(0, 4).join('; ')}`
+        : '';
+    return `${q.title}: ${q.score}/${q.total_questions}${missed}`;
+  });
+
+  const mentorNotes = [
+    nation.last_mentor_feedback,
+    ...nation.feed
+      .filter((q) => q.category === 'mentor')
+      .map((q) => q.quote)
+  ]
+    .map((s) => String(s || '').trim())
+    .filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i)
+    .slice(0, 3)
+    .map((s) => s.slice(0, 140));
+
+  const questLine =
+    recentCompletedTitles.length > 0
+      ? recentCompletedTitles.slice(0, 4).join(', ')
+      : 'None yet';
+
+  return [
+    `STUDENT: ${student.full_name} (${student.section})`,
+    `PROFILE: ${student.xp} XP | ${student.streak}-day streak | Avg Mult ${avgMult}x | Top Stat: ${topStat[0]} (${topStat[1]}) | Lowest Stat: ${lowStat[0]} (${lowStat[1]})`,
+    `NATION: ${nation.nation_score.toFixed(1)}/2000 (LIPUNAN ${nation.lipunan_index.toFixed(1)}, MAMAMAYAN ${nation.mamamayan_index.toFixed(1)})`,
+    `WEAKEST LIPUNAN: ${weakestLipunan}`,
+    `STRONGEST LIPUNAN: ${strongestLipunan}`,
+    `LOWEST ZONES: ${lowestZones}`,
+    `RECENT QUIZZES: ${recentQuizzes.length > 0 ? recentQuizzes.join(' || ') : 'No quizzes taken yet'}`,
+    `MENTOR NOTES: ${mentorNotes.length > 0 ? mentorNotes.join(' / ') : 'None yet'}`,
+    `RECENT QUESTS/TASKS: ${questLine} | Pending Offline: ${pendingOfflineCount}`
+  ].join('\n');
 }

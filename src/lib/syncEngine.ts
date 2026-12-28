@@ -142,7 +142,11 @@ export function mergeQuizHistory(remote: QuizHistoryItem[]): QuizHistoryItem[] {
         item.total_questions || local?.total_questions || 0,
       xp_earned: item.xp_earned || local?.xp_earned || 0,
       created_at:
-        item.created_at || local?.created_at || new Date().toISOString()
+        item.created_at || local?.created_at || new Date().toISOString(),
+      missed_topics:
+        item.missed_topics && item.missed_topics.length > 0
+          ? item.missed_topics
+          : local?.missed_topics
     });
   }
   const merged = Array.from(map.values()).sort(

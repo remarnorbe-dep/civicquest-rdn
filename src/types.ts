@@ -230,6 +230,8 @@ export interface CitizenProfile {
   participation: number;
 }
 
+export type CitizenMessageCategory = 'praise' | 'complaint' | 'alert' | 'event' | 'mentor';
+
 export interface CitizenQuote {
   id: string;
   archetype: string;
@@ -237,6 +239,8 @@ export interface CitizenQuote {
   quote: string;
   source_title: string;
   created_at: string;
+  is_read?: boolean;
+  category?: CitizenMessageCategory;
 }
 
 export interface NationState {
@@ -372,6 +376,26 @@ export interface QuizHistoryItem {
   score: number;
   total_questions: number;
   xp_earned: number;
+  created_at: string;
+  missed_topics?: string[];
+}
+
+export interface ChatRdnDiagnostic {
+  strengths: string;
+  lacking: string;
+  next_step: {
+    label: string;
+    target_tab: 'lessons' | 'quiz' | 'quests';
+    reason: string;
+  };
+  generated_at: string;
+  quiz_ref_id?: string;
+}
+
+export interface ChatRdnMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
   created_at: string;
 }
 
