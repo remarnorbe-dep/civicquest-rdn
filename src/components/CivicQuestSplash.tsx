@@ -8,10 +8,10 @@ export interface CivicQuestSplashProps {
 }
 
 const ORBITS = [
-  { enterMs: 0,   start: { x: -118, y: -96 },  end: { x: -120, y: -162 }, rot: -5, icon: '🇵🇭', label: 'Soberanya' },
+  { enterMs: 0,   start: { x: -118, y: -96 },  end: { x: -152, y: -158 }, rot: -5, icon: '🇵🇭', label: 'Soberanya' },
   { enterMs: 140, start: { x: -96,  y: 78 },   end: { x: -166, y: 120 },  rot: 4,  icon: '⚖️', label: 'Integrity' },
   { enterMs: 220, start: { x: 112,  y: -18 },  end: { x: 168,  y: -26 },  rot: -4, icon: '🤝', label: 'Malasakit' },
-  { enterMs: 280, start: { x: 96,   y: -175 }, end: { x: 118,  y: -214 }, rot: 5,  icon: '🧭', label: 'Foresight' },
+  { enterMs: 280, start: { x: 96,   y: -175 }, end: { x: 148,  y: -218 }, rot: 5,  icon: '🧭', label: 'Foresight' },
   { enterMs: 320, start: { x: 108,  y: 126 },  end: { x: 134,  y: 188 },  rot: -4, icon: '🗳️', label: 'Pagboto' },
   { enterMs: 390, start: { x: -12,  y: 198 },  end: { x: -12,  y: 238 },  rot: 2,  icon: '🏛️', label: 'Lipunan' },
   { enterMs: 460, start: { x: -18,  y: -248 }, end: { x: -18,  y: -268 }, rot: -2, icon: '🏠', label: 'Bayan' },
