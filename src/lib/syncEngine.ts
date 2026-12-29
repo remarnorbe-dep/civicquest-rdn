@@ -719,7 +719,7 @@ export async function authenticateStudentAccount(params: {
  * for a fresh classroom/public launch. Any device opening the updated PWA
  * will automatically wipe all cached cq_rdn_* data before syncing.
  */
-export const APP_DATA_EPOCH = 'launch-prep-v1';
+export const APP_DATA_EPOCH = 'classroom-launch-2026-12-30';
 const DATA_EPOCH_KEY = 'cq_rdn_data_epoch_v1';
 
 const STUDENT_SCOPED_KEYS = [
