@@ -712,14 +712,75 @@ export async function authenticateStudentAccount(params: {
   return { ok: true, student: result.student };
 }
 
+/* ================= LAUNCH RESET EPOCH GUARD ================= */
+
+/**
+ * Bump this string (e.g. 'classroom-s1-2027-01') when resetting Supabase
+ * for a fresh classroom/public launch. Any device opening the updated PWA
+ * will automatically wipe all cached cq_rdn_* data before syncing.
+ */
+export const APP_DATA_EPOCH = 'launch-prep-v1';
+const DATA_EPOCH_KEY = 'cq_rdn_data_epoch_v1';
+
+const STUDENT_SCOPED_KEYS = [
+  KEYS.STUDENT,
+  KEYS.COMPLETED,
+  KEYS.QUIZ_SCORES,
+  KEYS.QUIZ_HISTORY,
+  KEYS.MY_STASK_SUBS,
+  KEYS.CREDITED_STASKS,
+  KEYS.SEEN_ADJUSTMENTS,
+  KEYS.SEEN_ANNOUNCEMENTS,
+  KEYS.QUEUE,
+  KEYS.LEADERBOARD,
+  'cq_rdn_active_quiz_lock_v1',
+  'cq_rdn_nation_state_v2',
+  'cq_rdn_pending_ai_v1',
+  'cq_rdn_nation_leaderboard_v1',
+  'cq_rdn_chatrdn_history_v1',
+  'cq_rdn_chatrdn_quota_v1'
+];
+
+export function clearAllLocalAppData(): void {
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('cq_rdn_') && key !== DATA_EPOCH_KEY) {
+      keysToRemove.push(key);
+    }
+  }
+  for (const key of keysToRemove) {
+    localStorage.removeItem(key);
+  }
+  try {
+    sessionStorage.removeItem('cq_mission_accepted');
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
+export function ensureCurrentDataEpoch(): boolean {
+  try {
+    const saved = localStorage.getItem(DATA_EPOCH_KEY);
+    if (saved === APP_DATA_EPOCH) return false;
+
+    clearAllLocalAppData();
+    localStorage.setItem(DATA_EPOCH_KEY, APP_DATA_EPOCH);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function logoutLocalStudent(): void {
-  localStorage.removeItem(KEYS.STUDENT);
-  localStorage.removeItem(KEYS.COMPLETED);
-  localStorage.removeItem(KEYS.QUIZ_SCORES);
-  localStorage.removeItem(KEYS.MY_STASK_SUBS);
-  localStorage.removeItem(KEYS.CREDITED_STASKS);
-  localStorage.removeItem(KEYS.SEEN_ADJUSTMENTS);
-  localStorage.removeItem(KEYS.QUEUE);
+  for (const key of STUDENT_SCOPED_KEYS) {
+    localStorage.removeItem(key);
+  }
+  try {
+    sessionStorage.removeItem('cq_mission_accepted');
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
 }
 
 export async function teacherResetStudentPin(
