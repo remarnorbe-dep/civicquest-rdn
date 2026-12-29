@@ -51,9 +51,11 @@ import {
 import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
+import { TeacherAnnouncementModal } from './components/TeacherAnnouncementModal';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
 import { ChatRdnTab } from './components/ChatRdnTab';
 import type {
+  AnnouncementCategory,
   CivicStatKey,
   CurriculumModule,
   ImpactSummary,
@@ -69,6 +71,7 @@ import type {
   SpecialTask,
   SpecialTaskSubmission,
   StudentProfile,
+  TeacherAnnouncement,
   WeeklyQuiz,
   XpAdjustment
 } from './types';
@@ -80,34 +83,45 @@ import {
   enqueueAction,
   getCachedLeaderboard,
   getCompletedIds,
+  getLocalAnnouncements,
+  getLocalGuildNames,
   getLocalModules,
   getLocalQuiz,
+  getLocalQuizArchive,
   getLocalReviewers,
   getLocalSpecialTasks,
   getLocalStudent,
   getLocalQuizTimer,
   getQuizHistory,
+  getQuizRefId,
   getMySpecialTaskSubmissions,
   getPendingQueue,
   getSavedQuizScores,
   logoutLocalStudent,
+  markAnnouncementSeen,
   markCompletedId,
   recordLocalQuizHistory,
   saveLocalStudent,
   saveMySpecialTaskSubmissions,
   saveQuizScore,
   syncWithCloud,
+  teacherArchiveQuiz,
   teacherCreateSpecialTask,
   teacherCreateXpAdjustment,
+  teacherDeleteAnnouncement,
+  teacherDeleteArchivedQuiz,
   teacherDeleteModule,
   teacherDeleteSpecialTask,
   teacherDeleteStudent,
   teacherExportGradebookCsv,
+  teacherFetchAllAnnouncements,
   teacherFetchAllQuestSubs,
   teacherFetchAllSpecialTaskSubs,
+  teacherRenameGuild,
   teacherResetStudentPin,
   teacherReviewQuestSub,
   teacherReviewSpecialTaskSub,
+  teacherSaveAnnouncement,
   teacherSaveModule,
   teacherSaveReviewer,
   teacherSaveWeeklyQuiz,
@@ -388,7 +402,25 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [sectionInput, setSectionInput] = useState('11-HUMSS');
-  const [guildInput, setGuildInput] = useState('Bayanihan Squad');
+  const [guildNames, setGuildNames] = useState<string[]>(() =>
+    getLocalGuildNames()
+  );
+  const [guildInput, setGuildInput] = useState(() =>
+    getLocalGuildNames()[0] || 'Bayanihan Squad'
+  );
+  const [quizArchive, setQuizArchive] = useState<WeeklyQuiz[]>(() =>
+    getLocalQuizArchive()
+  );
+  const [selectedQuizToPlay, setSelectedQuizToPlay] =
+    useState<WeeklyQuiz | null>(null);
+  const [announcementQueue, setAnnouncementQueue] = useState<
+    TeacherAnnouncement[]
+  >([]);
+  const [teacherAnnouncements, setTeacherAnnouncements] = useState<
+    TeacherAnnouncement[]
+  >(() => getLocalAnnouncements());
+  const [previewAnnouncement, setPreviewAnnouncement] =
+    useState<TeacherAnnouncement | null>(null);
 
   // Lesson Reading View
   const [activeLesson, setActiveLesson] = useState<ReviewerTopic | null>(null);
@@ -437,8 +469,32 @@ export default function App() {
   const [teacherUnlocked, setTeacherUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [teacherSection, setTeacherSection] = useState<
-    'quests' | 'lessons' | 'quiz' | 'special' | 'bonus' | 'students'
+    | 'quests'
+    | 'lessons'
+    | 'quiz'
+    | 'special'
+    | 'bonus'
+    | 'students'
+    | 'guilds'
+    | 'broadcast'
   >('quests');
+
+  // Teacher Guild Rename State
+  const [renamingGuild, setRenamingGuild] = useState<string | null>(null);
+  const [renameGuildValue, setRenameGuildValue] = useState('');
+  const [guildRenameBusy, setGuildRenameBusy] = useState(false);
+  const [guildRenameStatus, setGuildRenameStatus] = useState('');
+
+  // Teacher Pop-Up Announcement Composer State
+  const [annTitle, setAnnTitle] = useState('');
+  const [annMessage, setAnnMessage] = useState('');
+  const [annCategory, setAnnCategory] =
+    useState<AnnouncementCategory>('announcement');
+  const [annActionTab, setAnnActionTab] = useState<
+    'home' | 'lessons' | 'quiz' | 'quests' | 'hub' | ''
+  >('');
+  const [annActionLabel, setAnnActionLabel] = useState('');
+  const [annBusy, setAnnBusy] = useState(false);
 
   // Teacher Quest Manager & Submission Review
   const [teacherQuestTab, setTeacherQuestTab] = useState<'manage' | 'review'>(
@@ -551,6 +607,8 @@ export default function App() {
 
     const latestQuiz = getLocalQuiz();
     setQuiz(latestQuiz);
+    setQuizArchive(getLocalQuizArchive());
+    setGuildNames(getLocalGuildNames());
     setQuizTitleEdit(latestQuiz.title);
     setQuizWeekEdit(latestQuiz.week_label);
     setQuizXpPerQEdit(latestQuiz.xp_per_question || 10);
@@ -571,6 +629,15 @@ export default function App() {
 
     if (res.newAdjustments.length > 0) {
       setPopupQueue((prev) => [...prev, ...res.newAdjustments]);
+    }
+    if (res.newAnnouncements.length > 0) {
+      setAnnouncementQueue((prev) => {
+        const existingIds = new Set(prev.map((a) => a.id));
+        const fresh = res.newAnnouncements.filter(
+          (a) => !existingIds.has(a.id)
+        );
+        return fresh.length > 0 ? [...prev, ...fresh] : prev;
+      });
     }
     if (res.newlyApprovedTasks.length > 0) {
       const taskPopups: XpAdjustment[] = res.newlyApprovedTasks.map((t) => ({
@@ -639,17 +706,29 @@ export default function App() {
     }
   }
 
-  const currentQuizRefId = `${quiz.id}-${quiz.week_label}`;
+  const activePlayQuiz = selectedQuizToPlay || quiz;
+  const currentQuizRefId = getQuizRefId(activePlayQuiz);
   const shuffledQuizQuestions = useMemo(
     () =>
       shuffleQuestionsForStudent(
-        quiz.questions,
+        activePlayQuiz.questions,
         `${student?.id || 'guest'}:${currentQuizRefId}`
       ),
-    [quiz.questions, student?.id, currentQuizRefId]
+    [activePlayQuiz.questions, student?.id, currentQuizRefId]
   );
-  const xpPerItem = quiz.xp_per_question || 10;
+  const xpPerItem = activePlayQuiz.xp_per_question || 10;
   const isQuizCompleted = completedIds.includes(currentQuizRefId);
+  const unattemptedPreviousQuizzes = useMemo(() => {
+    const activeRefId = getQuizRefId(quiz);
+    return quizArchive.filter((q) => {
+      const refId = getQuizRefId(q);
+      return (
+        refId !== activeRefId &&
+        q.questions.length > 0 &&
+        !completedIds.includes(refId)
+      );
+    });
+  }, [quizArchive, quiz, completedIds]);
   const quizLockActive =
     Boolean(student) &&
     quizStarted &&
@@ -671,10 +750,14 @@ export default function App() {
         strikes: number;
         missedTopics?: string[];
       };
-      if (
-        saved.studentId === student.id &&
-        saved.quizRefId === currentQuizRefId
-      ) {
+      if (saved.studentId !== student.id) return;
+      const matchedArchived = quizArchive.find(
+        (q) => getQuizRefId(q) === saved.quizRefId
+      );
+      if (saved.quizRefId === currentQuizRefId || matchedArchived) {
+        if (matchedArchived && getQuizRefId(quiz) !== saved.quizRefId) {
+          setSelectedQuizToPlay(matchedArchived);
+        }
         setTab('quiz');
         setQuizStarted(true);
         setQIndex(saved.qIndex);
@@ -691,7 +774,7 @@ export default function App() {
     } catch {
       // Ignore corrupt quiz locks.
     }
-  }, [student?.id, currentQuizRefId, isQuizCompleted, quizFinished]);
+  }, [student?.id, currentQuizRefId, isQuizCompleted, quizFinished, quizArchive, quiz]);
 
   const persistQuizLock = useCallback(
     (
@@ -733,7 +816,7 @@ export default function App() {
 
       const updatedHistory = recordLocalQuizHistory({
         reference_id: currentQuizRefId,
-        title: quiz.title,
+        title: activePlayQuiz.title,
         score: finalScore,
         total_questions: total,
         xp_earned: earned,
@@ -751,7 +834,7 @@ export default function App() {
         undefined,
         undefined,
         total,
-        quiz.title
+        activePlayQuiz.title
       );
 
       void recordQuizNationBoost(
@@ -759,7 +842,7 @@ export default function App() {
         finalScore,
         total,
         currentQuizRefId,
-        quiz.title
+        activePlayQuiz.title
       ).then((updatedNation) => {
         setNationState(updatedNation);
         if (updatedNation.last_impact_summary) {
@@ -777,7 +860,7 @@ export default function App() {
       shuffledQuizQuestions.length,
       xpPerItem,
       currentQuizRefId,
-      quiz.title,
+      activePlayQuiz.title,
       missedTopics,
       modules
     ]
@@ -1086,10 +1169,11 @@ export default function App() {
                   value={guildInput}
                   onChange={(e) => setGuildInput(e.target.value)}
                 >
-                  <option>Bayanihan Squad</option>
-                  <option>Katarungan Guild</option>
-                  <option>Kalikasan Vanguard</option>
-                  <option>Kabataan Pag-asa</option>
+                  {guildNames.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
                 </select>
               </>
             )}
@@ -1137,6 +1221,26 @@ export default function App() {
       {showIntroSplash && (
         <CivicQuestSplash onComplete={() => setShowIntroSplash(false)} />
       )}
+      {/* TEACHER POP-UP ANNOUNCEMENT MODAL (OR TEACHER PREVIEW) */}
+      {(previewAnnouncement || (!quizLockActive && announcementQueue.length > 0)) && (
+        <TeacherAnnouncementModal
+          announcement={previewAnnouncement || announcementQueue[0]}
+          isPreview={Boolean(previewAnnouncement)}
+          onDismiss={() => {
+            if (previewAnnouncement) {
+              setPreviewAnnouncement(null);
+              return;
+            }
+            const current = announcementQueue[0];
+            if (current) {
+              markAnnouncementSeen(current.id);
+              setAnnouncementQueue((prev) => prev.slice(1));
+            }
+          }}
+          onNavigate={(nextTab) => goToTab(nextTab)}
+        />
+      )}
+
       {/* BONUS / PENALTY POP-UP NOTIFICATION MODAL */}
       {currentPopup && (
         <div className="modal-backdrop">
@@ -1545,11 +1649,21 @@ export default function App() {
               <div className="tile-title">Quiz Arena</div>
               <div className="tile-subtitle tabular-nums">
                 {isQuizCompleted
-                  ? 'Completed ✓'
+                  ? unattemptedPreviousQuizzes.length > 0
+                    ? `${unattemptedPreviousQuizzes.length} Previous Open`
+                    : 'Completed ✓'
                   : `${quiz.questions.length} Items • ${xpPerItem} XP/pt`}
               </div>
-              <span className={`tile-status ${isQuizCompleted ? 'tile-status-done' : 'tile-status-new'}`}>
-                {isQuizCompleted ? 'DONE' : 'NEW'}
+              <span
+                className={`tile-status ${
+                  isQuizCompleted && unattemptedPreviousQuizzes.length === 0
+                    ? 'tile-status-done'
+                    : 'tile-status-new'
+                }`}
+              >
+                {isQuizCompleted && unattemptedPreviousQuizzes.length === 0
+                  ? 'DONE'
+                  : 'NEW'}
               </span>
             </button>
 
@@ -1771,15 +1885,31 @@ export default function App() {
         return (
           <>
             <div className="card">
+              {selectedQuizToPlay && !quizLockActive && (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ padding: '6px 10px', fontSize: 12, marginBottom: 10 }}
+                  onClick={() => {
+                    setSelectedQuizToPlay(null);
+                    setQuizStarted(false);
+                    setQuizFinished(false);
+                    setSelectedOpt(null);
+                    setAntiCheatNotice('');
+                  }}
+                >
+                  ← Back to Current Quiz ({quiz.week_label})
+                </button>
+              )}
               <div className="row-between">
                 <span className="badge" style={{ color: '#f59e0b' }}>
-                  {quiz.week_label}
+                  {selectedQuizToPlay ? `PREVIOUS • ${activePlayQuiz.week_label}` : activePlayQuiz.week_label}
                 </span>
                 <span className="badge" style={{ color: '#34d399' }}>
                   {xpPerItem} XP / Correct • {quizTimerSec}s / Item
                 </span>
               </div>
-              <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>{quiz.title}</h3>
+              <h3 style={{ margin: '8px 0 12px', fontSize: 16 }}>{activePlayQuiz.title}</h3>
 
               {antiCheatNotice && (
                 <div
@@ -1990,6 +2120,80 @@ export default function App() {
                 })()
               )}
             </div>
+
+            {unattemptedPreviousQuizzes.length > 0 && !quizLockActive && (
+              <div className="card" style={{ marginTop: 12 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: '#f59e0b',
+                    marginBottom: 8
+                  }}
+                >
+                  <Clock size={14} /> MISSED PREVIOUS QUIZZES — STILL OPEN
+                </div>
+                <p style={{ fontSize: 11.5, color: 'var(--muted)', margin: '0 0 8px' }}>
+                  You haven&apos;t taken these yet. You can still complete them once for full XP and nation impact!
+                </p>
+                {unattemptedPreviousQuizzes.map((prevQ) => {
+                  const prevRefId = getQuizRefId(prevQ);
+                  const isSelected = currentQuizRefId === prevRefId;
+                  return (
+                    <div
+                      key={prevRefId}
+                      className="row-between"
+                      style={{
+                        background: 'var(--card-alt)',
+                        border: isSelected
+                          ? '1.5px solid #f59e0b'
+                          : '1px solid var(--border)',
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        marginBottom: 6,
+                        gap: 8
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: 'block', fontSize: 12.5 }}>
+                          {prevQ.title}
+                        </strong>
+                        <span style={{ fontSize: 10.5, color: 'var(--muted)' }}>
+                          {prevQ.week_label} • {prevQ.questions.length} items •{' '}
+                          {prevQ.xp_per_question || 10} XP/pt
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-accent"
+                        style={{
+                          width: 'auto',
+                          padding: '6px 12px',
+                          fontSize: 11.5,
+                          flexShrink: 0
+                        }}
+                        disabled={isSelected}
+                        onClick={() => {
+                          setSelectedQuizToPlay(prevQ);
+                          setQuizStarted(false);
+                          setQuizFinished(false);
+                          setQIndex(0);
+                          setSelectedOpt(null);
+                          setQuizScore(0);
+                          setMissedTopics([]);
+                          setAntiCheatNotice('');
+                        }}
+                      >
+                        {isSelected ? 'Loaded Above' : 'Take Quiz'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="card" style={{ marginTop: 12 }}>
               <div
@@ -2893,7 +3097,9 @@ export default function App() {
                         ['quiz', '10-Item Quiz'],
                         ['special', 'Special Tasks'],
                         ['bonus', 'Bonus/Penalties'],
-                        ['students', 'Students']
+                        ['students', 'Students'],
+                        ['guilds', 'Guilds'],
+                        ['broadcast', 'Pop-Up Notices']
                       ] as [typeof teacherSection, string][]
                     ).map(([key, label]) => (
                       <button
@@ -2911,6 +3117,14 @@ export default function App() {
                             const subs =
                               await teacherFetchAllSpecialTaskSubs();
                             setAllSpecialSubs(subs);
+                          }
+                          if (key === 'broadcast') {
+                            const anns =
+                              await teacherFetchAllAnnouncements();
+                            setTeacherAnnouncements(anns);
+                          }
+                          if (key === 'guilds') {
+                            setGuildNames(getLocalGuildNames());
                           }
                         }}
                       >
@@ -3780,13 +3994,17 @@ export default function App() {
                         className="btn btn-primary"
                         style={{ marginBottom: 12 }}
                         onClick={async () => {
-                          const res = await teacherSaveWeeklyQuiz({
-                            ...quiz,
-                            week_label: quizWeekEdit,
-                            title: quizTitleEdit,
-                            xp_per_question: Math.max(1, quizXpPerQEdit)
-                          });
+                          const res = await teacherSaveWeeklyQuiz(
+                            {
+                              ...quiz,
+                              week_label: quizWeekEdit,
+                              title: quizTitleEdit,
+                              xp_per_question: Math.max(1, quizXpPerQEdit)
+                            },
+                            { archivePrevious: true }
+                          );
                           setQuiz(res.quiz);
+                          if (res.archived) setQuizArchive(res.archived);
                           alert(
                             res.synced
                               ? 'Quiz settings & XP per question synced to server!'
@@ -3933,14 +4151,18 @@ export default function App() {
                                     imported.xp_per_question ||
                                     Math.max(1, quizXpPerQEdit);
 
-                                  const res = await teacherSaveWeeklyQuiz({
-                                    ...quiz,
-                                    week_label: nextWeek,
-                                    title: nextTitle,
-                                    xp_per_question: nextXp,
-                                    questions: imported.questions
-                                  });
+                                  const res = await teacherSaveWeeklyQuiz(
+                                    {
+                                      ...quiz,
+                                      week_label: nextWeek,
+                                      title: nextTitle,
+                                      xp_per_question: nextXp,
+                                      questions: imported.questions
+                                    },
+                                    { archivePrevious: true }
+                                  );
                                   setQuiz(res.quiz);
+                                  if (res.archived) setQuizArchive(res.archived);
                                   setQuizWeekEdit(res.quiz.week_label);
                                   setQuizTitleEdit(res.quiz.title);
                                   setQuizXpPerQEdit(
@@ -3949,7 +4171,7 @@ export default function App() {
                                   setQuizCodeInput('');
                                   alert(
                                     res.synced
-                                      ? `Published "${res.quiz.title}" (${res.quiz.questions.length} items) to server!`
+                                      ? `Published "${res.quiz.title}" (${res.quiz.questions.length} items) to server! Previous quiz was archived for students who haven't taken it yet.`
                                       : `Saved locally, but server sync failed: ${res.error}`
                                   );
                                 } catch (err) {
@@ -4114,6 +4336,90 @@ export default function App() {
                             </button>
                           </div>
                         ))}
+                      </div>
+
+                      {/* ARCHIVED / PREVIOUS QUIZZES */}
+                      <div
+                        style={{
+                          marginTop: 14,
+                          background: 'var(--card-alt)',
+                          padding: 10,
+                          borderRadius: 12,
+                          border: '1px solid var(--border)'
+                        }}
+                      >
+                        <div className="row-between" style={{ marginBottom: 8 }}>
+                          <strong style={{ fontSize: 12, color: '#f59e0b' }}>
+                            <History
+                              size={13}
+                              style={{ display: 'inline', verticalAlign: '-2px' }}
+                            />{' '}
+                            Previous / Archived Quizzes ({quizArchive.length})
+                          </strong>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            style={{ width: 'auto', padding: '4px 8px', fontSize: 11 }}
+                            onClick={async () => {
+                              if (quiz.questions.length === 0) {
+                                alert('No questions in the current quiz to archive.');
+                                return;
+                              }
+                              const next = await teacherArchiveQuiz(quiz);
+                              setQuizArchive(next);
+                              alert(
+                                `Archived "${quiz.title}" (${quiz.week_label}). Students who haven't taken it can still take it!`
+                              );
+                            }}
+                          >
+                            Archive Current
+                          </button>
+                        </div>
+                        <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 0 }}>
+                          Archived quizzes remain open for students who haven&apos;t taken them yet.
+                        </p>
+                        {quizArchive.length === 0 ? (
+                          <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                            No archived quizzes yet. Publishing a new quiz automatically archives the previous one.
+                          </div>
+                        ) : (
+                          quizArchive.map((arch) => {
+                            const refId = getQuizRefId(arch);
+                            return (
+                              <div
+                                key={refId}
+                                className="row-between"
+                                style={{
+                                  background: 'var(--card)',
+                                  padding: '8px 10px',
+                                  borderRadius: 8,
+                                  marginBottom: 6,
+                                  fontSize: 12
+                                }}
+                              >
+                                <div>
+                                  <strong>{arch.title}</strong>
+                                  <div style={{ fontSize: 10.5, color: 'var(--muted)' }}>
+                                    {arch.week_label} • {arch.questions.length} items •{' '}
+                                    {arch.xp_per_question || 10} XP/pt
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost"
+                                  style={{ width: 'auto', padding: '4px 8px', color: '#f87171' }}
+                                  onClick={async () => {
+                                    if (!confirm(`Remove archived quiz "${arch.title}"?`)) return;
+                                    const next = await teacherDeleteArchivedQuiz(refId);
+                                    setQuizArchive(next);
+                                  }}
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
                       </div>
                     </>
                   )}
@@ -4572,6 +4878,489 @@ export default function App() {
                         if (navigator.onLine) handleSync();
                       }}
                     />
+                  )}
+
+                  {/* TEACHER SECTION 7: GUILDS MANAGER (RENAME) */}
+                  {teacherSection === 'guilds' &&
+                    (() => {
+                      const roster =
+                        leaderboard.length > 0 ? leaderboard : [student];
+                      const statsMap = new Map<
+                        string,
+                        { count: number; totalXp: number }
+                      >();
+                      for (const g of guildNames) {
+                        statsMap.set(g, { count: 0, totalXp: 0 });
+                      }
+                      for (const member of roster) {
+                        const g = (member.guild || 'Independent').trim();
+                        const prev = statsMap.get(g) || {
+                          count: 0,
+                          totalXp: 0
+                        };
+                        statsMap.set(g, {
+                          count: prev.count + 1,
+                          totalXp: prev.totalXp + (member.xp || 0)
+                        });
+                      }
+                      const guildEntries = Array.from(statsMap.entries());
+
+                      return (
+                        <div
+                          style={{
+                            background: 'var(--card-alt)',
+                            padding: 12,
+                            borderRadius: 12
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              fontWeight: 800,
+                              fontSize: 13.5,
+                              marginBottom: 4
+                            }}
+                          >
+                            <Swords size={15} color="#f59e0b" /> Manage &amp;
+                            Rename Guilds
+                          </div>
+                          <p
+                            style={{
+                              fontSize: 11.5,
+                              color: 'var(--muted)',
+                              marginTop: 0
+                            }}
+                          >
+                            Renaming a guild updates every student in that guild
+                            across the leaderboard, profiles, and new student
+                            sign-up list.
+                          </p>
+
+                          {guildRenameStatus && (
+                            <div
+                              style={{
+                                background: 'rgba(52, 211, 153, 0.14)',
+                                border: '1px solid var(--success)',
+                                color: '#6ee7b7',
+                                padding: 8,
+                                borderRadius: 8,
+                                fontSize: 12,
+                                marginBottom: 10
+                              }}
+                            >
+                              {guildRenameStatus}
+                            </div>
+                          )}
+
+                          {guildEntries.map(([gName, info]) => {
+                            const isEditing = renamingGuild === gName;
+                            return (
+                              <div
+                                key={gName}
+                                style={{
+                                  background: 'var(--card)',
+                                  border: '1px solid var(--border)',
+                                  borderRadius: 10,
+                                  padding: 10,
+                                  marginBottom: 8
+                                }}
+                              >
+                                <div className="row-between">
+                                  <div>
+                                    <strong style={{ fontSize: 13 }}>
+                                      {gName}
+                                    </strong>
+                                    <div
+                                      style={{
+                                        fontSize: 11,
+                                        color: 'var(--muted)'
+                                      }}
+                                    >
+                                      {info.count}{' '}
+                                      {info.count === 1 ? 'member' : 'members'}{' '}
+                                      • {info.totalXp.toLocaleString()} XP
+                                    </div>
+                                  </div>
+                                  {!isEditing && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-ghost"
+                                      style={{
+                                        width: 'auto',
+                                        padding: '5px 10px',
+                                        fontSize: 11
+                                      }}
+                                      onClick={() => {
+                                        setRenamingGuild(gName);
+                                        setRenameGuildValue(gName);
+                                        setGuildRenameStatus('');
+                                      }}
+                                    >
+                                      <Edit3 size={12} /> Rename
+                                    </button>
+                                  )}
+                                </div>
+
+                                {isEditing && (
+                                  <div style={{ marginTop: 8 }}>
+                                    <input
+                                      className="input"
+                                      placeholder="Enter new guild name..."
+                                      value={renameGuildValue}
+                                      onChange={(e) =>
+                                        setRenameGuildValue(e.target.value)
+                                      }
+                                      style={{ marginBottom: 8 }}
+                                    />
+                                    <div className="grid-2">
+                                      <button
+                                        type="button"
+                                        className="btn btn-ghost"
+                                        onClick={() => {
+                                          setRenamingGuild(null);
+                                          setRenameGuildValue('');
+                                        }}
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="btn btn-accent"
+                                        disabled={guildRenameBusy}
+                                        onClick={async () => {
+                                          setGuildRenameBusy(true);
+                                          const res = await teacherRenameGuild(
+                                            gName,
+                                            renameGuildValue
+                                          );
+                                          setGuildRenameBusy(false);
+                                          if (!res.ok) {
+                                            alert(
+                                              res.error ||
+                                                'Could not rename guild.'
+                                            );
+                                            return;
+                                          }
+                                          setGuildNames(getLocalGuildNames());
+                                          setLeaderboard(getCachedLeaderboard());
+                                          const updatedSt = getLocalStudent();
+                                          if (updatedSt) setStudent(updatedSt);
+                                          setRenamingGuild(null);
+                                          setRenameGuildValue('');
+                                          setGuildRenameStatus(
+                                            `Renamed "${gName}" → "${renameGuildValue.trim()}" (${res.updatedCount} student${res.updatedCount === 1 ? '' : 's'} updated).`
+                                          );
+                                          if (navigator.onLine) {
+                                            await handleSync();
+                                          }
+                                        }}
+                                      >
+                                        {guildRenameBusy
+                                          ? 'Saving...'
+                                          : 'Save Name'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
+
+                  {/* TEACHER SECTION 8: POP-UP ANNOUNCEMENTS BROADCAST */}
+                  {teacherSection === 'broadcast' && (
+                    <>
+                      <div
+                        style={{
+                          background: 'var(--card-alt)',
+                          padding: 12,
+                          borderRadius: 12,
+                          marginBottom: 12,
+                          border: '1px solid rgba(56, 189, 248, 0.35)'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontWeight: 800,
+                            fontSize: 13.5,
+                            color: '#38bdf8',
+                            marginBottom: 4
+                          }}
+                        >
+                          <Megaphone size={15} /> Send Pop-Up Modal to Students
+                        </div>
+                        <p
+                          style={{
+                            fontSize: 11.5,
+                            color: 'var(--muted)',
+                            marginTop: 0
+                          }}
+                        >
+                          Students automatically see this pop-up modal when they
+                          connect to the app (or sync). Great for announcements,
+                          updates, reminders, and urgent notices.
+                        </p>
+
+                        <label style={{ fontSize: 12 }}>Category</label>
+                        <select
+                          className="select"
+                          value={annCategory}
+                          onChange={(e) =>
+                            setAnnCategory(
+                              e.target.value as AnnouncementCategory
+                            )
+                          }
+                        >
+                          <option value="announcement">
+                            Announcement
+                          </option>
+                          <option value="update">App Update</option>
+                          <option value="reminder">Reminder</option>
+                          <option value="urgent">Urgent Notice</option>
+                          <option value="celebration">Class Highlight</option>
+                        </select>
+
+                        <label style={{ fontSize: 12 }}>Pop-Up Title</label>
+                        <input
+                          className="input"
+                          placeholder="e.g., Week 4 Quiz Now Open!"
+                          value={annTitle}
+                          onChange={(e) => setAnnTitle(e.target.value)}
+                        />
+
+                        <label style={{ fontSize: 12 }}>Message</label>
+                        <textarea
+                          className="textarea"
+                          rows={3}
+                          placeholder="Write your announcement, update, or instructions for students..."
+                          value={annMessage}
+                          onChange={(e) => setAnnMessage(e.target.value)}
+                        />
+
+                        <div className="grid-2">
+                          <div>
+                            <label style={{ fontSize: 12 }}>
+                              Optional Button Link
+                            </label>
+                            <select
+                              className="select"
+                              value={annActionTab}
+                              onChange={(e) =>
+                                setAnnActionTab(
+                                  e.target.value as
+                                    | 'home'
+                                    | 'lessons'
+                                    | 'quiz'
+                                    | 'quests'
+                                    | 'hub'
+                                    | ''
+                                )
+                              }
+                            >
+                              <option value="">None (Dismiss only)</option>
+                              <option value="lessons">Open Lessons</option>
+                              <option value="quiz">Open Quiz Arena</option>
+                              <option value="quests">Open Quests</option>
+                              <option value="hub">Open Hub</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label style={{ fontSize: 12 }}>
+                              Button Label (Optional)
+                            </label>
+                            <input
+                              className="input"
+                              placeholder="e.g., Go to Quiz"
+                              value={annActionLabel}
+                              onChange={(e) =>
+                                setAnnActionLabel(e.target.value)
+                              }
+                              disabled={!annActionTab}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid-2">
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            onClick={() => {
+                              if (!annTitle.trim() || !annMessage.trim()) {
+                                alert('Enter a title and message to preview.');
+                                return;
+                              }
+                              setPreviewAnnouncement({
+                                id: `preview-${Date.now()}`,
+                                title: annTitle.trim(),
+                                message: annMessage.trim(),
+                                category: annCategory,
+                                action_tab: annActionTab,
+                                action_label: annActionLabel.trim(),
+                                is_active: true,
+                                created_at: new Date().toISOString()
+                              });
+                            }}
+                          >
+                            Preview Pop-Up
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-accent"
+                            disabled={annBusy}
+                            onClick={async () => {
+                              if (!annTitle.trim() || !annMessage.trim()) {
+                                alert('Please enter both a title and message.');
+                                return;
+                              }
+                              setAnnBusy(true);
+                              const newAnn: TeacherAnnouncement = {
+                                id: `ann-${Date.now()}`,
+                                title: annTitle.trim(),
+                                message: annMessage.trim(),
+                                category: annCategory,
+                                action_tab: annActionTab,
+                                action_label: annActionLabel.trim(),
+                                is_active: true,
+                                created_at: new Date().toISOString()
+                              };
+                              const res = await teacherSaveAnnouncement(newAnn);
+                              setAnnBusy(false);
+                              setTeacherAnnouncements(res.list);
+                              setAnnTitle('');
+                              setAnnMessage('');
+                              setAnnActionTab('');
+                              setAnnActionLabel('');
+                              alert(
+                                res.synced
+                                  ? 'Pop-up announcement sent! Students will see it when they connect.'
+                                  : `Saved locally (${res.error}).`
+                              );
+                            }}
+                          >
+                            {annBusy ? 'Sending...' : 'Send Pop-Up'}
+                          </button>
+                        </div>
+                      </div>
+
+                      <h4 style={{ margin: '8px 0' }}>
+                        Sent Pop-Up Announcements ({teacherAnnouncements.length})
+                      </h4>
+                      {teacherAnnouncements.length === 0 ? (
+                        <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+                          No pop-up announcements sent yet.
+                        </p>
+                      ) : (
+                        teacherAnnouncements.map((ann) => (
+                          <div
+                            key={ann.id}
+                            style={{
+                              background: 'var(--card-alt)',
+                              border: '1px solid var(--border)',
+                              borderRadius: 10,
+                              padding: 10,
+                              marginBottom: 8
+                            }}
+                          >
+                            <div className="row-between">
+                              <strong style={{ fontSize: 13 }}>
+                                {ann.title}
+                              </strong>
+                              <span
+                                className="badge"
+                                style={{
+                                  color: ann.is_active ? '#34d399' : '#fbbf24'
+                                }}
+                              >
+                                {ann.is_active ? 'LIVE' : 'PAUSED'}
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                fontSize: 10.5,
+                                color: 'var(--muted)',
+                                margin: '3px 0 6px'
+                              }}
+                            >
+                              {ann.category.toUpperCase()} •{' '}
+                              {new Date(ann.created_at).toLocaleDateString()}
+                            </div>
+                            <p
+                              style={{
+                                fontSize: 12,
+                                margin: '0 0 8px',
+                                whiteSpace: 'pre-line'
+                              }}
+                            >
+                              {ann.message}
+                            </p>
+                            <div
+                              style={{
+                                display: 'flex',
+                                gap: 6,
+                                flexWrap: 'wrap'
+                              }}
+                            >
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                style={{ padding: '4px 9px', fontSize: 11 }}
+                                onClick={() => setPreviewAnnouncement(ann)}
+                              >
+                                Preview
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                style={{
+                                  padding: '4px 9px',
+                                  fontSize: 11,
+                                  color: ann.is_active ? '#fbbf24' : '#34d399'
+                                }}
+                                onClick={async () => {
+                                  const res = await teacherSaveAnnouncement({
+                                    ...ann,
+                                    is_active: !ann.is_active
+                                  });
+                                  setTeacherAnnouncements(res.list);
+                                }}
+                              >
+                                {ann.is_active ? 'Pause' : 'Reactivate'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                style={{
+                                  padding: '4px 9px',
+                                  fontSize: 11,
+                                  color: '#f87171'
+                                }}
+                                onClick={async () => {
+                                  if (
+                                    !confirm(
+                                      `Delete announcement "${ann.title}"?`
+                                    )
+                                  )
+                                    return;
+                                  const next = await teacherDeleteAnnouncement(
+                                    ann.id
+                                  );
+                                  setTeacherAnnouncements(next);
+                                }}
+                              >
+                                <Trash2 size={12} /> Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </>
                   )}
                 </>
               )}

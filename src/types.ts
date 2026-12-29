@@ -451,3 +451,23 @@ export interface TeacherStudentProfile {
   special_tasks: TeacherStudentSpecialTaskItem[];
   xp_adjustments: TeacherStudentAdjustmentItem[];
 }
+
+// ================== TEACHER POP-UP ANNOUNCEMENTS ==================
+
+export type AnnouncementCategory =
+  | 'announcement'
+  | 'update'
+  | 'reminder'
+  | 'urgent'
+  | 'celebration';
+
+export interface TeacherAnnouncement {
+  id: string;
+  title: string;
+  message: string;
+  category: AnnouncementCategory;
+  action_label?: string;
+  action_tab?: 'home' | 'lessons' | 'quiz' | 'quests' | 'hub' | '';
+  is_active: boolean;
+  created_at: string;
+}

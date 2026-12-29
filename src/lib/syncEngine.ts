@@ -15,19 +15,31 @@ import type {
   SpecialTask,
   SpecialTaskSubmission,
   StudentProfile,
+  TeacherAnnouncement,
   TeacherStudentProfile,
   WeeklyQuiz,
   XpAdjustment
 } from '../types';
+
+export const DEFAULT_GUILDS = [
+  'Bayanihan Squad',
+  'Katarungan Guild',
+  'Kalikasan Vanguard',
+  'Kabataan Pag-asa'
+];
 
 const KEYS = {
   STUDENT: 'cq_rdn_student_v2',
   MODULES: 'cq_rdn_modules_v2',
   REVIEWERS: 'cq_rdn_reviewers_v2',
   QUIZ: 'cq_rdn_weekly_quiz_v2',
+  QUIZ_ARCHIVE: 'cq_rdn_quiz_archive_v1',
   QUIZ_SCORES: 'cq_rdn_quiz_scores_v2',
   QUIZ_HISTORY: 'cq_rdn_quiz_history_v1',
   QUIZ_TIMER: 'cq_rdn_quiz_timer_v1',
+  GUILDS: 'cq_rdn_guild_names_v1',
+  ANNOUNCEMENTS: 'cq_rdn_announcements_v1',
+  SEEN_ANNOUNCEMENTS: 'cq_rdn_seen_announcements_v1',
   SPECIAL_TASKS: 'cq_rdn_special_tasks_v2',
   MY_STASK_SUBS: 'cq_rdn_my_stask_subs_v2',
   CREDITED_STASKS: 'cq_rdn_credited_stasks_v2',
@@ -36,6 +48,80 @@ const KEYS = {
   COMPLETED: 'cq_rdn_completed_ids_v2',
   LEADERBOARD: 'cq_rdn_leaderboard_v2'
 };
+
+export function getQuizRefId(quiz: WeeklyQuiz): string {
+  return `${quiz.id}-${quiz.week_label}`;
+}
+
+export function getLocalQuizArchive(): WeeklyQuiz[] {
+  try {
+    const raw = localStorage.getItem(KEYS.QUIZ_ARCHIVE);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as WeeklyQuiz[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalQuizArchive(quizzes: WeeklyQuiz[]): void {
+  localStorage.setItem(KEYS.QUIZ_ARCHIVE, JSON.stringify(quizzes));
+}
+
+export function getLocalGuildNames(): string[] {
+  try {
+    const raw = localStorage.getItem(KEYS.GUILDS);
+    if (!raw) return [...DEFAULT_GUILDS];
+    const parsed = JSON.parse(raw) as string[];
+    return Array.isArray(parsed) && parsed.length > 0
+      ? parsed
+      : [...DEFAULT_GUILDS];
+  } catch {
+    return [...DEFAULT_GUILDS];
+  }
+}
+
+export function saveLocalGuildNames(names: string[]): void {
+  const cleaned = Array.from(
+    new Set(names.map((n) => n.trim()).filter(Boolean))
+  );
+  localStorage.setItem(
+    KEYS.GUILDS,
+    JSON.stringify(cleaned.length > 0 ? cleaned : [...DEFAULT_GUILDS])
+  );
+}
+
+export function getLocalAnnouncements(): TeacherAnnouncement[] {
+  try {
+    const raw = localStorage.getItem(KEYS.ANNOUNCEMENTS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as TeacherAnnouncement[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalAnnouncements(items: TeacherAnnouncement[]): void {
+  localStorage.setItem(KEYS.ANNOUNCEMENTS, JSON.stringify(items));
+}
+
+export function getSeenAnnouncementIds(): string[] {
+  try {
+    const raw = localStorage.getItem(KEYS.SEEN_ANNOUNCEMENTS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as string[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markAnnouncementSeen(id: string): void {
+  const set = new Set(getSeenAnnouncementIds());
+  set.add(id);
+  localStorage.setItem(KEYS.SEEN_ANNOUNCEMENTS, JSON.stringify(Array.from(set)));
+}
 
 export function getLocalStudent(): StudentProfile | null {
   const raw = localStorage.getItem(KEYS.STUDENT);
@@ -240,13 +326,15 @@ export async function syncWithCloud(): Promise<{
   message: string;
   newAdjustments: XpAdjustment[];
   newlyApprovedTasks: SpecialTaskSubmission[];
+  newAnnouncements: TeacherAnnouncement[];
 }> {
   if (!isCloudConfigured || !supabase) {
     return {
       ok: false,
       message: 'Offline/Local Mode',
       newAdjustments: [],
-      newlyApprovedTasks: []
+      newlyApprovedTasks: [],
+      newAnnouncements: []
     };
   }
   if (!navigator.onLine) {
@@ -254,7 +342,8 @@ export async function syncWithCloud(): Promise<{
       ok: false,
       message: 'Offline — progress queued safely on device',
       newAdjustments: [],
-      newlyApprovedTasks: []
+      newlyApprovedTasks: [],
+      newAnnouncements: []
     };
   }
 
@@ -457,7 +546,58 @@ export async function syncWithCloud(): Promise<{
       }
     }
 
-    // 8. Sync Nation state, active national events, and AI evaluation queue
+    // 8. Sync Previous Quiz Archive (if RPC is available)
+    try {
+      const { data: remoteArchive, error: archErr } = await supabase.rpc(
+        'get_quiz_archive'
+      );
+      if (!archErr && Array.isArray(remoteArchive)) {
+        const mergedMap = new Map<string, WeeklyQuiz>();
+        for (const q of getLocalQuizArchive()) {
+          mergedMap.set(getQuizRefId(q), q);
+        }
+        for (const q of remoteArchive as WeeklyQuiz[]) {
+          mergedMap.set(getQuizRefId(q), q);
+        }
+        saveLocalQuizArchive(Array.from(mergedMap.values()));
+      }
+    } catch {
+      // Archive RPC optional until SQL migration is applied
+    }
+
+    // 9. Sync Guild Names (if RPC is available)
+    try {
+      const { data: remoteGuilds, error: guildErr } = await supabase.rpc(
+        'get_guild_names'
+      );
+      if (!guildErr && Array.isArray(remoteGuilds) && remoteGuilds.length > 0) {
+        saveLocalGuildNames(remoteGuilds as string[]);
+      }
+    } catch {
+      // Guild names RPC optional until SQL migration is applied
+    }
+
+    // 10. Sync Teacher Pop-Up Announcements
+    const newAnnouncements: TeacherAnnouncement[] = [];
+    try {
+      const { data: remoteAnns, error: annErr } = await supabase.rpc(
+        'get_active_announcements'
+      );
+      if (!annErr && Array.isArray(remoteAnns)) {
+        const annList = remoteAnns as TeacherAnnouncement[];
+        saveLocalAnnouncements(annList);
+        const seenAnnIds = new Set(getSeenAnnouncementIds());
+        for (const ann of annList) {
+          if (ann.is_active && !seenAnnIds.has(ann.id)) {
+            newAnnouncements.push(ann);
+          }
+        }
+      }
+    } catch {
+      // Announcements RPC optional until SQL migration is applied
+    }
+
+    // 11. Sync Nation state, active national events, and AI evaluation queue
     if (student) {
       await syncNationWithCloud(student.id);
     }
@@ -467,7 +607,8 @@ export async function syncWithCloud(): Promise<{
         ok: false,
         message: `Sync warning: ${syncWarning}`,
         newAdjustments,
-        newlyApprovedTasks
+        newlyApprovedTasks,
+        newAnnouncements
       };
     }
 
@@ -475,7 +616,8 @@ export async function syncWithCloud(): Promise<{
       ok: true,
       message: 'Synced with classroom server',
       newAdjustments,
-      newlyApprovedTasks
+      newlyApprovedTasks,
+      newAnnouncements
     };
   } catch (err) {
     return {
@@ -485,7 +627,8 @@ export async function syncWithCloud(): Promise<{
           ? `Sync error: ${err.message}`
           : 'Sync paused — offline cache active',
       newAdjustments: [],
-      newlyApprovedTasks: []
+      newlyApprovedTasks: [],
+      newAnnouncements: []
     };
   }
 }
@@ -733,9 +876,79 @@ export async function teacherSaveReviewer(
   return updated;
 }
 
+export async function teacherSaveQuizArchive(
+  quizzes: WeeklyQuiz[]
+): Promise<{ ok: boolean; error?: string }> {
+  saveLocalQuizArchive(quizzes);
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return { ok: false, error: 'Saved locally — offline.' };
+  }
+  try {
+    const { error } = await supabase.rpc('save_quiz_archive', {
+      p_quizzes: quizzes
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Archive sync failed.'
+    };
+  }
+}
+
+export async function teacherArchiveQuiz(
+  quizToArchive: WeeklyQuiz
+): Promise<WeeklyQuiz[]> {
+  if (!quizToArchive.questions || quizToArchive.questions.length === 0) {
+    return getLocalQuizArchive();
+  }
+  const refId = getQuizRefId(quizToArchive);
+  const existing = getLocalQuizArchive().filter(
+    (q) => getQuizRefId(q) !== refId
+  );
+  const updated = [
+    {
+      ...quizToArchive,
+      updated_at: quizToArchive.updated_at || new Date().toISOString()
+    },
+    ...existing
+  ];
+  await teacherSaveQuizArchive(updated);
+  return updated;
+}
+
+export async function teacherDeleteArchivedQuiz(
+  refId: string
+): Promise<WeeklyQuiz[]> {
+  const updated = getLocalQuizArchive().filter(
+    (q) => getQuizRefId(q) !== refId
+  );
+  await teacherSaveQuizArchive(updated);
+  return updated;
+}
+
 export async function teacherSaveWeeklyQuiz(
-  quiz: WeeklyQuiz
-): Promise<{ quiz: WeeklyQuiz; synced: boolean; error?: string }> {
+  quiz: WeeklyQuiz,
+  options?: { archivePrevious?: boolean }
+): Promise<{
+  quiz: WeeklyQuiz;
+  archived?: WeeklyQuiz[];
+  synced: boolean;
+  error?: string;
+}> {
+  const prevQuiz = getLocalQuiz();
+  let archivedList = getLocalQuizArchive();
+
+  const shouldArchive =
+    options?.archivePrevious &&
+    prevQuiz.questions.length > 0 &&
+    getQuizRefId(prevQuiz) !== getQuizRefId(quiz);
+
+  if (shouldArchive) {
+    archivedList = await teacherArchiveQuiz(prevQuiz);
+  }
+
   const stamped: WeeklyQuiz = {
     ...quiz,
     id: 'active-weekly-quiz',
@@ -747,6 +960,7 @@ export async function teacherSaveWeeklyQuiz(
   if (!isCloudConfigured || !supabase) {
     return {
       quiz: stamped,
+      archived: archivedList,
       synced: false,
       error: 'Offline/Local Mode — saved only on this device.'
     };
@@ -755,6 +969,7 @@ export async function teacherSaveWeeklyQuiz(
   if (!navigator.onLine) {
     return {
       quiz: stamped,
+      archived: archivedList,
       synced: false,
       error: 'Device is offline — saved locally only.'
     };
@@ -768,7 +983,7 @@ export async function teacherSaveWeeklyQuiz(
     const serverQuiz =
       ((data as { quiz?: WeeklyQuiz }).quiz as WeeklyQuiz) || stamped;
     saveLocalQuiz(serverQuiz);
-    return { quiz: serverQuiz, synced: true };
+    return { quiz: serverQuiz, archived: archivedList, synced: true };
   }
 
   // Fallback direct upsert if RPC isn't present yet
@@ -777,14 +992,172 @@ export async function teacherSaveWeeklyQuiz(
     .upsert(stamped);
 
   if (!upsertErr) {
-    return { quiz: stamped, synced: true };
+    return { quiz: stamped, archived: archivedList, synced: true };
   }
 
   return {
     quiz: stamped,
+    archived: archivedList,
     synced: false,
     error: error?.message || upsertErr.message || 'Server rejected quiz save.'
   };
+}
+
+/* ================= TEACHER GUILD RENAME ================= */
+
+export async function teacherRenameGuild(
+  oldName: string,
+  newName: string
+): Promise<{ ok: boolean; updatedCount: number; error?: string }> {
+  const cleanOld = oldName.trim();
+  const cleanNew = newName.trim();
+  if (!cleanOld || !cleanNew) {
+    return {
+      ok: false,
+      updatedCount: 0,
+      error: 'Enter both current and new guild names.'
+    };
+  }
+  if (cleanOld === cleanNew) {
+    return {
+      ok: false,
+      updatedCount: 0,
+      error: 'New guild name must be different.'
+    };
+  }
+
+  const currentNames = getLocalGuildNames();
+  const nextNames = currentNames.map((n) => (n === cleanOld ? cleanNew : n));
+  if (!nextNames.includes(cleanNew)) nextNames.push(cleanNew);
+  saveLocalGuildNames(nextNames);
+
+  const cachedLb = getCachedLeaderboard();
+  let localCount = 0;
+  const updatedLb = cachedLb.map((s) => {
+    if ((s.guild || 'Independent') === cleanOld) {
+      localCount++;
+      return { ...s, guild: cleanNew };
+    }
+    return s;
+  });
+  localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(updatedLb));
+
+  const localStudent = getLocalStudent();
+  if (localStudent && (localStudent.guild || 'Independent') === cleanOld) {
+    saveLocalStudent({ ...localStudent, guild: cleanNew });
+  }
+
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return { ok: true, updatedCount: localCount };
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('rename_guild', {
+      p_old_name: cleanOld,
+      p_new_name: cleanNew,
+      p_guild_names: nextNames
+    });
+    if (!error && data && (data as { ok?: boolean }).ok) {
+      const serverCount = Number(
+        (data as { updated_count?: number }).updated_count ?? localCount
+      );
+      return { ok: true, updatedCount: serverCount };
+    }
+    const { data: fbRows, error: fbErr } = await supabase
+      .from('students')
+      .update({ guild: cleanNew })
+      .eq('guild', cleanOld)
+      .select('id');
+    if (!fbErr) {
+      return {
+        ok: true,
+        updatedCount: Array.isArray(fbRows) ? fbRows.length : localCount
+      };
+    }
+    return {
+      ok: false,
+      updatedCount: localCount,
+      error:
+        error?.message || fbErr.message || 'Server could not rename guild.'
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      updatedCount: localCount,
+      error: err instanceof Error ? err.message : 'Rename guild failed.'
+    };
+  }
+}
+
+/* ================= TEACHER ANNOUNCEMENTS (POP-UP MODAL) ================= */
+
+export async function teacherFetchAllAnnouncements(): Promise<
+  TeacherAnnouncement[]
+> {
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return getLocalAnnouncements();
+  }
+  try {
+    const { data, error } = await supabase.rpc('get_all_announcements');
+    if (!error && Array.isArray(data)) {
+      const list = data as TeacherAnnouncement[];
+      saveLocalAnnouncements(list);
+      return list;
+    }
+  } catch {
+    // Fall back to local cache
+  }
+  return getLocalAnnouncements();
+}
+
+export async function teacherSaveAnnouncement(
+  ann: TeacherAnnouncement
+): Promise<{ list: TeacherAnnouncement[]; synced: boolean; error?: string }> {
+  const existing = getLocalAnnouncements();
+  const exists = existing.some((a) => a.id === ann.id);
+  const updated = exists
+    ? existing.map((a) => (a.id === ann.id ? ann : a))
+    : [ann, ...existing];
+  saveLocalAnnouncements(updated);
+
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return {
+      list: updated,
+      synced: false,
+      error: 'Offline — saved locally only.'
+    };
+  }
+
+  try {
+    const { error } = await supabase.rpc('save_teacher_announcement', {
+      p_announcement: ann
+    });
+    if (error) {
+      return { list: updated, synced: false, error: error.message };
+    }
+    return { list: updated, synced: true };
+  } catch (err) {
+    return {
+      list: updated,
+      synced: false,
+      error: err instanceof Error ? err.message : 'Announcement sync failed.'
+    };
+  }
+}
+
+export async function teacherDeleteAnnouncement(
+  id: string
+): Promise<TeacherAnnouncement[]> {
+  const updated = getLocalAnnouncements().filter((a) => a.id !== id);
+  saveLocalAnnouncements(updated);
+  if (isCloudConfigured && supabase && navigator.onLine) {
+    try {
+      await supabase.rpc('delete_teacher_announcement', { p_id: id });
+    } catch {
+      // Ignore if RPC not yet applied
+    }
+  }
+  return updated;
 }
 
 export async function teacherCreateSpecialTask(
