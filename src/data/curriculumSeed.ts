@@ -138,108 +138,98 @@ export const SEED_MODULES: CurriculumModule[] = [
 
 export const SEED_REVIEWERS: ReviewerTopic[] = [
   {
-    id: 'rev-1',
+    id: 'lesson-1',
     module_id: 'q1-m1',
     quarter: 1,
     week_label: 'Week 1–2',
-    title: 'Reviewer 1: Citizenship, Suffrage & Elections',
+    title: 'Lesson 1: Citizenship, Suffrage & Elections',
     competency_code: 'Q1 LC 1–2',
-    key_terms: 'Jus Soli, Jus Sanguinis, Suffrage (Art. V), Political Parties, Active Citizenship',
+    key_terms:
+      'Jus Sanguinis, Active Citizenship, Suffrage (Art. V), Political Parties, Accountability',
     content:
       '• Citizenship defines legal membership in a political community with reciprocal rights and duties.\n• Under Article IV of the 1987 Philippine Constitution, Filipino citizenship follows Jus Sanguinis (by blood).\n• Active Citizenship goes beyond holding an ID—it means staying informed, participating in public discourse, and holding leaders accountable.\n• Suffrage (Article V) is both a constitutional right and a civic duty exercised by citizens at least 18 years old without literacy or property barriers.\n• Political parties aggregate citizen interests, field candidates, and offer policy platforms in a multiparty democracy.',
+    slides: [
+      {
+        id: 'l1-s1',
+        template: 'concept',
+        title: 'What Is Active Citizenship?',
+        subtitle: '1987 Constitution • Article IV',
+        bullets: [
+          'Legal membership in the Philippines comes with both rights and duties.',
+          'Filipino citizenship follows Jus Sanguinis (citizenship by blood).',
+          'Active citizens stay informed, speak up, and help solve community issues.'
+        ]
+      },
+      {
+        id: 'l1-s2',
+        template: 'organizer',
+        title: 'Concept Map: Pillars of Democracy',
+        subtitle: 'How citizens power governance',
+        organizer_center: 'Active Citizen',
+        organizer_nodes: [
+          {
+            label: 'Rights',
+            detail: 'Protected freedoms under the Bill of Rights'
+          },
+          {
+            label: 'Suffrage (Art. V)',
+            detail: 'Voting freely at 18+ with no property barrier'
+          },
+          {
+            label: 'Political Parties',
+            detail: 'Offer platforms and represent citizen voices'
+          },
+          {
+            label: 'Accountability',
+            detail: 'Check leaders and track public promises'
+          }
+        ]
+      },
+      {
+        id: 'l1-s3',
+        template: 'comparison',
+        title: 'Passive vs. Active Citizen',
+        subtitle: 'Spot the difference',
+        comparison_left: {
+          heading: 'Passive Citizen',
+          points: [
+            'Follows only during election day',
+            'Shares news without checking facts',
+            'Waits for others to fix local problems'
+          ]
+        },
+        comparison_right: {
+          heading: 'Active Citizen',
+          points: [
+            'Monitors leaders year-round',
+            'Verifies information before sharing',
+            'Joins school, SK, or barangay initiatives'
+          ]
+        }
+      },
+      {
+        id: 'l1-s4',
+        template: 'steps',
+        title: '4 Steps to Informed Voting',
+        subtitle: 'Practice your Article V duty',
+        bullets: [
+          'Check candidate platforms and track records—not just popularity.',
+          'Verify claims from official sources and trusted fact-checkers.',
+          'Discuss community priorities respectfully with family and peers.',
+          'Cast your ballot independently and stay engaged after elections.'
+        ]
+      },
+      {
+        id: 'l1-s5',
+        template: 'callout',
+        title: 'Core Takeaway',
+        subtitle: 'Ready for your Quest & Quiz?',
+        callout_text:
+          'A democracy is only as strong as its informed citizens. Voting is your voice—active participation is how you keep it heard.'
+      }
+    ],
     is_unlocked: true,
     sort_order: 1
-  },
-  {
-    id: 'rev-2',
-    module_id: 'q1-m2',
-    quarter: 1,
-    week_label: 'Week 3–4',
-    title: 'Reviewer 2: Bill of Rights & 9 Constitutional Duties',
-    competency_code: 'Q1 LC 3',
-    key_terms: 'Bill of Rights (Art. III), Social Justice (Art. XIII), 9 Constitutional Responsibilities',
-    content:
-      '• The Bill of Rights (Article III) protects citizens from state abuse (due process, equal protection, freedom of speech, peaceful assembly).\n• Social Justice (Article XIII) prioritizes human dignity and reducing economic, social, and political inequalities.\n• The 9 Constitutional Responsibilities of Filipino Citizens:\n  1. Defend the State (Art. II, Sec. 4)\n  2. Obey the Law\n  3. Pay Taxes (Art. VI, Sec. 28)\n  4. Participate in Democratic Processes (Art. V)\n  5. Promote the Common Good (Art. II, Sec. 1 & 27)\n  6. Respect the Rights of Others (Art. III)\n  7. Protect the Environment (Art. II, Sec. 16)\n  8. Practice Honesty and Integrity (Art. XI)\n  9. Render Civic Service',
-    is_unlocked: false,
-    sort_order: 2
-  },
-  {
-    id: 'rev-3',
-    module_id: 'q1-m3',
-    quarter: 1,
-    week_label: 'Week 5–6',
-    title: 'Reviewer 3: Civil Society, Movements & Solidarity',
-    competency_code: 'Q1 LC 4–6',
-    key_terms: 'CSOs, NGOs, Social Movements, Non-Movements, Volunteerism, Solidarity',
-    content:
-      '• Civil Society Organizations (CSOs) are voluntary, non-state groups (NGOs, cooperatives, people’s organizations, youth groups) working for public welfare.\n• Social Movements are sustained collective campaigns pushing for policy or social reform outside formal office.\n• Non-Movements refer to quiet, everyday collective practices by ordinary citizens that gradually reshape public norms.\n• Forms of Community Engagement: Volunteerism, community organizing, participatory governance, advocacy movements, and public consultations.\n• Core Principles: Inclusivity, local empowerment, and multi-sector collaboration.',
-    is_unlocked: false,
-    sort_order: 3
-  },
-  {
-    id: 'rev-4',
-    module_id: 'q1-m4',
-    quarter: 1,
-    week_label: 'Week 7–8',
-    title: 'Reviewer 4: PESTLE Analysis & Advocacy Campaigns',
-    competency_code: 'Q1 LC 7–8',
-    key_terms: 'PESTLE Framework, Grassroots Movements, Youth-Led & Barangay Initiatives',
-    content:
-      '• PESTLE Analysis diagnoses community issues across 6 lenses:\n  - Political: local ordinances, governance, leadership\n  - Economic: livelihood, employment, inflation, poverty\n  - Social: health, education, youth welfare, gender equality\n  - Technological: digital divide, connectivity, disaster warning tech\n  - Legal: labor laws, environmental compliance, child protection\n  - Environmental: waste management, flooding, coastal & forest protection\n• Four Types of Initiatives: Grassroots movements, NGO initiatives, Youth-led initiatives (SSLG, SK), and Barangay-based programs.',
-    is_unlocked: false,
-    sort_order: 4
-  },
-  {
-    id: 'rev-5',
-    module_id: 'q2-m1',
-    quarter: 2,
-    week_label: 'Week 9–10',
-    title: 'Reviewer 5: Participatory Approaches & Partnerships',
-    competency_code: 'Q2 LC 1',
-    key_terms: 'Participatory Action, Stakeholder Analysis, MOA/Partnership Building',
-    content:
-      '• Top-down projects fail when communities are treated as passive recipients.\n• Participatory methodologies treat residents as co-researchers and co-implementers.\n• Effective local partnerships align student groups with Barangay Councils, Sangguniang Kabataan (SK), rural health units, and local NGOs through clear roles and shared goals.',
-    is_unlocked: false,
-    sort_order: 5
-  },
-  {
-    id: 'rev-6',
-    module_id: 'q2-m2',
-    quarter: 2,
-    week_label: 'Week 11–12',
-    title: 'Reviewer 6: Community Profiling, Mapping & Needs Assessment',
-    competency_code: 'Q2 LC 2',
-    key_terms: 'Community Profile, Social/Hazard Mapping, Baseline Needs Assessment',
-    content:
-      '• Community Profiling gathers demographic, economic, and institutional baseline data.\n• Community Mapping visually plots local resources (schools, clinics, water sources) alongside vulnerabilities (flood zones, unlit streets).\n• Needs Assessment prioritizes the most urgent community gaps using surveys, focus group discussions (FGDs), and key informant interviews.',
-    is_unlocked: false,
-    sort_order: 6
-  },
-  {
-    id: 'rev-7',
-    module_id: 'q2-m3',
-    quarter: 2,
-    week_label: 'Week 13–14',
-    title: 'Reviewer 7: Resource Mobilization & Action Planning',
-    competency_code: 'Q2 LC 3',
-    key_terms: 'Community Action Plan (CAP), Resource Mobilization, Evaluation Rubric',
-    content:
-      '• A Community Action Plan (CAP) specifies Objectives, Target Beneficiaries, Activities, Timeline, Responsible Persons, Budget/Resources, and Success Indicators.\n• Resource Mobilization taps both financial and non-financial assets (volunteers, venues, donated seedlings, local expertise).\n• Evaluation Rubrics must be established before implementation to measure participation, output quality, and sustainability.',
-    is_unlocked: false,
-    sort_order: 7
-  },
-  {
-    id: 'rev-8',
-    module_id: 'q2-m4',
-    quarter: 2,
-    week_label: 'Week 15–16',
-    title: 'Reviewer 8: Field Practicum Execution & Reflection',
-    competency_code: 'Q2 LC 4–6',
-    key_terms: 'Field Practicum, Impact Evaluation, Structured Civic Reflection',
-    content:
-      '• Core Action Sectors: Environmental advocacy (clean-ups, reforestation), health campaigns, livelihood skills training, and disaster risk reduction/resilience.\n• Post-Implementation Evaluation compares actual outcomes against baseline targets and rubric criteria.\n• Structured Reflection connects field experience back to human rights, social justice, gender equality, and lifelong active citizenship.',
-    is_unlocked: false,
-    sort_order: 8
   }
 ];
 

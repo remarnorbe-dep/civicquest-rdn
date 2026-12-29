@@ -30,6 +30,38 @@ export interface CurriculumModule {
   sort_order: number;
 }
 
+export type LessonSlideTemplate =
+  | 'concept'
+  | 'organizer'
+  | 'steps'
+  | 'comparison'
+  | 'callout';
+
+export interface LessonSlideOrganizerNode {
+  label: string;
+  detail: string;
+}
+
+export interface LessonSlideComparisonSide {
+  heading: string;
+  points: string[];
+}
+
+export interface LessonSlide {
+  id: string;
+  template: LessonSlideTemplate;
+  title: string;
+  subtitle?: string;
+  bullets?: string[];
+  organizer_center?: string;
+  organizer_nodes?: LessonSlideOrganizerNode[];
+  comparison_left?: LessonSlideComparisonSide;
+  comparison_right?: LessonSlideComparisonSide;
+  callout_text?: string;
+  image_data?: string | null;
+  image_caption?: string;
+}
+
 export interface ReviewerTopic {
   id: string;
   module_id: string;
@@ -39,9 +71,13 @@ export interface ReviewerTopic {
   competency_code: string;
   key_terms: string;
   content: string;
+  cover_image?: string | null;
+  slides?: LessonSlide[];
   is_unlocked: boolean;
   sort_order: number;
 }
+
+export type LessonTopic = ReviewerTopic;
 
 export interface QuizQuestion {
   id: string;

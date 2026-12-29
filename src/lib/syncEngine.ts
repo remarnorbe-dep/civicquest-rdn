@@ -508,7 +508,19 @@ export async function syncWithCloud(): Promise<{
 
     if (!revErr && Array.isArray(remoteReviewers)) {
       if (remoteReviewers.length > 0) {
-        saveLocalReviewers(remoteReviewers as ReviewerTopic[]);
+        const localById = new Map(getLocalReviewers().map((l) => [l.id, l]));
+        const merged = (remoteReviewers as ReviewerTopic[]).map((remote) => {
+          const local = localById.get(remote.id);
+          return {
+            ...remote,
+            cover_image: remote.cover_image ?? local?.cover_image ?? null,
+            slides:
+              Array.isArray(remote.slides) && remote.slides.length > 0
+                ? remote.slides
+                : local?.slides
+          };
+        });
+        saveLocalReviewers(merged);
       } else {
         for (const seedRev of SEED_REVIEWERS) {
           await supabase.rpc('save_lesson', { p_lesson: seedRev });
@@ -933,6 +945,26 @@ export async function teacherSaveReviewer(
   if (isCloudConfigured && supabase && navigator.onLine) {
     const { error } = await supabase.rpc('save_lesson', { p_lesson: rev });
     if (error) alert(`Lesson server sync error: ${error.message}`);
+  }
+  return updated;
+}
+
+export const teacherSaveLesson = teacherSaveReviewer;
+
+export async function teacherDeleteLesson(
+  lessonId: string
+): Promise<ReviewerTopic[]> {
+  const updated = getLocalReviewers().filter((r) => r.id !== lessonId);
+  saveLocalReviewers(updated);
+  if (isCloudConfigured && supabase && navigator.onLine) {
+    try {
+      const { error } = await supabase.rpc('delete_lesson', {
+        p_lesson_id: lessonId
+      });
+      if (error) alert(`Delete lesson server error: ${error.message}`);
+    } catch {
+      // Ignore if delete_lesson RPC is not installed yet
+    }
   }
   return updated;
 }

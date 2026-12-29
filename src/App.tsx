@@ -52,6 +52,8 @@ import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
 import { TeacherAnnouncementModal } from './components/TeacherAnnouncementModal';
+import { LessonSlideViewer } from './components/LessonSlideViewer';
+import { TeacherLessonEditor } from './components/TeacherLessonEditor';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
 import { ChatRdnTab } from './components/ChatRdnTab';
 import type {
@@ -110,6 +112,7 @@ import {
   teacherCreateXpAdjustment,
   teacherDeleteAnnouncement,
   teacherDeleteArchivedQuiz,
+  teacherDeleteLesson,
   teacherDeleteModule,
   teacherDeleteSpecialTask,
   teacherDeleteStudent,
@@ -122,8 +125,8 @@ import {
   teacherReviewQuestSub,
   teacherReviewSpecialTaskSub,
   teacherSaveAnnouncement,
+  teacherSaveLesson,
   teacherSaveModule,
-  teacherSaveReviewer,
   teacherSaveWeeklyQuiz,
   teacherSetQuizTimer
 } from './lib/syncEngine';
@@ -1761,55 +1764,18 @@ export default function App() {
       {tab === 'lessons' && (
         <>
           {activeLesson ? (
-            <div className="card">
-              <button
-                className="btn btn-ghost"
-                style={{ padding: '6px 10px', fontSize: 12, marginBottom: 10 }}
-                onClick={() => setActiveLesson(null)}
-              >
-                ← Back to All Lessons
-              </button>
-              <div className="row-between">
-                <span className="badge" style={{ color: '#38bdf8' }}>
-                  Q{activeLesson.quarter} • {activeLesson.week_label}
-                </span>
-                <span className="badge">{activeLesson.competency_code}</span>
-              </div>
-              <h3 style={{ margin: '10px 0 6px' }}>{activeLesson.title}</h3>
-              {activeLesson.key_terms && (
-                <div
-                  style={{
-                    background: 'var(--card-alt)',
-                    padding: 10,
-                    borderRadius: 10,
-                    fontSize: 12,
-                    marginBottom: 10,
-                    color: '#fbbf24'
-                  }}
-                >
-                  <strong>Key Concepts:</strong> {activeLesson.key_terms}
-                </div>
-              )}
-              <div
-                style={{
-                  fontSize: 13.5,
-                  lineHeight: 1.65,
-                  whiteSpace: 'pre-line',
-                  color: '#e2e8f0'
-                }}
-              >
-                {activeLesson.content}
-              </div>
-            </div>
+            <LessonSlideViewer
+              lesson={activeLesson}
+              onBack={() => setActiveLesson(null)}
+            />
           ) : (
             <>
               <div className="card" style={{ padding: '10px 14px' }}>
                 <div style={{ fontWeight: 800, fontSize: 15 }}>
-                  Lessons & Study Guides
+                  Interactive Lessons
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                  Offline lesson notes aligned with your {modules.length}{' '}
-                  curriculum quests.
+                  Swipeable lesson decks with concept maps, visuals, and key takeaways.
                 </div>
               </div>
               {reviewers.map((lesson) => (
@@ -3800,132 +3766,144 @@ export default function App() {
                     </>
                   )}
 
-                  {/* TEACHER SECTION 2: LESSONS EDITOR */}
+                  {/* TEACHER SECTION 2: UNLIMITED INTERACTIVE LESSONS EDITOR */}
                   {teacherSection === 'lessons' &&
                     (editingLesson ? (
-                      <div
-                        style={{
-                          background: 'var(--card-alt)',
-                          padding: 12,
-                          borderRadius: 12
+                      <TeacherLessonEditor
+                        initialLesson={editingLesson}
+                        onCancel={() => setEditingLesson(null)}
+                        onSave={async (savedLesson) => {
+                          const updated = await teacherSaveLesson(savedLesson);
+                          setReviewers(updated);
+                          setEditingLesson(null);
                         }}
-                      >
-                        <h4 style={{ marginTop: 0 }}>
-                          Edit Lesson ({editingLesson.week_label})
-                        </h4>
-                        <label style={{ fontSize: 12 }}>Lesson Title</label>
-                        <input
-                          className="input"
-                          value={editingLesson.title}
-                          onChange={(e) =>
-                            setEditingLesson({
-                              ...editingLesson,
-                              title: e.target.value
-                            })
-                          }
-                        />
-                        <label style={{ fontSize: 12 }}>Key Concepts</label>
-                        <input
-                          className="input"
-                          value={editingLesson.key_terms}
-                          onChange={(e) =>
-                            setEditingLesson({
-                              ...editingLesson,
-                              key_terms: e.target.value
-                            })
-                          }
-                        />
-                        <label style={{ fontSize: 12 }}>
-                          Lesson Content / Study Notes
-                        </label>
-                        <textarea
-                          className="textarea"
-                          rows={6}
-                          value={editingLesson.content}
-                          onChange={(e) =>
-                            setEditingLesson({
-                              ...editingLesson,
-                              content: e.target.value
-                            })
-                          }
-                        />
-                        <div className="grid-2">
-                          <button
-                            className="btn btn-ghost"
-                            onClick={() => setEditingLesson(null)}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            className="btn btn-accent"
-                            onClick={async () => {
-                              const updated = await teacherSaveReviewer(
-                                editingLesson
-                              );
-                              setReviewers(updated);
-                              setEditingLesson(null);
-                            }}
-                          >
-                            Save Lesson
-                          </button>
-                        </div>
-                      </div>
+                      />
                     ) : (
-                      reviewers.map((lesson) => (
-                        <div
-                          key={lesson.id}
-                          style={{
-                            padding: '10px 0',
-                            borderBottom: '1px solid var(--border)'
-                          }}
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-accent"
+                          style={{ marginBottom: 10 }}
+                          onClick={() =>
+                            setEditingLesson({
+                              id: `lesson-${Date.now()}`,
+                              module_id: 'custom',
+                              quarter: 1,
+                              week_label: `Week ${reviewers.length + 1}`,
+                              title: '',
+                              competency_code: `Q1 LC ${reviewers.length + 1}`,
+                              key_terms: '',
+                              content: '',
+                              slides: [],
+                              is_unlocked: true,
+                              sort_order: reviewers.length + 1
+                            })
+                          }
                         >
-                          <div style={{ fontSize: 12, fontWeight: 700 }}>
-                            {lesson.title}
-                          </div>
-                          <div
-                            style={{
-                              display: 'flex',
-                              gap: 6,
-                              marginTop: 6
-                            }}
-                          >
-                            <button
-                              className="btn btn-ghost"
-                              style={{ padding: '5px 10px', fontSize: 11 }}
-                              onClick={() => setEditingLesson(lesson)}
-                            >
-                              <Edit3 size={12} /> Edit Content
-                            </button>
-                            <button
-                              className="btn btn-ghost"
+                          <PlusCircle size={15} /> Add New Lesson
+                        </button>
+
+                        {reviewers.length === 0 ? (
+                          <p style={{ fontSize: 12, color: 'var(--muted)' }}>
+                            No lessons yet. Tap &ldquo;Add New Lesson&rdquo; to build or generate one with AI.
+                          </p>
+                        ) : (
+                          reviewers.map((lesson) => (
+                            <div
+                              key={lesson.id}
                               style={{
-                                padding: '5px 10px',
-                                fontSize: 11,
-                                color: lesson.is_unlocked
-                                  ? '#34d399'
-                                  : '#fbbf24'
-                              }}
-                              onClick={async () => {
-                                const next = await teacherSaveReviewer({
-                                  ...lesson,
-                                  is_unlocked: !lesson.is_unlocked
-                                });
-                                setReviewers(next);
+                                padding: '10px 0',
+                                borderBottom: '1px solid var(--border)'
                               }}
                             >
-                              {lesson.is_unlocked ? (
-                                <>
-                                  <Unlock size={12} /> Unlocked
-                                </>
-                              ) : (
-                                <>
-                                  <Lock size={12} /> Locked
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      ))
+                              <div className="row-between">
+                                <div style={{ fontSize: 12.5, fontWeight: 700 }}>
+                                  {lesson.title}
+                                </div>
+                                <span className="badge" style={{ color: '#38bdf8', fontSize: 10.5 }}>
+                                  {lesson.slides && lesson.slides.length > 0
+                                    ? `${lesson.slides.length} slides`
+                                    : 'Text'}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                                Q{lesson.quarter} • {lesson.week_label} • {lesson.competency_code}
+                              </div>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  gap: 6,
+                                  marginTop: 6,
+                                  flexWrap: 'wrap'
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost"
+                                  style={{ padding: '5px 10px', fontSize: 11 }}
+                                  onClick={() => setEditingLesson(lesson)}
+                                >
+                                  <Edit3 size={12} /> Edit / AI / Slides
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost"
+                                  style={{
+                                    padding: '5px 10px',
+                                    fontSize: 11,
+                                    color: lesson.is_unlocked
+                                      ? '#34d399'
+                                      : '#fbbf24'
+                                  }}
+                                  onClick={async () => {
+                                    const next = await teacherSaveLesson({
+                                      ...lesson,
+                                      is_unlocked: !lesson.is_unlocked
+                                    });
+                                    setReviewers(next);
+                                  }}
+                                >
+                                  {lesson.is_unlocked ? (
+                                    <>
+                                      <Unlock size={12} /> Unlocked
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Lock size={12} /> Locked
+                                    </>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost"
+                                  style={{
+                                    padding: '5px 10px',
+                                    fontSize: 11,
+                                    color: '#f87171'
+                                  }}
+                                  onClick={async () => {
+                                    if (
+                                      !confirm(
+                                        `Delete lesson "${lesson.title}"?`
+                                      )
+                                    )
+                                      return;
+                                    const next = await teacherDeleteLesson(
+                                      lesson.id
+                                    );
+                                    setReviewers(next);
+                                    if (activeLesson?.id === lesson.id) {
+                                      setActiveLesson(null);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 size={12} /> Delete
+                                </button>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </>
                     ))}
 
                   {/* TEACHER SECTION 3: 10-ITEM QUIZ & XP PER QUESTION */}
