@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react';
 
 export const TUTORIAL_STORAGE_PREFIX = 'cq_rdn_tutorial_done_v1_';
+export const TEACHER_TUTORIAL_STORAGE_PREFIX = 'cq_rdn_teacher_tutorial_done_v1_';
 
 export interface TourStep {
   target: string;
@@ -55,6 +56,57 @@ export const ONBOARDING_STEPS: TourStep[] = [
   }
 ];
 
+export const TEACHER_ONBOARDING_STEPS: TourStep[] = [
+  {
+    target: 'teacher-header',
+    title: 'Class Code & Student Instructions',
+    body: 'This is your private Teacher Command Center. Copy your unique Class Code or open Student Instructions for a ready-to-paste message so students can join your separate classroom.',
+    accent: '#38bdf8'
+  },
+  {
+    target: 'teacher-export',
+    title: 'Export CSV Gradebook',
+    body: 'Download your class roster, XP, quiz scores, and progress into a CSV spreadsheet anytime for grading and record-keeping.',
+    accent: '#fbbf24'
+  },
+  {
+    target: 'teacher-tab-quests',
+    title: 'Quests & Submissions',
+    body: 'Create weekly story quests, set instructions and XP rewards, and review or approve student quest submissions right here.',
+    accent: '#60a5fa'
+  },
+  {
+    target: 'teacher-tab-lessons',
+    title: 'Lessons & AI Slide Generator',
+    body: 'Create unlimited swipeable slide-deck lessons manually—or let AI generate a full interactive lesson deck for you in seconds from any topic or objective.',
+    accent: '#34d399'
+  },
+  {
+    target: 'teacher-tab-templates',
+    title: '10 Pre-Loaded Templates',
+    body: 'Unlock any of the 10 ready-made subject lesson and matching quiz templates, then edit and customize them to fit your class.',
+    accent: '#c084fc'
+  },
+  {
+    target: 'teacher-tab-quiz',
+    title: 'Quiz & Copy-Paste AI Prompt',
+    body: 'Use the built-in copy-paste prompt to generate quiz JSON with any AI tool, paste it here to publish a timed quiz, adjust XP per item, and archive past quizzes so students can still take them.',
+    accent: '#fbbf24'
+  },
+  {
+    target: 'teacher-tab-special',
+    title: 'Special Tasks & Bonus/Penalties',
+    body: 'Post extra photo-proof tasks in Special Tasks, and award bonus XP or apply deductions quickly inside the Bonus/Penalties tab.',
+    accent: '#38bdf8'
+  },
+  {
+    target: 'teacher-tab-students',
+    title: 'Students, Groups & Pop-Up Notices',
+    body: 'Inspect student profiles in Students, rename Group 1–8 inside Guilds, and send Pop-Up Notices that appear right on students’ screens when they open the app.',
+    accent: '#f472b6'
+  }
+];
+
 interface RectBox {
   top: number;
   left: number;
@@ -65,24 +117,28 @@ interface RectBox {
 interface OnboardingTutorialProps {
   open: boolean;
   onFinish: () => void;
+  steps?: TourStep[];
+  label?: string;
 }
 
 const PAD = 6;
 
 export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
   open,
-  onFinish
+  onFinish,
+  steps = ONBOARDING_STEPS,
+  label = 'Guide'
 }) => {
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState<RectBox | null>(null);
 
   const availableSteps = useMemo(() => {
     if (!open) return [];
-    const found = ONBOARDING_STEPS.filter((s) =>
+    const found = steps.filter((s) =>
       Boolean(document.querySelector(`[data-tour="${s.target}"]`))
     );
-    return found.length > 0 ? found : ONBOARDING_STEPS;
-  }, [open]);
+    return found.length > 0 ? found : steps;
+  }, [open, steps]);
 
   const currentStep = availableSteps[Math.min(stepIdx, Math.max(0, availableSteps.length - 1))];
 
@@ -90,7 +146,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     if (open) {
       setStepIdx(0);
     }
-  }, [open]);
+  }, [open, steps]);
 
   useEffect(() => {
     if (!open || !currentStep) return;
@@ -117,11 +173,19 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     const isFixed =
       currentStep.target === 'bottom-nav' ||
       currentStep.target === 'chatrdn-fab';
+    const isTeacherPill = currentStep.target.startsWith('teacher-tab-');
 
-    if (currentStep.target === 'inbox-btn' || currentStep.target === 'profile') {
+    if (
+      currentStep.target === 'inbox-btn' ||
+      currentStep.target === 'profile' ||
+      currentStep.target === 'teacher-header' ||
+      currentStep.target === 'teacher-export'
+    ) {
       if (window.scrollY > 4) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+    } else if (isTeacherPill) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
     } else if (
       !isFixed &&
       (rectNow.top < 70 || rectNow.bottom > window.innerHeight - 90)
@@ -184,7 +248,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`App tutorial step ${stepIdx + 1} of ${availableSteps.length}: ${currentStep.title}`}
+      aria-label={`${label} step ${stepIdx + 1} of ${availableSteps.length}: ${currentStep.title}`}
       style={{
         position: 'fixed',
         inset: 0,
@@ -252,7 +316,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
               textTransform: 'uppercase'
             }}
           >
-            <Sparkles size={13} /> Guide • {stepIdx + 1} / {availableSteps.length}
+            <Sparkles size={13} /> {label} • {stepIdx + 1} / {availableSteps.length}
           </span>
           <button
             type="button"

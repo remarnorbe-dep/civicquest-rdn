@@ -55,7 +55,7 @@ import { TeacherAnnouncementModal } from './components/TeacherAnnouncementModal'
 import { LessonSlideViewer } from './components/LessonSlideViewer';
 import { TeacherLessonEditor } from './components/TeacherLessonEditor';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
-import { OnboardingTutorial, TUTORIAL_STORAGE_PREFIX } from './components/OnboardingTutorial';
+import { OnboardingTutorial, TEACHER_ONBOARDING_STEPS, TEACHER_TUTORIAL_STORAGE_PREFIX, TUTORIAL_STORAGE_PREFIX } from './components/OnboardingTutorial';
 import { TeacherTemplateLibrary } from './components/TeacherTemplateLibrary';
 import { ChatRdnTab } from './components/ChatRdnTab';
 import type {
@@ -384,6 +384,7 @@ export default function App() {
   >('home');
   const [showInboxModal, setShowInboxModal] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [showTeacherTutorial, setShowTeacherTutorial] = useState(false);
   const [showChatRdnModal, setShowChatRdnModal] = useState(false);
   const [chatRdnClosing, setChatRdnClosing] = useState(false);
   const closeChatRdn = useCallback(() => {
@@ -3405,7 +3406,7 @@ export default function App() {
                         RDN ADMIN VERIFIED
                       </div>
                       <h3 style={{ margin: 0 }}>Teacher Command Center</h3>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
+                      <div data-tour="teacher-header" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
                         <span className="badge" style={{ color: '#38bdf8', fontSize: 10.5 }}>
                           {classroom.class_name} • Code: {classroom.class_code}
                         </span>
@@ -3433,9 +3434,18 @@ export default function App() {
                         >
                           {showInvitePreview ? 'Hide Invite' : 'Student Instructions'}
                         </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{ width: 'auto', padding: '2px 7px', fontSize: 10, color: '#c084fc' }}
+                          onClick={() => setShowTeacherTutorial(true)}
+                        >
+                          <Sparkles size={10} /> Guide
+                        </button>
                       </div>
                     </div>
                     <button
+                      data-tour="teacher-export"
                       className="btn btn-accent"
                       style={{ width: 'auto', padding: '8px 12px' }}
                       onClick={() => teacherExportGradebookCsv()}
@@ -3514,6 +3524,7 @@ export default function App() {
                     ).map(([key, label]) => (
                       <button
                         key={key}
+                        data-tour={`teacher-tab-${key}`}
                         className={`pill-btn ${
                           teacherSection === key ? 'active' : ''
                         }`}
@@ -5887,6 +5898,36 @@ export default function App() {
           onFinish={() => {
             localStorage.setItem(`${TUTORIAL_STORAGE_PREFIX}${student.id}`, '1');
             setShowTutorial(false);
+            const isTeacher = teacherUnlocked || student.section === 'Teacher';
+            if (
+              isTeacher &&
+              localStorage.getItem(`${TEACHER_TUTORIAL_STORAGE_PREFIX}${student.id}`) !== '1'
+            ) {
+              setTeacherUnlocked(true);
+              setTab('hub');
+              setHubSubTab('teacher');
+              setShowTeacherTutorial(true);
+            }
+          }}
+        />
+      )}
+      {student && (
+        <OnboardingTutorial
+          steps={TEACHER_ONBOARDING_STEPS}
+          label="Teacher Guide"
+          open={
+            showTeacherTutorial &&
+            teacherUnlocked &&
+            !showIntroSplash &&
+            !currentPopup &&
+            !showNationView &&
+            !quizLockActive &&
+            tab === 'hub' &&
+            hubSubTab === 'teacher'
+          }
+          onFinish={() => {
+            localStorage.setItem(`${TEACHER_TUTORIAL_STORAGE_PREFIX}${student.id}`, '1');
+            setShowTeacherTutorial(false);
           }}
         />
       )}
