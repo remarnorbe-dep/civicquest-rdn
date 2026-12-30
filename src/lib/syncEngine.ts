@@ -1,5 +1,5 @@
 import { supabase, isCloudConfigured } from './supabase';
-import { syncNationWithCloud } from './nationClient';
+import { fetchClassroomNationLeaderboard, syncNationWithCloud } from './nationClient';
 import {
   SEED_MODULES,
   SEED_REVIEWERS,
@@ -836,18 +836,9 @@ export async function syncWithCloud(): Promise<{
     if (student) {
       await syncNationWithCloud(student.id);
     } else {
-      const scopedNationRes = await supabase.rpc('get_classroom_nation_leaderboard', {
-        p_classroom_id: activeClassroomId
-      });
-      if (!scopedNationRes.error && Array.isArray(scopedNationRes.data)) {
-        localStorage.setItem('cq_rdn_nation_leaderboard_v1', JSON.stringify(scopedNationRes.data));
-      } else if (activeClassroomId === 'default') {
-        const { data: leaders } = await supabase.rpc('get_nation_leaderboard');
-        if (Array.isArray(leaders)) {
-          localStorage.setItem('cq_rdn_nation_leaderboard_v1', JSON.stringify(leaders));
-        }
-      } else {
-        localStorage.setItem('cq_rdn_nation_leaderboard_v1', JSON.stringify([]));
+      const nationRows = await fetchClassroomNationLeaderboard(activeClassroomId);
+      if (nationRows !== null) {
+        localStorage.setItem('cq_rdn_nation_leaderboard_v1', JSON.stringify(nationRows));
       }
     }
 

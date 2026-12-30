@@ -2985,12 +2985,35 @@ export default function App() {
                 </button>
               </div>
               {leaderboardMode === 'nation' ? (
-                nationLeaderboard.length === 0 ? (
+                (() => {
+                  const displayNationRows: NationLeaderboardRow[] =
+                    nationLeaderboard.length > 0
+                      ? nationLeaderboard
+                      : (leaderboard.length > 0 ? leaderboard : student ? [student] : [])
+                          .map((member) => {
+                            const isMe = student && member.id === student.id;
+                            return {
+                              id: member.id,
+                              full_name: member.full_name,
+                              section: member.section || '',
+                              guild: member.guild || 'Independent',
+                              xp: member.xp || 0,
+                              integrity: isMe ? Number(nationState?.stats.integrity || 0) : 0,
+                              malasakit: isMe ? Number(nationState?.stats.malasakit || 0) : 0,
+                              foresight: isMe ? Number(nationState?.stats.foresight || 0) : 0,
+                              nation_score: isMe ? Number(nationState?.nation_score || 0) : 0,
+                              lipunan_index: isMe ? Number(nationState?.lipunan_index || 0) : 0,
+                              mamamayan_index: isMe ? Number(nationState?.mamamayan_index || 0) : 0
+                            };
+                          })
+                          .sort((a, b) => b.nation_score - a.nation_score);
+
+                  return displayNationRows.length === 0 ? (
                   <p style={{ fontSize: 12, color: 'var(--muted)' }}>
                     Sync online to load the Nation Score rankings.
                   </p>
                 ) : (
-                  nationLeaderboard.map((row, i) => (
+                  displayNationRows.map((row, i) => (
                     <div
                       key={row.id}
                       className="row-between"
@@ -3007,7 +3030,8 @@ export default function App() {
                       </span>
                     </div>
                   ))
-                )
+                );
+                })()
               ) : (
             (() => {
               const rankedList =

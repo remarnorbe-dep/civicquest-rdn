@@ -311,6 +311,76 @@ export async function flushPendingAiQueue(
   return { state, latestImpact };
 }
 
+export async function fetchClassroomNationLeaderboard(
+  classroomId?: string
+): Promise<NationLeaderboardRow[] | null> {
+  if (!isCloudConfigured || !supabase || !navigator.onLine) return null;
+
+  let activeClassroomId = (classroomId || '').trim().toLowerCase();
+  if (!activeClassroomId) {
+    activeClassroomId = 'default';
+    try {
+      const rawCls = localStorage.getItem('cq_rdn_classroom_v1');
+      if (rawCls) {
+        const parsedCls = JSON.parse(rawCls) as { id?: string };
+        if (parsedCls?.id) activeClassroomId = parsedCls.id.trim().toLowerCase();
+      }
+    } catch {
+      activeClassroomId = 'default';
+    }
+  }
+
+  // 1. Primary: classroom-scoped Nation leaderboard RPC
+  const scopedNationRes = await supabase.rpc('get_classroom_nation_leaderboard', {
+    p_classroom_id: activeClassroomId
+  });
+  if (!scopedNationRes.error && Array.isArray(scopedNationRes.data) && scopedNationRes.data.length > 0) {
+    return (scopedNationRes.data as NationLeaderboardRow[]).map((r) => ({
+      ...r,
+      nation_score: Number(r.nation_score || 0),
+      lipunan_index: Number(r.lipunan_index || 0),
+      mamamayan_index: Number(r.mamamayan_index || 0)
+    }));
+  }
+
+  // 2. Fallback: classroom-scoped student profiles RPC (already contains nation_score/indices)
+  const profRes = await supabase.rpc('get_classroom_student_profiles', {
+    p_classroom_id: activeClassroomId
+  });
+  if (!profRes.error && Array.isArray(profRes.data) && profRes.data.length > 0) {
+    const mapped: NationLeaderboardRow[] = (profRes.data as Array<Record<string, unknown>>).map((r) => ({
+      id: String(r.id || ''),
+      full_name: String(r.full_name || 'Student'),
+      section: String(r.section || ''),
+      guild: String(r.guild || 'Independent'),
+      xp: Number(r.xp || 0),
+      integrity: Number(r.integrity || 0),
+      malasakit: Number(r.malasakit || 0),
+      foresight: Number(r.foresight || 0),
+      nation_score: Number(r.nation_score || 0),
+      lipunan_index: Number(r.lipunan_index || 0),
+      mamamayan_index: Number(r.mamamayan_index || 0)
+    }));
+    mapped.sort((a, b) => b.nation_score - a.nation_score);
+    return mapped;
+  }
+
+  // 3. Default classroom legacy RPC fallback
+  if (activeClassroomId === 'default') {
+    const { data: leaders } = await supabase.rpc('get_nation_leaderboard');
+    if (Array.isArray(leaders)) {
+      return leaders as NationLeaderboardRow[];
+    }
+  }
+
+  // If the primary RPC succeeded with an empty array, return []
+  if (!scopedNationRes.error && Array.isArray(scopedNationRes.data)) {
+    return [];
+  }
+
+  return null;
+}
+
 export async function syncNationWithCloud(studentId: string): Promise<{
   state: NationState;
   events: NationalEvent[];
@@ -370,21 +440,10 @@ export async function syncNationWithCloud(studentId: string): Promise<{
   } catch {
     activeClassroomId = 'default';
   }
-  const scopedNationRes = await supabase.rpc('get_classroom_nation_leaderboard', {
-    p_classroom_id: activeClassroomId
-  });
-  if (!scopedNationRes.error && Array.isArray(scopedNationRes.data)) {
-    leaderboard = scopedNationRes.data as NationLeaderboardRow[];
+  const fetchedLeaders = await fetchClassroomNationLeaderboard(activeClassroomId);
+  if (fetchedLeaders !== null) {
+    leaderboard = fetchedLeaders;
     saveLocalNationLeaderboard(leaderboard);
-  } else if (activeClassroomId === 'default') {
-    const { data: leaders } = await supabase.rpc('get_nation_leaderboard');
-    if (Array.isArray(leaders)) {
-      leaderboard = leaders as NationLeaderboardRow[];
-      saveLocalNationLeaderboard(leaderboard);
-    }
-  } else {
-    leaderboard = [];
-    saveLocalNationLeaderboard([]);
   }
 
   return { state, events, leaderboard, latestImpact };
