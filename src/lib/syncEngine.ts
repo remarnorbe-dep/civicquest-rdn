@@ -73,7 +73,17 @@ export function clearClassroomContentCache(): void {
   localStorage.removeItem(KEYS.SPECIAL_TASKS);
   localStorage.removeItem(KEYS.ANNOUNCEMENTS);
   localStorage.removeItem(KEYS.LEADERBOARD);
+  localStorage.removeItem('cq_rdn_nation_leaderboard_v1');
 }
+
+const EMPTY_QUIZ: WeeklyQuiz = {
+  id: 'empty-quiz',
+  week_label: 'Week 1',
+  title: 'No Active Quiz Yet',
+  competency_code: 'GEN',
+  xp_per_question: 10,
+  questions: []
+};
 
 export async function lookupClassroomByCode(
   classCode: string
@@ -305,6 +315,9 @@ export function saveLocalReviewers(reviewers: ReviewerTopic[]): void {
 export function getLocalQuiz(): WeeklyQuiz {
   const raw = localStorage.getItem(KEYS.QUIZ);
   if (!raw) {
+    if (getLocalClassroom().id !== 'default') {
+      return EMPTY_QUIZ;
+    }
     localStorage.setItem(KEYS.QUIZ, JSON.stringify(SEED_WEEKLY_QUIZ));
     return SEED_WEEKLY_QUIZ;
   }
@@ -660,11 +673,15 @@ export async function syncWithCloud(): Promise<{
     if (!modErr && Array.isArray(remoteModules)) {
       if (remoteModules.length > 0) {
         saveLocalModules(remoteModules as CurriculumModule[]);
-      } else {
+      } else if (activeClassroomId === 'default') {
         for (const seedMod of SEED_MODULES) {
           await supabase.rpc('save_module', { p_module: seedMod });
         }
+      } else {
+        saveLocalModules([]);
       }
+    } else if (activeClassroomId !== 'default') {
+      saveLocalModules([]);
     }
 
     // 5. Pull teacher-controlled Lessons via RPC (bypasses RLS)
@@ -694,11 +711,15 @@ export async function syncWithCloud(): Promise<{
           };
         });
         saveLocalReviewers(merged);
-      } else {
+      } else if (activeClassroomId === 'default') {
         for (const seedRev of SEED_REVIEWERS) {
           await supabase.rpc('save_lesson', { p_lesson: seedRev });
         }
+      } else {
+        saveLocalReviewers([]);
       }
+    } else if (activeClassroomId !== 'default') {
+      saveLocalReviewers([]);
     }
 
     // 6. Pull teacher-controlled Weekly Quiz via RPC (bypasses RLS)
@@ -715,6 +736,8 @@ export async function syncWithCloud(): Promise<{
 
     if (!rpcQuizErr && rpcQuiz && typeof rpcQuiz === 'object') {
       saveLocalQuiz(rpcQuiz as WeeklyQuiz);
+    } else if (activeClassroomId !== 'default') {
+      saveLocalQuiz(EMPTY_QUIZ);
     }
 
     const { data: timerSec, error: timerErr } =
@@ -723,60 +746,78 @@ export async function syncWithCloud(): Promise<{
       saveLocalQuizTimer(timerSec);
     }
 
-    // 7. Pull active Special Tasks via RPC (bypasses RLS)
-    const { data: remoteTasks, error: taskErr } = await supabase.rpc(
-      'get_active_special_tasks'
-    );
-
-    if (!taskErr && Array.isArray(remoteTasks)) {
-      if (remoteTasks.length > 0) {
-        saveLocalSpecialTasks(remoteTasks as SpecialTask[]);
+    // 7. Pull active Special Tasks via RPC (classroom-scoped)
+    if (activeClassroomId !== 'default') {
+      const scopedTasksRes = await supabase.rpc('get_classroom_special_tasks', {
+        p_classroom_id: activeClassroomId
+      });
+      if (!scopedTasksRes.error && Array.isArray(scopedTasksRes.data)) {
+        saveLocalSpecialTasks(scopedTasksRes.data as SpecialTask[]);
       } else {
-        for (const seedTask of SEED_SPECIAL_TASKS) {
-          await supabase.rpc('create_special_task', { p_task: seedTask });
-        }
+        saveLocalSpecialTasks([]);
       }
-    }
-
-    // 8. Sync Previous Quiz Archive (if RPC is available)
-    try {
-      const { data: remoteArchive, error: archErr } = await supabase.rpc(
-        'get_quiz_archive'
+    } else {
+      const { data: remoteTasks, error: taskErr } = await supabase.rpc(
+        'get_active_special_tasks'
       );
-      if (!archErr && Array.isArray(remoteArchive)) {
-        const mergedMap = new Map<string, WeeklyQuiz>();
-        for (const q of getLocalQuizArchive()) {
-          mergedMap.set(getQuizRefId(q), q);
+      if (!taskErr && Array.isArray(remoteTasks)) {
+        if (remoteTasks.length > 0) {
+          saveLocalSpecialTasks(remoteTasks as SpecialTask[]);
+        } else {
+          for (const seedTask of SEED_SPECIAL_TASKS) {
+            await supabase.rpc('create_special_task', { p_task: seedTask });
+          }
         }
-        for (const q of remoteArchive as WeeklyQuiz[]) {
-          mergedMap.set(getQuizRefId(q), q);
-        }
-        saveLocalQuizArchive(Array.from(mergedMap.values()));
       }
-    } catch {
-      // Archive RPC optional until SQL migration is applied
     }
 
-    // 9. Sync Guild Names (if RPC is available)
-    try {
-      const { data: remoteGuilds, error: guildErr } = await supabase.rpc(
-        'get_guild_names'
-      );
-      if (!guildErr && Array.isArray(remoteGuilds) && remoteGuilds.length > 0) {
-        saveLocalGuildNames(remoteGuilds as string[]);
+    // 8. Sync Previous Quiz Archive (only pull global archive for default classroom)
+    if (activeClassroomId === 'default') {
+      try {
+        const { data: remoteArchive, error: archErr } = await supabase.rpc(
+          'get_quiz_archive'
+        );
+        if (!archErr && Array.isArray(remoteArchive)) {
+          const mergedMap = new Map<string, WeeklyQuiz>();
+          for (const q of getLocalQuizArchive()) {
+            mergedMap.set(getQuizRefId(q), q);
+          }
+          for (const q of remoteArchive as WeeklyQuiz[]) {
+            mergedMap.set(getQuizRefId(q), q);
+          }
+          saveLocalQuizArchive(Array.from(mergedMap.values()));
+        }
+      } catch {
+        // Archive RPC optional until SQL migration is applied
       }
-    } catch {
-      // Guild names RPC optional until SQL migration is applied
     }
 
-    // 10. Sync Teacher Pop-Up Announcements
+    // 9. Sync Guild Names (custom classrooms use their own classroom.guild_names)
+    if (activeClassroomId === 'default') {
+      try {
+        const { data: remoteGuilds, error: guildErr } = await supabase.rpc(
+          'get_guild_names'
+        );
+        if (!guildErr && Array.isArray(remoteGuilds) && remoteGuilds.length > 0) {
+          saveLocalGuildNames(remoteGuilds as string[]);
+        }
+      } catch {
+        // Guild names RPC optional until SQL migration is applied
+      }
+    }
+
+    // 10. Sync Teacher Pop-Up Announcements (classroom-scoped)
     const newAnnouncements: TeacherAnnouncement[] = [];
     try {
-      const { data: remoteAnns, error: annErr } = await supabase.rpc(
-        'get_active_announcements'
-      );
-      if (!annErr && Array.isArray(remoteAnns)) {
-        const annList = remoteAnns as TeacherAnnouncement[];
+      const annRes =
+        activeClassroomId !== 'default'
+          ? await supabase.rpc('get_classroom_announcements', {
+              p_classroom_id: activeClassroomId,
+              p_active_only: true
+            })
+          : await supabase.rpc('get_active_announcements');
+      if (!annRes.error && Array.isArray(annRes.data)) {
+        const annList = annRes.data as TeacherAnnouncement[];
         saveLocalAnnouncements(annList);
         const seenAnnIds = new Set(getSeenAnnouncementIds());
         for (const ann of annList) {
@@ -784,14 +825,30 @@ export async function syncWithCloud(): Promise<{
             newAnnouncements.push(ann);
           }
         }
+      } else if (activeClassroomId !== 'default') {
+        saveLocalAnnouncements([]);
       }
     } catch {
-      // Announcements RPC optional until SQL migration is applied
+      if (activeClassroomId !== 'default') saveLocalAnnouncements([]);
     }
 
-    // 11. Sync Nation state, active national events, and AI evaluation queue
+    // 11. Sync Nation state, active national events, and classroom-scoped Nation leaderboard
     if (student) {
       await syncNationWithCloud(student.id);
+    } else {
+      const scopedNationRes = await supabase.rpc('get_classroom_nation_leaderboard', {
+        p_classroom_id: activeClassroomId
+      });
+      if (!scopedNationRes.error && Array.isArray(scopedNationRes.data)) {
+        localStorage.setItem('cq_rdn_nation_leaderboard_v1', JSON.stringify(scopedNationRes.data));
+      } else if (activeClassroomId === 'default') {
+        const { data: leaders } = await supabase.rpc('get_nation_leaderboard');
+        if (Array.isArray(leaders)) {
+          localStorage.setItem('cq_rdn_nation_leaderboard_v1', JSON.stringify(leaders));
+        }
+      } else {
+        localStorage.setItem('cq_rdn_nation_leaderboard_v1', JSON.stringify([]));
+      }
     }
 
     if (syncWarning) {
@@ -1047,8 +1104,15 @@ export async function teacherSaveModule(
     : [...existing, mod];
   saveLocalModules(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    const { error } = await supabase.rpc('save_module', { p_module: mod });
-    if (error) alert(`Quest server sync error: ${error.message}`);
+    const clsId = getLocalClassroom().id;
+    const res =
+      clsId !== 'default'
+        ? await supabase.rpc('save_classroom_module', {
+            p_classroom_id: clsId,
+            p_module: mod
+          })
+        : await supabase.rpc('save_module', { p_module: mod });
+    if (res.error) alert(`Quest server sync error: ${res.error.message}`);
   }
   return updated;
 }
@@ -1072,7 +1136,14 @@ export async function teacherFetchAllQuestSubs(): Promise<QuestSubmission[]> {
     return [];
   }
 
-  const { data, error } = await supabase.rpc('get_quest_submissions');
+  const clsId = getLocalClassroom().id;
+  const res =
+    clsId !== 'default'
+      ? await supabase.rpc('get_classroom_quest_submissions', {
+          p_classroom_id: clsId
+        })
+      : await supabase.rpc('get_quest_submissions');
+  const { data, error } = res;
   if (error || !Array.isArray(data)) {
     return [];
   }
@@ -1099,6 +1170,19 @@ export async function teacherFetchStudentProfiles(): Promise<{
     };
   }
 
+  const clsId = getLocalClassroom().id;
+  if (clsId !== 'default') {
+    const scoped = await supabase.rpc('get_classroom_student_profiles', {
+      p_classroom_id: clsId
+    });
+    if (scoped.error) {
+      return { ok: true, rows: [] };
+    }
+    return {
+      ok: true,
+      rows: Array.isArray(scoped.data) ? (scoped.data as TeacherStudentProfile[]) : []
+    };
+  }
   const { data, error } = await supabase.rpc('get_teacher_student_profiles');
   if (error) {
     return { ok: false, rows: [], error: error.message };
@@ -1424,11 +1508,21 @@ export async function teacherFetchAllAnnouncements(): Promise<
     return getLocalAnnouncements();
   }
   try {
-    const { data, error } = await supabase.rpc('get_all_announcements');
-    if (!error && Array.isArray(data)) {
-      const list = data as TeacherAnnouncement[];
+    const clsId = getLocalClassroom().id;
+    const res =
+      clsId !== 'default'
+        ? await supabase.rpc('get_classroom_announcements', {
+            p_classroom_id: clsId,
+            p_active_only: false
+          })
+        : await supabase.rpc('get_all_announcements');
+    if (!res.error && Array.isArray(res.data)) {
+      const list = res.data as TeacherAnnouncement[];
       saveLocalAnnouncements(list);
       return list;
+    } else if (clsId !== 'default') {
+      saveLocalAnnouncements([]);
+      return [];
     }
   } catch {
     // Fall back to local cache
@@ -1520,7 +1614,14 @@ export async function teacherFetchAllSpecialTaskSubs(): Promise<
   if (!isCloudConfigured || !supabase || !navigator.onLine) {
     return getMySpecialTaskSubmissions();
   }
-  const { data, error } = await supabase.rpc('get_all_special_task_subs');
+  const clsId = getLocalClassroom().id;
+  const res =
+    clsId !== 'default'
+      ? await supabase.rpc('get_classroom_special_task_subs', {
+          p_classroom_id: clsId
+        })
+      : await supabase.rpc('get_all_special_task_subs');
+  const { data, error } = res;
   if (error || !Array.isArray(data)) {
     return [];
   }

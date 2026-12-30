@@ -387,11 +387,32 @@ export async function syncNationWithCloud(studentId: string): Promise<{
   // 4. Push latest Nation state to Supabase
   await pushNationStateToCloud(state);
 
-  // 5. Pull Nation Score leaderboard
-  const { data: leaders } = await supabase.rpc('get_nation_leaderboard');
-  if (Array.isArray(leaders)) {
-    leaderboard = leaders as NationLeaderboardRow[];
+  // 5. Pull classroom-scoped Nation Score leaderboard
+  let activeClassroomId = 'default';
+  try {
+    const rawCls = localStorage.getItem('cq_rdn_classroom_v1');
+    if (rawCls) {
+      const parsedCls = JSON.parse(rawCls) as { id?: string };
+      if (parsedCls?.id) activeClassroomId = parsedCls.id;
+    }
+  } catch {
+    activeClassroomId = 'default';
+  }
+  const scopedNationRes = await supabase.rpc('get_classroom_nation_leaderboard', {
+    p_classroom_id: activeClassroomId
+  });
+  if (!scopedNationRes.error && Array.isArray(scopedNationRes.data)) {
+    leaderboard = scopedNationRes.data as NationLeaderboardRow[];
     saveLocalNationLeaderboard(leaderboard);
+  } else if (activeClassroomId === 'default') {
+    const { data: leaders } = await supabase.rpc('get_nation_leaderboard');
+    if (Array.isArray(leaders)) {
+      leaderboard = leaders as NationLeaderboardRow[];
+      saveLocalNationLeaderboard(leaderboard);
+    }
+  } else {
+    leaderboard = [];
+    saveLocalNationLeaderboard([]);
   }
 
   return { state, events, leaderboard, latestImpact };
