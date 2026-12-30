@@ -330,47 +330,111 @@ export async function fetchClassroomNationLeaderboard(
     }
   }
 
+  // Helper to check if any row actually has a non-zero nation score
+  const hasRealScores = (rows: Array<{ nation_score?: number }>): boolean =>
+    rows.some((r) => Number(r.nation_score || 0) > 0);
+
   // 1. Primary: classroom-scoped Nation leaderboard RPC
   const scopedNationRes = await supabase.rpc('get_classroom_nation_leaderboard', {
     p_classroom_id: activeClassroomId
   });
-  if (!scopedNationRes.error && Array.isArray(scopedNationRes.data) && scopedNationRes.data.length > 0) {
-    return (scopedNationRes.data as NationLeaderboardRow[]).map((r) => ({
-      ...r,
-      nation_score: Number(r.nation_score || 0),
-      lipunan_index: Number(r.lipunan_index || 0),
-      mamamayan_index: Number(r.mamamayan_index || 0)
-    }));
+  const scopedRows: NationLeaderboardRow[] =
+    !scopedNationRes.error && Array.isArray(scopedNationRes.data)
+      ? (scopedNationRes.data as NationLeaderboardRow[]).map((r) => ({
+          ...r,
+          nation_score: Number(r.nation_score || 0),
+          lipunan_index: Number(r.lipunan_index || 0),
+          mamamayan_index: Number(r.mamamayan_index || 0)
+        }))
+      : [];
+
+  if (scopedRows.length > 0 && hasRealScores(scopedRows)) {
+    scopedRows.sort((a, b) => b.nation_score - a.nation_score);
+    return scopedRows;
   }
 
-  // 2. Fallback: classroom-scoped student profiles RPC (already contains nation_score/indices)
+  // 2. Fetch classroom-scoped student profiles to preserve strict classroom isolation
   const profRes = await supabase.rpc('get_classroom_student_profiles', {
     p_classroom_id: activeClassroomId
   });
-  if (!profRes.error && Array.isArray(profRes.data) && profRes.data.length > 0) {
-    const mapped: NationLeaderboardRow[] = (profRes.data as Array<Record<string, unknown>>).map((r) => ({
-      id: String(r.id || ''),
-      full_name: String(r.full_name || 'Student'),
-      section: String(r.section || ''),
-      guild: String(r.guild || 'Independent'),
-      xp: Number(r.xp || 0),
-      integrity: Number(r.integrity || 0),
-      malasakit: Number(r.malasakit || 0),
-      foresight: Number(r.foresight || 0),
-      nation_score: Number(r.nation_score || 0),
-      lipunan_index: Number(r.lipunan_index || 0),
-      mamamayan_index: Number(r.mamamayan_index || 0)
-    }));
-    mapped.sort((a, b) => b.nation_score - a.nation_score);
-    return mapped;
+  const profileRows: NationLeaderboardRow[] =
+    !profRes.error && Array.isArray(profRes.data)
+      ? (profRes.data as Array<Record<string, unknown>>).map((r) => ({
+          id: String(r.id || ''),
+          full_name: String(r.full_name || 'Student'),
+          section: String(r.section || ''),
+          guild: String(r.guild || 'Independent'),
+          xp: Number(r.xp || 0),
+          integrity: Number(r.integrity || 0),
+          malasakit: Number(r.malasakit || 0),
+          foresight: Number(r.foresight || 0),
+          nation_score: Number(r.nation_score || 0),
+          lipunan_index: Number(r.lipunan_index || 0),
+          mamamayan_index: Number(r.mamamayan_index || 0)
+        }))
+      : [];
+
+  if (profileRows.length > 0 && hasRealScores(profileRows)) {
+    profileRows.sort((a, b) => b.nation_score - a.nation_score);
+    return profileRows;
   }
 
-  // 3. Default classroom legacy RPC fallback
-  if (activeClassroomId === 'default') {
-    const { data: leaders } = await supabase.rpc('get_nation_leaderboard');
-    if (Array.isArray(leaders)) {
-      return leaders as NationLeaderboardRow[];
+  // 3. Fallback: legacy get_nation_leaderboard RPC (reads the actual Supabase nation table)
+  //    Filter/merge by classroom roster so newly created classes never leak students from other classes.
+  const { data: legacyLeaders, error: legacyErr } = await supabase.rpc('get_nation_leaderboard');
+  if (!legacyErr && Array.isArray(legacyLeaders) && legacyLeaders.length > 0) {
+    const legacyMap = new Map<string, NationLeaderboardRow>();
+    for (const r of legacyLeaders as Array<Record<string, unknown>>) {
+      const id = String(r.id || r.student_id || '').trim();
+      if (!id) continue;
+      legacyMap.set(id, {
+        id,
+        full_name: String(r.full_name || 'Student'),
+        section: String(r.section || ''),
+        guild: String(r.guild || 'Independent'),
+        xp: Number(r.xp || 0),
+        integrity: Number(r.integrity || 0),
+        malasakit: Number(r.malasakit || 0),
+        foresight: Number(r.foresight || 0),
+        nation_score: Number(r.nation_score || 0),
+        lipunan_index: Number(r.lipunan_index || 0),
+        mamamayan_index: Number(r.mamamayan_index || 0)
+      });
     }
+
+    if (profileRows.length > 0) {
+      const merged = profileRows.map((p) => {
+        const legacy = legacyMap.get(p.id);
+        if (!legacy) return p;
+        return {
+          ...p,
+          integrity: legacy.integrity || p.integrity,
+          malasakit: legacy.malasakit || p.malasakit,
+          foresight: legacy.foresight || p.foresight,
+          nation_score: legacy.nation_score || p.nation_score,
+          lipunan_index: legacy.lipunan_index || p.lipunan_index,
+          mamamayan_index: legacy.mamamayan_index || p.mamamayan_index
+        };
+      });
+      merged.sort((a, b) => b.nation_score - a.nation_score);
+      return merged;
+    }
+
+    if (activeClassroomId === 'default') {
+      const rows = Array.from(legacyMap.values());
+      rows.sort((a, b) => b.nation_score - a.nation_score);
+      return rows;
+    }
+  }
+
+  if (scopedRows.length > 0) {
+    scopedRows.sort((a, b) => b.nation_score - a.nation_score);
+    return scopedRows;
+  }
+
+  if (profileRows.length > 0) {
+    profileRows.sort((a, b) => b.nation_score - a.nation_score);
+    return profileRows;
   }
 
   // If the primary RPC succeeded with an empty array, return []
