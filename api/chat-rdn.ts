@@ -9,7 +9,14 @@ interface ResLike {
   setHeader: (name: string, value: string) => void;
 }
 
+export const config = {
+  maxDuration: 30
+};
+
 const VALID_TARGETS = ['lessons', 'quiz', 'quests'] as const;
+const TOTAL_BUDGET_MS = 21000;
+const MIN_ATTEMPT_MS = 2500;
+const PER_ATTEMPT_MAX_MS = 7500;
 
 function sanitizeDiagnostic(raw: unknown) {
   const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -55,12 +62,20 @@ export default async function handler(req: ReqLike, res: ResLike) {
     });
   }
 
-  const body = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}) as {
+  let body: {
     mode?: 'diagnostic' | 'chat';
     digest?: string;
     question?: string;
     messages?: Array<{ role?: string; text?: string }>;
   };
+  try {
+    body =
+      typeof req.body === 'string'
+        ? JSON.parse(req.body || '{}')
+        : ((req.body || {}) as typeof body);
+  } catch {
+    return res.status(400).json({ ok: false, error: 'Invalid JSON request body.' });
+  }
 
   const mode = body.mode === 'diagnostic' ? 'diagnostic' : 'chat';
   const digest = String(body.digest || '').trim().slice(0, 1800);
@@ -130,12 +145,22 @@ export default async function handler(req: ReqLike, res: ResLike) {
     ].join('\n');
   }
 
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
   let lastError = 'Gemini request failed.';
+  let sawTimeout = false;
 
   for (const model of modelCandidates) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs < MIN_ATTEMPT_MS) {
+        sawTimeout = true;
+        lastError = 'ChatRDN took too long to respond. Please tap Retry.';
+        break;
+      }
+
+      const attemptTimeoutMs = Math.min(PER_ATTEMPT_MAX_MS, remainingMs - 400);
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const timeoutId = setTimeout(() => controller.abort(), attemptTimeoutMs);
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
           model
@@ -162,9 +187,13 @@ export default async function handler(req: ReqLike, res: ResLike) {
         clearTimeout(timeoutId);
 
         if (aiRes.status === 429 || aiRes.status === 503) {
-          lastError = `Rate limit / busy (${aiRes.status}) on ${model}`;
-          await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
-          continue;
+          lastError = `ChatRDN is busy right now (${aiRes.status}). Please retry in a moment.`;
+          const retryDelayMs = 250 * (attempt + 1);
+          if (attempt === 0 && deadline - Date.now() > MIN_ATTEMPT_MS + retryDelayMs) {
+            await new Promise((r) => setTimeout(r, retryDelayMs));
+            continue;
+          }
+          break;
         }
 
         if (!aiRes.ok) {
@@ -182,7 +211,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
         const rawText = (payload.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
         if (!rawText) {
           lastError = `Empty response from ${model}`;
-          continue;
+          break;
         }
 
         if (mode === 'diagnostic') {
@@ -206,15 +235,27 @@ export default async function handler(req: ReqLike, res: ResLike) {
         });
       } catch (err) {
         clearTimeout(timeoutId);
+        if (err instanceof Error && err.name === 'AbortError') {
+          sawTimeout = true;
+          lastError = `Timed out on ${model}`;
+          break;
+        }
         lastError =
-          err instanceof Error && err.name === 'AbortError'
-            ? `Timed out on ${model}`
-            : err instanceof Error
-            ? err.message
-            : 'Unexpected ChatRDN error';
+          err instanceof Error ? err.message : 'Unexpected ChatRDN error';
+        break;
       }
+    }
+
+    if (deadline - Date.now() < MIN_ATTEMPT_MS) {
+      break;
     }
   }
 
-  return res.status(502).json({ ok: false, error: lastError });
+  return res.status(sawTimeout ? 504 : 502).json({
+    ok: false,
+    timedOut: sawTimeout,
+    error: sawTimeout
+      ? 'ChatRDN took too long to respond. Please tap Retry.'
+      : lastError
+  });
 }

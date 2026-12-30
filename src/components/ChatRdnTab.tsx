@@ -16,8 +16,11 @@ const GUIDED_CHIPS = [
 const THINKING_PHRASES = [
   'Reading your digest...',
   'Checking weak spots...',
-  'Drafting coaching tip...'
+  'Drafting coaching tip...',
+  'Still thinking, almost ready...'
 ];
+
+const CLIENT_TIMEOUT_MS = 26000;
 
 function getTodayKey(): string {
   const now = new Date();
@@ -87,6 +90,7 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
   const [sending, setSending] = useState(false);
   const [thinkingIdx, setThinkingIdx] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
+  const [retryPrompt, setRetryPrompt] = useState<string | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
 
   const remainingToday = Math.max(0, CHATRDN_DAILY_LIMIT - usedToday);
@@ -95,6 +99,8 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
   useEffect(() => {
     setMessages(loadChatHistory(studentId));
     setUsedToday(loadDailyUsage(studentId));
+    setRetryPrompt(null);
+    setErrorMsg('');
   }, [studentId]);
 
   useEffect(() => {
@@ -108,11 +114,11 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
     }
     const timer = window.setInterval(() => {
       setThinkingIdx((prev) => (prev + 1) % THINKING_PHRASES.length);
-    }, 1400);
+    }, 1800);
     return () => window.clearInterval(timer);
   }, [sending]);
 
-  const sendPrompt = async (promptText: string) => {
+  const sendPrompt = async (promptText: string, isRetry = false) => {
     const clean = promptText.trim();
     if (!clean || !isOnline || sending) return;
 
@@ -120,49 +126,69 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
     if (freshUsed >= CHATRDN_DAILY_LIMIT) {
       setUsedToday(freshUsed);
       setErrorMsg('Daily limit reached (10/10). Come back tomorrow!');
+      setRetryPrompt(null);
       return;
     }
 
     setErrorMsg('');
-    const userMsg: ChatRdnMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text: clean,
-      created_at: new Date().toISOString()
-    };
-    const nextWithUser = [...messages, userMsg];
-    setMessages(nextWithUser);
-    saveChatHistory(studentId, nextWithUser);
-    setInput('');
+    setRetryPrompt(null);
+
+    let nextWithUser = messages;
+    let contextMessages = messages;
+    if (isRetry) {
+      // Reuse the last user message without duplicating it in the thread.
+      const last = messages[messages.length - 1];
+      contextMessages = last?.role === 'user' ? messages.slice(0, -1) : messages;
+    } else {
+      const userMsg: ChatRdnMessage = {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        text: clean,
+        created_at: new Date().toISOString()
+      };
+      nextWithUser = [...messages, userMsg];
+      setMessages(nextWithUser);
+      saveChatHistory(studentId, nextWithUser);
+      setInput('');
+    }
     setSending(true);
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
 
     try {
       const res = await fetch('/api/chat-rdn', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           mode: 'chat',
           digest,
           question: clean,
-          messages: messages.slice(-2).map((m) => ({
+          messages: contextMessages.slice(-2).map((m) => ({
             role: m.role,
             text: m.text
           }))
         })
       });
 
-      const data = (await res.json()) as {
-        ok?: boolean;
-        reply?: string;
-        error?: string;
-      };
+      const rawText = await res.text();
+      let data: { ok?: boolean; reply?: string; error?: string; timedOut?: boolean } = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as typeof data) : {};
+      } catch {
+        data = {};
+      }
 
       if (!res.ok || !data.ok || !data.reply) {
+        const isTimeout = res.status === 504 || Boolean(data.timedOut);
         setErrorMsg(
-          data.error ||
-            'ChatRDN is temporarily busy. Please try again in a moment.'
+          isTimeout
+            ? 'ChatRDN took too long to respond. Tap Retry to send it again.'
+            : data.error ||
+                'ChatRDN is temporarily busy. Please try again in a moment.'
         );
-        setSending(false);
+        setRetryPrompt(clean);
         return;
       }
 
@@ -179,9 +205,15 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
       const nextWithAi = [...nextWithUser, aiMsg];
       setMessages(nextWithAi);
       saveChatHistory(studentId, nextWithAi);
-    } catch {
-      setErrorMsg('Unable to reach ChatRDN. Check your internet connection.');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setErrorMsg('Connection timed out while waiting for ChatRDN. Tap Retry.');
+      } else {
+        setErrorMsg('Unable to reach ChatRDN. Check your internet connection.');
+      }
+      setRetryPrompt(clean);
     } finally {
+      window.clearTimeout(timeoutId);
       setSending(false);
     }
   };
@@ -351,10 +383,34 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
               background: 'rgba(239, 68, 68, 0.12)',
               borderRadius: 8,
               padding: '6px 9px',
-              marginBottom: 8
+              marginBottom: 8,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8
             }}
           >
-            {errorMsg || 'Daily limit reached (10/10). Come back tomorrow!'}
+            <span>{errorMsg || 'Daily limit reached (10/10). Come back tomorrow!'}</span>
+            {retryPrompt && isOnline && !limitReached && (
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => void sendPrompt(retryPrompt, true)}
+                style={{
+                  flexShrink: 0,
+                  background: 'rgba(248, 113, 113, 0.2)',
+                  border: '1px solid rgba(248, 113, 113, 0.45)',
+                  color: '#fecaca',
+                  borderRadius: 999,
+                  padding: '3px 10px',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: sending ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Retry
+              </button>
+            )}
           </div>
         )}
 
