@@ -45,7 +45,7 @@ begin
   where key = 'guild_names';
 
   if v_val is null or jsonb_typeof(v_val) <> 'array' then
-    return '["Bayanihan Squad","Katarungan Guild","Kalikasan Vanguard","Kabataan Pag-asa"]'::jsonb;
+    return '["Group 1","Group 2","Group 3","Group 4","Group 5","Group 6","Group 7","Group 8"]'::jsonb;
   end if;
 
   return v_val;

@@ -13,7 +13,7 @@ create table if not exists public.classrooms (
   subject text not null default 'Araling Panlipunan / Civic Education',
   teacher_name text not null default 'Teacher',
   teacher_pin text not null default '2026',
-  guild_names jsonb not null default '["Bayanihan Squad","Katarungan Guild","Kalikasan Vanguard","Kabataan Pag-asa"]'::jsonb,
+  guild_names jsonb not null default '["Group 1","Group 2","Group 3","Group 4","Group 5","Group 6","Group 7","Group 8"]'::jsonb,
   quiz_timer_sec int not null default 45,
   created_at timestamptz not null default now()
 );
@@ -213,7 +213,7 @@ create or replace function public.authenticate_student_v4(
   p_pin_code text,
   p_full_name text default '',
   p_section text default 'Section A',
-  p_guild text default 'Bayanihan Squad'
+  p_guild text default 'Group 1'
 )
 returns jsonb
 language plpgsql
@@ -255,7 +255,7 @@ begin
       v_student_id, v_class, v_code, v_pin,
       coalesce(nullif(trim(p_full_name), ''), v_code),
       coalesce(nullif(trim(p_section), ''), 'Section A'),
-      coalesce(nullif(trim(p_guild), ''), 'Bayanihan Squad'),
+      coalesce(nullif(trim(p_guild), ''), 'Group 1'),
       0, 1, 10, 10, 10, 10, now()
     )
     returning * into v_existing;

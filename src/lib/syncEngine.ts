@@ -23,10 +23,14 @@ import type {
 } from '../types';
 
 export const DEFAULT_GUILDS = [
-  'Bayanihan Squad',
-  'Katarungan Guild',
-  'Kalikasan Vanguard',
-  'Kabataan Pag-asa'
+  'Group 1',
+  'Group 2',
+  'Group 3',
+  'Group 4',
+  'Group 5',
+  'Group 6',
+  'Group 7',
+  'Group 8'
 ];
 
 export const DEFAULT_CLASSROOM: ClassroomInfo = {
@@ -846,7 +850,7 @@ export async function authenticateStudentAccount(params: {
       student_code: cleanCode,
       full_name: (params.fullName || cleanCode).trim(),
       section: params.section || '11-HUMSS',
-      guild: params.guild || 'Bayanihan Squad',
+      guild: params.guild || 'Group 1',
       xp: 0,
       streak: 1,
       kaalaman: 10,
@@ -865,7 +869,7 @@ export async function authenticateStudentAccount(params: {
     p_pin_code: cleanPin,
     p_full_name: params.fullName || '',
     p_section: params.section || '11-HUMSS',
-    p_guild: params.guild || 'Bayanihan Squad'
+    p_guild: params.guild || 'Group 1'
   });
 
   if (rpcRes.error && classroomId === 'default') {
@@ -876,7 +880,7 @@ export async function authenticateStudentAccount(params: {
       p_pin_code: cleanPin,
       p_full_name: params.fullName || '',
       p_section: params.section || '11-HUMSS',
-      p_guild: params.guild || 'Bayanihan Squad'
+      p_guild: params.guild || 'Group 1'
     });
   }
 
