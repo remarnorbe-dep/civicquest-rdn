@@ -413,8 +413,6 @@ export default function App() {
   const [classCodeInput, setClassCodeInput] = useState(() => getLocalClassroom().class_code || 'RDN-DEFAULT');
   const [classLookupMsg, setClassLookupMsg] = useState('');
   const [newClassCode, setNewClassCode] = useState('');
-  const [newClassName, setNewClassName] = useState('');
-  const [newClassSubject, setNewClassSubject] = useState('');
   const [newTeacherName, setNewTeacherName] = useState('');
   const [newTeacherPin, setNewTeacherPin] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
@@ -427,7 +425,7 @@ export default function App() {
     getLocalGuildNames()
   );
   const [guildInput, setGuildInput] = useState(() =>
-    getLocalGuildNames()[0] || 'Bayanihan Squad'
+    getLocalGuildNames()[0] || 'Group 1'
   );
   const [quizArchive, setQuizArchive] = useState<WeeklyQuiz[]>(() =>
     getLocalQuizArchive()
@@ -1131,10 +1129,11 @@ export default function App() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 setAuthLoading(true);
+                const normalizedCode = newClassCode.trim().toUpperCase();
                 const res = await registerNewClassroom({
-                  classCode: newClassCode,
-                  className: newClassName,
-                  subject: newClassSubject,
+                  classCode: normalizedCode,
+                  className: normalizedCode,
+                  subject: 'General',
                   teacherName: newTeacherName,
                   teacherPin: newTeacherPin
                 });
@@ -1158,31 +1157,14 @@ export default function App() {
               <label style={{ fontSize: 12, fontWeight: 700 }}>
                 Unique Class Code (Share with students)
               </label>
+              <p style={{ fontSize: 11, color: 'var(--muted)', margin: '2px 0 6px' }}>
+                Create one class code for all your classes for your subject.
+              </p>
               <input
                 className="input"
                 placeholder="e.g., SANTOS-SCI8"
                 value={newClassCode}
                 onChange={(e) => setNewClassCode(e.target.value.toUpperCase())}
-                required
-              />
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
-                Class Name / Section
-              </label>
-              <input
-                className="input"
-                placeholder="e.g., Grade 8 - Rizal"
-                value={newClassName}
-                onChange={(e) => setNewClassName(e.target.value)}
-                required
-              />
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
-                Subject
-              </label>
-              <input
-                className="input"
-                placeholder="e.g., Science / Filipino / AP"
-                value={newClassSubject}
-                onChange={(e) => setNewClassSubject(e.target.value)}
                 required
               />
               <label style={{ fontSize: 12, fontWeight: 700 }}>
