@@ -1,4 +1,3 @@
-import { SEED_NATIONAL_EVENTS } from '../data/nationSeed';
 import type {
   AiCivicEvaluation,
   ImpactSummary,
@@ -9,7 +8,6 @@ import type {
 } from '../types';
 import {
   applyEvaluation,
-  applyNationalEvent,
   applyQuizNationBoost,
   applyWeeklyTick,
   buildAiSnapshot,
@@ -49,15 +47,11 @@ export function saveLocalNationState(state: NationState): void {
 
 export function getLocalNationalEvents(): NationalEvent[] {
   try {
-    const raw = localStorage.getItem(NKEYS.EVENTS);
-    if (raw) {
-      const parsed = JSON.parse(raw) as NationalEvent[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
+    localStorage.removeItem(NKEYS.EVENTS);
   } catch {
-    // fallback to seed
+    // ignore
   }
-  return SEED_NATIONAL_EVENTS;
+  return [];
 }
 
 export function saveLocalNationalEvents(events: NationalEvent[]): void {
@@ -169,11 +163,6 @@ export async function submitCivicActionForNation(
     return { status: 'skipped', state: current, message: 'Already evaluated for Nation impact.' };
   }
 
-  const events = getLocalNationalEvents().filter((e) => e.is_active);
-  const activeEventSummary = events[0]
-    ? `${events[0].title} (${events[0].affected_zone || 'Nationwide'}): ${events[0].description}`
-    : 'None';
-
   const queueItem: PendingAiEvaluation = {
     id: `pq-${input.reference_id}`,
     source_type: input.source_type,
@@ -181,7 +170,6 @@ export async function submitCivicActionForNation(
     title: input.title,
     prompt: input.prompt,
     student_response: input.student_response,
-    active_event_summary: activeEventSummary,
     created_at: new Date().toISOString()
   };
 
@@ -207,7 +195,6 @@ export async function submitCivicActionForNation(
         title: input.title,
         prompt: input.prompt,
         studentResponse: input.student_response,
-        activeEventSummary,
         snapshot: buildAiSnapshot(current)
       })
     });
@@ -287,7 +274,6 @@ export async function flushPendingAiQueue(
           title: item.title,
           prompt: item.prompt,
           studentResponse: item.student_response,
-          activeEventSummary: item.active_event_summary,
           snapshot: buildAiSnapshot(state)
         })
       });
@@ -357,27 +343,13 @@ export async function syncNationWithCloud(studentId: string): Promise<{
     }
   }
 
-  // 2. Pull National Events & apply any newly broadcast active event once
-  const { data: remoteEvents, error: evtErr } = await supabase.rpc('get_active_national_events');
-  if (!evtErr && Array.isArray(remoteEvents)) {
-    if (remoteEvents.length > 0) {
-      events = remoteEvents as NationalEvent[];
-      saveLocalNationalEvents(events);
-    } else {
-      for (const seedEvt of SEED_NATIONAL_EVENTS) {
-        await supabase.rpc('save_national_event', { p_event: seedEvt });
-      }
-      events = SEED_NATIONAL_EVENTS;
-      saveLocalNationalEvents(events);
-    }
+  // 2. National events feature removed — clear stale cache & keep nation state unaffected
+  try {
+    localStorage.removeItem(NKEYS.EVENTS);
+  } catch {
+    // ignore
   }
-
-  for (const evt of events) {
-    if (evt.is_active && !state.applied_event_ids.includes(evt.id)) {
-      state = applyNationalEvent(state, evt);
-    }
-  }
-  saveLocalNationState(state);
+  events = [];
 
   // 3. Flush queued AI evaluations sequentially
   const flushed = await flushPendingAiQueue(studentId);

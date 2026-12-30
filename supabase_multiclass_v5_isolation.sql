@@ -291,3 +291,29 @@ grant execute on function public.get_classroom_quest_submissions(text) to anon, 
 grant execute on function public.get_classroom_special_task_subs(text) to anon, authenticated;
 grant execute on function public.get_classroom_special_tasks(text) to anon, authenticated;
 grant execute on function public.get_classroom_announcements(text, boolean) to anon, authenticated;
+
+-- 9. Reset default guild names to Group 1..8 & deactivate legacy national events
+do $$
+begin
+  if to_regclass('public.app_settings') is not null then
+    insert into public.app_settings (key, value, updated_at)
+    values (
+      'guild_names',
+      '["Group 1","Group 2","Group 3","Group 4","Group 5","Group 6","Group 7","Group 8"]'::jsonb,
+      now()
+    )
+    on conflict (key) do update
+      set value = excluded.value,
+          updated_at = now();
+  end if;
+
+  if to_regclass('public.classrooms') is not null then
+    update public.classrooms
+    set guild_names = '["Group 1","Group 2","Group 3","Group 4","Group 5","Group 6","Group 7","Group 8"]'::jsonb;
+  end if;
+
+  if to_regclass('public.national_events') is not null then
+    update public.national_events set is_active = false;
+  end if;
+end;
+$$;

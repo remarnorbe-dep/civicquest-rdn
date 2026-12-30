@@ -66,7 +66,6 @@ import type {
   ImpactSummary,
   NationLeaderboardRow,
   NationState,
-  NationalEvent,
   QuestSubmission,
   QuizQuestion,
   QuizHistoryItem,
@@ -139,7 +138,6 @@ import {
 import {
   getLocalNationLeaderboard,
   getLocalNationState,
-  getLocalNationalEvents,
   getPendingAiQueue,
   recordQuizNationBoost,
   saveLocalNationState,
@@ -371,7 +369,6 @@ export default function App() {
   const [showNationView, setShowNationView] = useState(false);
   const [nationState, setNationState] = useState<NationState | null>(null);
   const [impactModal, setImpactModal] = useState<ImpactSummary | null>(null);
-  const [nationalEvents, setNationalEvents] = useState<NationalEvent[]>(getLocalNationalEvents());
   const [nationLeaderboard, setNationLeaderboard] = useState<NationLeaderboardRow[]>(
     getLocalNationLeaderboard()
   );
@@ -595,7 +592,6 @@ export default function App() {
   useEffect(() => {
     if (student?.id) {
       setNationState(getLocalNationState(student.id));
-      setNationalEvents(getLocalNationalEvents());
       setNationLeaderboard(getLocalNationLeaderboard());
     }
   }, [student?.id]);
@@ -659,7 +655,6 @@ export default function App() {
 
     if (student?.id) {
       setNationState(getLocalNationState(student.id));
-      setNationalEvents(getLocalNationalEvents());
       setNationLeaderboard(getLocalNationLeaderboard());
     }
 
@@ -1742,7 +1737,6 @@ export default function App() {
           {showNationView && nationState && (
             <NationPanel
               state={nationState}
-              events={nationalEvents}
               pendingCount={getPendingAiQueue().length}
               onBack={() => setShowNationView(false)}
               onRefresh={() => {

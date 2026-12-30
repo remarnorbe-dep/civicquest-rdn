@@ -159,7 +159,6 @@ export default async function handler(req: ReqLike, res: ResLike) {
     title?: string;
     prompt?: string;
     studentResponse?: string;
-    activeEventSummary?: string;
     snapshot?: unknown;
   };
 
@@ -201,7 +200,6 @@ export default async function handler(req: ReqLike, res: ResLike) {
     sourceType: String(body.sourceType || 'task').slice(0, 30),
     title: String(body.title || '').slice(0, 140),
     prompt: String(body.prompt || '').slice(0, 500),
-    activeEventSummary: String(body.activeEventSummary || 'None').slice(0, 260),
     snapshot: body.snapshot || {},
     studentResponse
   });

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Eye,
@@ -26,13 +25,11 @@ import type {
   CitizenPriority,
   DynamicAttrKey,
   NationState,
-  NationZone,
-  NationalEvent
+  NationZone
 } from '../types';
 
 interface NationPanelProps {
   state: NationState;
-  events: NationalEvent[];
   pendingCount: number;
   onBack: () => void;
   onRefresh: () => void;
@@ -64,7 +61,6 @@ const ALL_PRIORITIES: CitizenPriority[] = [
 
 export const NationPanel: React.FC<NationPanelProps> = ({
   state,
-  events,
   pendingCount,
   onBack,
   onRefresh
@@ -95,8 +91,6 @@ export const NationPanel: React.FC<NationPanelProps> = ({
 
   const statColor = (v: number) =>
     v >= 70 ? 'var(--success)' : v >= 15 ? '#f59e0b' : 'var(--danger)';
-
-  const activeEvents = events.filter((e) => e.is_active);
 
   return (
     <div>
@@ -205,32 +199,6 @@ export const NationPanel: React.FC<NationPanelProps> = ({
           })}
         </div>
       </div>
-
-      {/* Active National Event Banner */}
-      {activeEvents.length > 0 && (
-        <div
-          className="card"
-          style={{
-            marginBottom: 12,
-            borderColor: '#f59e0b',
-            borderWidth: 1,
-            borderStyle: 'solid'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#f59e0b', fontSize: 12, fontWeight: 700 }}>
-            <AlertTriangle size={14}/> ACTIVE NATIONAL EVENT
-          </div>
-          <div style={{ fontWeight: 700, fontSize: 14, marginTop: 4 }}>
-            {activeEvents[0].title}
-          </div>
-          <p style={{ fontSize: 12, color: 'var(--muted)', margin: '4px 0 0' }}>
-            {activeEvents[0].description}
-          </p>
-          <div style={{ fontSize: 11, color: '#38bdf8', marginTop: 6 }}>
-            Zone: {activeEvents[0].affected_zone || 'Nationwide'} • {activeEvents[0].category}
-          </div>
-        </div>
-      )}
 
       {/* Internal Sub-Tabs */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
