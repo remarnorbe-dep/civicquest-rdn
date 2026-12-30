@@ -116,22 +116,30 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     const rectNow = el.getBoundingClientRect();
     const isFixed =
       currentStep.target === 'bottom-nav' ||
-      currentStep.target === 'chatrdn-fab' ||
-      currentStep.target === 'inbox-btn';
+      currentStep.target === 'chatrdn-fab';
 
-    if (!isFixed && (rectNow.top < 70 || rectNow.bottom > window.innerHeight - 90)) {
+    if (currentStep.target === 'inbox-btn' || currentStep.target === 'profile') {
+      if (window.scrollY > 4) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } else if (
+      !isFixed &&
+      (rectNow.top < 70 || rectNow.bottom > window.innerHeight - 90)
+    ) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     measure();
     const t1 = window.setTimeout(measure, 180);
     const t2 = window.setTimeout(measure, 420);
+    const t3 = window.setTimeout(measure, 700);
 
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      window.clearTimeout(t3);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
