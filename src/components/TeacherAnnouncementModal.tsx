@@ -11,6 +11,7 @@ import type { AnnouncementCategory, TeacherAnnouncement } from '../types';
 
 interface Props {
   announcement: TeacherAnnouncement;
+  teacherName?: string;
   isPreview?: boolean;
   onDismiss: () => void;
   onNavigate?: (tab: 'home' | 'lessons' | 'quiz' | 'quests' | 'hub') => void;
@@ -59,6 +60,7 @@ const CATEGORY_META: Record<
 
 export function TeacherAnnouncementModal({
   announcement,
+  teacherName,
   isPreview = false,
   onDismiss,
   onNavigate
@@ -159,7 +161,7 @@ export function TeacherAnnouncementModal({
               {meta.label}
             </div>
             <div style={{ fontSize: 10.5, color: 'var(--muted)' }}>
-              From Sir Remar •{' '}
+              From {teacherName?.trim() || 'Your Teacher'} •{' '}
               {new Date(announcement.created_at).toLocaleDateString()}
             </div>
           </div>

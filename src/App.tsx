@@ -1558,6 +1558,7 @@ export default function App() {
       {(previewAnnouncement || (!quizLockActive && announcementQueue.length > 0)) && (
         <TeacherAnnouncementModal
           announcement={previewAnnouncement || announcementQueue[0]}
+          teacherName={getLocalClassroom().teacher_name}
           isPreview={Boolean(previewAnnouncement)}
           onDismiss={() => {
             if (previewAnnouncement) {

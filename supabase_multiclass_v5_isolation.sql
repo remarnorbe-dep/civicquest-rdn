@@ -35,111 +35,192 @@ as $$
 declare
   v_class text := coalesce(nullif(lower(trim(p_classroom_id)), ''), 'default');
   v_has_nation boolean := to_regclass('public.nation_states') is not null;
+  v_has_subs boolean := to_regclass('public.submissions') is not null;
+  v_has_mods boolean := to_regclass('public.modules') is not null;
   v_has_stask_subs boolean := to_regclass('public.special_task_submissions') is not null;
   v_has_stasks boolean := to_regclass('public.special_tasks') is not null;
   v_has_xp_adj boolean := to_regclass('public.xp_adjustments') is not null;
+  v_s record;
+  v_integrity numeric := 0;
+  v_malasakit numeric := 0;
+  v_foresight numeric := 0;
+  v_lipunan numeric := 0;
+  v_mamamayan numeric := 0;
+  v_nation numeric := 0;
+  v_quiz_history jsonb := '[]'::jsonb;
+  v_quiz_avg numeric := null;
+  v_finished_quests jsonb := '[]'::jsonb;
+  v_special_tasks jsonb := '[]'::jsonb;
+  v_xp_adjustments jsonb := '[]'::jsonb;
   v_rows jsonb := '[]'::jsonb;
 begin
-  select coalesce(jsonb_agg(row_json order by full_name asc), '[]'::jsonb)
-  into v_rows
-  from (
-    select
-      s.full_name,
-      jsonb_build_object(
-        'id', s.id,
-        'student_code', coalesce(s.student_code, s.id),
-        'full_name', s.full_name,
-        'pin_code', coalesce(s.pin_code, ''),
-        'section', coalesce(s.section, ''),
-        'guild', coalesce(s.guild, 'Independent'),
-        'xp', coalesce(s.xp, 0),
-        'streak', coalesce(s.streak, 0),
-        'integrity', case when v_has_nation then coalesce(ns.integrity, 0) else 0 end,
-        'malasakit', case when v_has_nation then coalesce(ns.malasakit, 0) else 0 end,
-        'foresight', case when v_has_nation then coalesce(ns.foresight, 0) else 0 end,
-        'lipunan_index', case when v_has_nation then coalesce(ns.lipunan_index, 0) else 0 end,
-        'mamamayan_index', case when v_has_nation then coalesce(ns.mamamayan_index, 0) else 0 end,
-        'nation_score', case when v_has_nation then coalesce(ns.nation_score, 0) else 0 end,
-        'updated_at', s.updated_at,
-        'quiz_history', coalesce((
-          select jsonb_agg(
-            jsonb_build_object(
-              'reference_id', sub.reference_id,
-              'title', coalesce(nullif(sub.activity_title, ''), sub.reference_id),
-              'score', coalesce(sub.score, 0),
-              'total_questions', coalesce(sub.total_questions, 0),
-              'xp_earned', coalesce(sub.xp_earned, 0),
-              'created_at', sub.created_at
-            )
-            order by sub.created_at desc
-          )
-          from public.submissions sub
-          where sub.student_id = s.id and sub.activity_type = 'quiz'
-        ), '[]'::jsonb),
-        'quiz_avg_pct', (
-          select round(avg(
-            case
-              when coalesce(sub.total_questions, 0) > 0
-              then (coalesce(sub.score, 0)::numeric / sub.total_questions::numeric) * 100
-              else null
-            end
-          ), 1)
-          from public.submissions sub
-          where sub.student_id = s.id and sub.activity_type = 'quiz'
-        ),
-        'finished_quests', coalesce((
-          select jsonb_agg(
-            jsonb_build_object(
-              'id', sub.id,
-              'reference_id', sub.reference_id,
-              'title', coalesce(m.title, nullif(sub.activity_title, ''), sub.reference_id),
-              'xp_earned', coalesce(sub.xp_earned, 0),
-              'bonus_xp', coalesce(sub.bonus_xp, 0),
-              'review_status', coalesce(sub.review_status, 'pending'),
-              'teacher_feedback', sub.teacher_feedback,
-              'created_at', sub.created_at
-            )
-            order by sub.created_at desc
-          )
-          from public.submissions sub
-          left join public.modules m on m.id = sub.reference_id
-          where sub.student_id = s.id and sub.activity_type = 'task'
-        ), '[]'::jsonb),
-        'special_tasks', case when v_has_stask_subs then coalesce((
-          select jsonb_agg(
-            jsonb_build_object(
-              'id', sts.id,
-              'task_id', sts.task_id,
-              'title', case when v_has_stasks then coalesce(st.title, sts.task_id) else sts.task_id end,
-              'status', coalesce(sts.status, 'pending'),
-              'xp_reward', coalesce(sts.xp_reward, 0),
-              'created_at', sts.created_at
-            )
-            order by sts.created_at desc
-          )
-          from public.special_task_submissions sts
-          left join public.special_tasks st on st.id = sts.task_id
-          where sts.student_id = s.id
-        ), '[]'::jsonb) else '[]'::jsonb end,
-        'xp_adjustments', case when v_has_xp_adj then coalesce((
-          select jsonb_agg(
-            jsonb_build_object(
-              'id', xa.id,
-              'xp_delta', coalesce(xa.xp_delta, 0),
-              'reason', coalesce(xa.reason, ''),
-              'is_seen', coalesce(xa.is_seen, false),
-              'created_at', xa.created_at
-            )
-            order by xa.created_at desc
-          )
-          from public.xp_adjustments xa
-          where xa.student_id = s.id
-        ), '[]'::jsonb) else '[]'::jsonb end
-      ) as row_json
+  for v_s in
+    select *
     from public.students s
-    left join public.nation_states ns on ns.student_id = s.id
     where lower(trim(coalesce(s.classroom_id, 'default'))) = v_class
-  ) t;
+    order by s.full_name asc
+  loop
+    v_integrity := 0;
+    v_malasakit := 0;
+    v_foresight := 0;
+    v_lipunan := 0;
+    v_mamamayan := 0;
+    v_nation := 0;
+    v_quiz_history := '[]'::jsonb;
+    v_quiz_avg := null;
+    v_finished_quests := '[]'::jsonb;
+    v_special_tasks := '[]'::jsonb;
+    v_xp_adjustments := '[]'::jsonb;
+
+    if v_has_nation then
+      execute $q$
+        select
+          coalesce(integrity, 0),
+          coalesce(malasakit, 0),
+          coalesce(foresight, 0),
+          coalesce(lipunan_index, 0),
+          coalesce(mamamayan_index, 0),
+          coalesce(nation_score, 0)
+        from public.nation_states
+        where student_id = $1
+        limit 1
+      $q$
+      into v_integrity, v_malasakit, v_foresight, v_lipunan, v_mamamayan, v_nation
+      using v_s.id;
+    end if;
+
+    if v_has_subs then
+      select coalesce(jsonb_agg(
+        jsonb_build_object(
+          'reference_id', sub.reference_id,
+          'title', coalesce(nullif(sub.activity_title, ''), sub.reference_id),
+          'score', coalesce(sub.score, 0),
+          'total_questions', coalesce(sub.total_questions, 0),
+          'xp_earned', coalesce(sub.xp_earned, 0),
+          'created_at', sub.created_at
+        )
+        order by sub.created_at desc
+      ), '[]'::jsonb)
+      into v_quiz_history
+      from public.submissions sub
+      where sub.student_id = v_s.id and sub.activity_type = 'quiz';
+
+      select round(avg(
+        case
+          when coalesce(sub.total_questions, 0) > 0
+          then (coalesce(sub.score, 0)::numeric / sub.total_questions::numeric) * 100
+          else null
+        end
+      ), 1)
+      into v_quiz_avg
+      from public.submissions sub
+      where sub.student_id = v_s.id and sub.activity_type = 'quiz';
+
+      if v_has_mods then
+        select coalesce(jsonb_agg(
+          jsonb_build_object(
+            'id', sub.id,
+            'reference_id', sub.reference_id,
+            'title', coalesce(m.title, nullif(sub.activity_title, ''), sub.reference_id),
+            'xp_earned', coalesce(sub.xp_earned, 0),
+            'bonus_xp', coalesce(sub.bonus_xp, 0),
+            'review_status', coalesce(sub.review_status, 'pending'),
+            'teacher_feedback', sub.teacher_feedback,
+            'created_at', sub.created_at
+          )
+          order by sub.created_at desc
+        ), '[]'::jsonb)
+        into v_finished_quests
+        from public.submissions sub
+        left join public.modules m on m.id = sub.reference_id
+        where sub.student_id = v_s.id and sub.activity_type = 'task';
+      end if;
+    end if;
+
+    if v_has_stask_subs and v_has_stasks then
+      execute $q$
+        select coalesce(jsonb_agg(
+          jsonb_build_object(
+            'id', sts.id,
+            'task_id', sts.task_id,
+            'title', coalesce(st.title, sts.task_id),
+            'status', coalesce(sts.status, 'pending'),
+            'xp_reward', coalesce(sts.xp_reward, 0),
+            'created_at', sts.created_at
+          )
+          order by sts.created_at desc
+        ), '[]'::jsonb)
+        from public.special_task_submissions sts
+        left join public.special_tasks st on st.id = sts.task_id
+        where sts.student_id = $1
+      $q$
+      into v_special_tasks
+      using v_s.id;
+    elsif v_has_stask_subs then
+      execute $q$
+        select coalesce(jsonb_agg(
+          jsonb_build_object(
+            'id', sts.id,
+            'task_id', sts.task_id,
+            'title', sts.task_id,
+            'status', coalesce(sts.status, 'pending'),
+            'xp_reward', coalesce(sts.xp_reward, 0),
+            'created_at', sts.created_at
+          )
+          order by sts.created_at desc
+        ), '[]'::jsonb)
+        from public.special_task_submissions sts
+        where sts.student_id = $1
+      $q$
+      into v_special_tasks
+      using v_s.id;
+    end if;
+
+    if v_has_xp_adj then
+      execute $q$
+        select coalesce(jsonb_agg(
+          jsonb_build_object(
+            'id', xa.id,
+            'xp_delta', coalesce(xa.xp_delta, 0),
+            'reason', coalesce(xa.reason, ''),
+            'is_seen', coalesce(xa.is_seen, false),
+            'created_at', xa.created_at
+          )
+          order by xa.created_at desc
+        ), '[]'::jsonb)
+        from public.xp_adjustments xa
+        where xa.student_id = $1
+      $q$
+      into v_xp_adjustments
+      using v_s.id;
+    end if;
+
+    v_rows := v_rows || jsonb_build_array(
+      jsonb_build_object(
+        'id', v_s.id,
+        'student_code', coalesce(v_s.student_code, v_s.id),
+        'full_name', v_s.full_name,
+        'pin_code', coalesce(v_s.pin_code, ''),
+        'section', coalesce(v_s.section, ''),
+        'guild', coalesce(v_s.guild, 'Independent'),
+        'xp', coalesce(v_s.xp, 0),
+        'streak', coalesce(v_s.streak, 0),
+        'integrity', coalesce(v_integrity, 0),
+        'malasakit', coalesce(v_malasakit, 0),
+        'foresight', coalesce(v_foresight, 0),
+        'lipunan_index', coalesce(v_lipunan, 0),
+        'mamamayan_index', coalesce(v_mamamayan, 0),
+        'nation_score', coalesce(v_nation, 0),
+        'updated_at', v_s.updated_at,
+        'quiz_history', coalesce(v_quiz_history, '[]'::jsonb),
+        'quiz_avg_pct', v_quiz_avg,
+        'finished_quests', coalesce(v_finished_quests, '[]'::jsonb),
+        'special_tasks', coalesce(v_special_tasks, '[]'::jsonb),
+        'xp_adjustments', coalesce(v_xp_adjustments, '[]'::jsonb)
+      )
+    );
+  end loop;
+
   return v_rows;
 end;
 $$;
