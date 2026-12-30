@@ -1579,7 +1579,7 @@ export default function App() {
             <div className="card active-quest-card dashboard-entrance dashboard-entrance-3" data-tour="active-quest">
               <div className="row-between">
                 <span className="badge" style={{ color: '#60a5fa' }}>
-                  ACTIVE QUEST • Q{nextQuest.quarter} ({nextQuest.week_label})
+                  GAWAIN • Q{nextQuest.quarter} ({nextQuest.week_label})
                 </span>
                 <span
                   className="tabular-nums"
@@ -1609,7 +1609,7 @@ export default function App() {
                   setTab('quests');
                 }}
               >
-                Open Mission Brief
+                Gawin ang Quest
               </button>
             </div>
           )}
@@ -1782,7 +1782,7 @@ export default function App() {
                   Interactive Lessons
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                  Swipeable lesson decks with concept maps, visuals, and key takeaways.
+                  I-swipe ang bawat slide para makita ang mga concept map, larawan, at mahahalagang punto.
                 </div>
               </div>
               {reviewers.map((lesson) => (
@@ -1824,7 +1824,7 @@ export default function App() {
                         marginBottom: 8
                       }}
                     >
-                      Keywords: {lesson.key_terms}
+                      Mahahalagang Konsepto: {lesson.key_terms}
                     </div>
                   )}
                   {lesson.is_unlocked && (
@@ -1832,7 +1832,7 @@ export default function App() {
                       className="btn btn-primary"
                       onClick={() => setActiveLesson(lesson)}
                     >
-                      <BookOpen size={15} /> Read Lesson
+                      <BookOpen size={15} /> Basahin ang Aralin
                     </button>
                   )}
                 </div>

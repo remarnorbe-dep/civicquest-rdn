@@ -14,10 +14,10 @@ const GUIDED_CHIPS = [
 ];
 
 const THINKING_PHRASES = [
-  'Reading your digest...',
-  'Checking weak spots...',
-  'Drafting coaching tip...',
-  'Still thinking, almost ready...'
+  'Binabasa ang iyong progress...',
+  'Hinahanap ang dapat pagbutihin...',
+  'Gumagawa ng payo para sa iyo...',
+  'Sandali lang, malapit na...'
 ];
 
 const CLIENT_TIMEOUT_MS = 26000;
@@ -465,7 +465,7 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
               limitReached
                 ? 'Daily limit reached (10/10)'
                 : isOnline
-                ? 'Ask ChatRDN how to improve...'
+                ? 'Magtanong kay ChatRDN...'
                 : 'Reconnect to chat with ChatRDN'
             }
             value={input}
