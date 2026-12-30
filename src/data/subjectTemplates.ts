@@ -2894,5 +2894,2478 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
         }
       ]
     }
+  },
+  // ==================== ARALING PANLIPUNAN 10 (10 COMPLETE LESSONS • 5 LOTS + 5 HOTS QUIZ) ====================,
+  {
+    id: "tpl-ap10-l1-ligal",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Konsepto ng pagkamamamayan, jus sanguinis, jus soli, naturalisasyon, expatriation, at dual citizenship.",
+    accent: "#818cf8",
+    lesson: {
+      id: 'tpl-lesson-ap10-1',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 1",
+      title: "Konsepto at Ligal na Pananaw ng Pagkamamamayan",
+      key_terms: "Pagkamamamayan, Jus Sanguinis, Jus Soli, Naturalisasyon, Expatriation, Dual Citizenship",
+      content: "• Ang pagkamamamayan (citizenship) ay ugnayan sa pagitan ng indibidwal at estado na may kalakip na karapatan at pananagutan.\n• Ayon sa Saligang Batas ng 1987, may iba’t ibang paraan ng pagkakamit nito: jus sanguinis (dugo/magulang) at jus soli (lugar ng kapanganakan).\n• Ang naturalisasyon ay ligal na proseso kung saan ang dayuhan ay nagiging ganap na mamamayan ng bansa.\n• Ang expatriation ay boluntaryong pagtalikod o pagkawala ng pagkamamamayan, samantalang ang dual citizenship ay pagiging mamamayan ng dalawang bansa nang sabay.",
+      is_unlocked: false,
+      sort_order: 1,
+      slides: [
+              {
+                      "id": "ap10-1-s1",
+                      "template": "concept",
+                      "title": "Ano ang Pagkamamamayan?",
+                      "subtitle": "Ligal na Pananaw",
+                      "bullets": [
+                              "Ugnayan ito sa pagitan ng isang indibidwal at ng estado na nagbibigay ng karapatan at tungkulin.",
+                              "Tumutukoy ito sa pagiging kasapi ng isang tao sa isang politikal na pamayanan.",
+                              "Nakasaad sa Saligang Batas ng 1987 ang mga ligal na batayan kung sino ang mamamayang Pilipino."
+                      ]
+              },
+              {
+                      "id": "ap10-1-s2",
+                      "template": "comparison",
+                      "title": "Jus Sanguinis vs. Jus Soli",
+                      "subtitle": "Batayan sa Pagsilang",
+                      "comparison_left": {
+                              "heading": "Jus Sanguinis (Dugo)",
+                              "points": [
+                                      "Nakabatay sa dugo o pagkamamamayan ng mga magulang",
+                                      "Sinusunod ng Pilipinas sa ilalim ng Saligang Batas ng 1987",
+                                      "Pilipino ang anak kahit ipanganak sa ibang bansa kung Pilipino ang magulang"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Jus Soli (Lugar)",
+                              "points": [
+                                      "Nakabatay sa lugar kung saan ipinanganak ang isang tao",
+                                      "Hindi ito nakasalalay sa pagkamamamayan ng magulang",
+                                      "Ginagamit sa ilang bansa kung saan ang pagsilang sa teritoryo ay sapat na batayan"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-1-s3",
+                      "template": "organizer",
+                      "title": "Concept Map: Pagbabago ng Pagkamamamayan",
+                      "subtitle": "Mga Ligal na Konsepto",
+                      "organizer_center": "Ligal na Pagkamamamayan",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Jus Sanguinis",
+                                      "detail": "Nakabatay sa pagkamamamayan ng ama o ina."
+                              },
+                              {
+                                      "label": "Naturalisasyon",
+                                      "detail": "Ligal na proseso para maging mamamayan ang isang dayuhan."
+                              },
+                              {
+                                      "label": "Expatriation",
+                                      "detail": "Boluntaryong pagtalikod o pagkawala ng pagkamamamayan."
+                              },
+                              {
+                                      "label": "Dual Citizenship",
+                                      "detail": "Pagiging mamamayan ng dalawang bansa nang sabay."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-1-s4",
+                      "template": "steps",
+                      "title": "Pag-unawa sa Prosesong Ligal",
+                      "subtitle": "Mula Pagsilang Hanggang Estado",
+                      "bullets": [
+                              "Tukuyin ang batayan sa pagsilang (dugo ng magulang o lugar ng kapanganakan).",
+                              "Para sa dayuhan, sundin ang ligal na proseso ng naturalisasyon.",
+                              "Unawain na may mga sitwasyong nagdudulot ng dual citizenship o expatriation.",
+                              "Alamin na ang bawat katayuan ay may kaakibat na karapatan at pananagutan."
+                      ]
+              },
+              {
+                      "id": "ap10-1-s5",
+                      "template": "concept",
+                      "title": "Bakit Mahalaga ang Ligal na Batayan?",
+                      "subtitle": "Katatagan ng Ugnayan",
+                      "bullets": [
+                              "Malinaw na natutukoy kung sino ang protektado ng mga batas at karapatan ng estado.",
+                              "Nagtatakda ito ng pananagutan ng mamamayan tungo sa maayos na lipunan.",
+                              "Nagsisilbi itong pundasyon upang lubos na maunawaan kung paano maging aktibong mamamayan."
+                      ]
+              },
+              {
+                      "id": "ap10-1-s6",
+                      "template": "callout",
+                      "title": "Pangunahing Aral",
+                      "subtitle": "Tandaan",
+                      "callout_text": "Ang pagkamamamayan ay hindi lang titulo kundi isang ligal na ugnayan na may katumbas na karapatan at tungkulin sa estado."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-1',
+      week_label: "Linggo 1",
+      title: "Quiz: AP 10 Linggo 1 — Konsepto at Ligal na Pananaw ng Pagkamamamayan",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-1-q1",
+                      "question_text": "Ano ang tawag sa ugnayan sa pagitan ng isang indibidwal at ng estado na nagbibigay ng karapatan at tungkulin?",
+                      "options": [
+                              "Naturalisasyon",
+                              "Pagkamamamayan (citizenship)",
+                              "Expatriation",
+                              "Migrasyon"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang pagkamamamayan ay pagiging kasapi ng isang tao sa isang politikal na pamayanan."
+              },
+              {
+                      "id": "ap10-1-q2",
+                      "question_text": "Aling prinsipyo ng pagkamamamayan ang nakabatay sa dugo o pagkamamamayan ng mga magulang?",
+                      "options": [
+                              "Jus soli",
+                              "Naturalisasyon",
+                              "Jus sanguinis",
+                              "Dual citizenship"
+                      ],
+                      "correct_index": 2,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Sa jus sanguinis, ang pagkamamamayan ng anak ay nagmumula sa mga magulang."
+              },
+              {
+                      "id": "ap10-1-q3",
+                      "question_text": "Ano ang tawag sa ligal na proseso kung saan ang isang dayuhan ay nagiging ganap na mamamayan ng isang bansa?",
+                      "options": [
+                              "Naturalisasyon",
+                              "Expatriation",
+                              "Jus soli",
+                              "Referendum"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang naturalisasyon ay ang pormal at ligal na paraan ng pagkakamit ng pagkamamamayan ng isang dayuhan."
+              },
+              {
+                      "id": "ap10-1-q4",
+                      "question_text": "Alin sa mga sumusunod ang tumutukoy sa boluntaryong pagtalikod o pagkawala ng pagkamamamayan?",
+                      "options": [
+                              "Dual citizenship",
+                              "Jus sanguinis",
+                              "Expatriation",
+                              "Sovereignty"
+                      ],
+                      "correct_index": 2,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang expatriation ay ang kusang pagbitaw o pagkawala ng pagkamamamayan."
+              },
+              {
+                      "id": "ap10-1-q5",
+                      "question_text": "Sa aling dokumento nakasaad ang mga ligal na batayan ng pagkamamamayang Pilipino?",
+                      "options": [
+                              "Universal Declaration of Human Rights",
+                              "Saligang Batas ng 1987",
+                              "Philippine Development Plan",
+                              "Freedom of Information"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Nakasaad sa Saligang Batas ng 1987 ang mga paraan ng pagkakamit ng pagkamamamayan."
+              },
+              {
+                      "id": "ap10-1-q6",
+                      "question_text": "Si Marco ay ipinanganak sa bansang sumusunod sa jus soli, ngunit parehong Pilipino ang kaniyang mga magulang. Bakit maaari siyang magkaroon ng dual citizenship?",
+                      "options": [
+                              "Dahil nagtatagpo ang prinsipyong jus soli ng lugar at jus sanguinis ng kaniyang mga magulang",
+                              "Dahil agad siyang sumailalim sa expatriation",
+                              "Dahil bawal kilalanin ang mga magulang niya",
+                              "Dahil wala siyang karapatan sa dalawang bansa"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Kapag magkaiba ang prinsipyong sinusunod ng dalawang bansa, maaaring makuha ng bata ang parehong pagkamamamayan."
+              },
+              {
+                      "id": "ap10-1-q7",
+                      "question_text": "Isang dayuhang doktor ang sampung taon nang naninirahan at naglilingkod sa Pilipinas at nais maging Pilipino. Aling proseso ang pinakaangkop niyang sundin?",
+                      "options": [
+                              "Expatriation",
+                              "Naturalisasyon",
+                              "Pagboto agad nang walang proseso",
+                              "Pagpaparehistro sa barangay lamang"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Ang naturalisasyon ang ligal na landas para maging ganap na mamamayan ang isang dayuhan."
+              },
+              {
+                      "id": "ap10-1-q8",
+                      "question_text": "Paano naiiba ang expatriation sa dual citizenship?",
+                      "options": [
+                              "Ang expatriation ay pagkawala ng pagkamamamayan, samantalang ang dual citizenship ay pagkakaroon ng dalawang pagkamamamayan nang sabay",
+                              "Pareho silang tumutukoy sa pagboto",
+                              "Ang dual citizenship ay pagtalikod sa lahat ng bansa",
+                              "Ang expatriation ay nakabatay lamang sa lugar ng kapanganakan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Magkasalungat ang epekto nila sa bilang ng pagkamamamayan ng isang indibidwal."
+              },
+              {
+                      "id": "ap10-1-q9",
+                      "question_text": "Bakit mahalagang suriin ang mga pananagutan at hindi lamang ang mga karapatan sa ligal na pananaw ng pagkamamamayan?",
+                      "options": [
+                              "Dahil ang balanse ng karapatan at tungkulin ang nagpapanatili ng maayos na ugnayan sa estado",
+                              "Dahil maaaring alisin lahat ng karapatan anumang oras",
+                              "Dahil walang benepisyo ang pagiging mamamayan",
+                              "Dahil para lamang sa mga dayuhan ang tungkulin"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Ang makabuluhang pagkamamamayan ay nangangailangan ng pagtupad sa tungkulin kapalit ng proteksyon ng estado."
+              },
+              {
+                      "id": "ap10-1-q10",
+                      "question_text": "Kung ikaw ay gumagawa ng gabay para sa kabataang nais unawain ang pagkamamamayan ng Pilipinas, aling kombinasyon ng konsepto ang pinakamahalagang isama sa unang pahina?",
+                      "options": [
+                              "Jus sanguinis, naturalisasyon, at ugnayan ng karapatan at tungkulin sa Saligang Batas ng 1987",
+                              "Taripa, kota, at VAT",
+                              "Inflation at GDP lamang",
+                              "Pagmimina at paghahayupan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Ito ang mga pangunahing haligi ng ligal na pananaw ng pagkamamamayan sa bansa."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l2-aktibo",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Lumawak na pananaw ng pagkamamamayan, bolunterismo, mapanagutang pagpapasya, at kabutihang panlahat.",
+    accent: "#34d399",
+    lesson: {
+      id: 'tpl-lesson-ap10-2',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 2",
+      title: "Lumawak na Pananaw at Katangian ng Aktibong Mamamayan",
+      key_terms: "Lumawak na Pananaw, Aktibong Mamamayan, Bolunterismo, Kabutihang Panlahat, Mapanagutang Pagpapasya",
+      content: "• Higit pa sa pasaporte o sertipiko, ang tunay na diwa ng pagkamamamayan ay aktibong pakikisangkot sa gawaing pansibiko.\n• Sa lumawak na pananaw, hindi lamang ito pagsunod sa batas kundi paggigiit ng karapatan at pagtupad sa tungkulin para sa kabutihang panlahat.\n• Katangian ng aktibong mamamayan: pakikiisa sa pamayanan, makabayan, mapanuri sa isyu, at mapanagutang pagpapasya.\n• Ang bolunterismo at kabutihang panlahat (common good) ang pundasyon ng malakas at demokratikong lipunan.",
+      is_unlocked: false,
+      sort_order: 2,
+      slides: [
+              {
+                      "id": "ap10-2-s1",
+                      "template": "concept",
+                      "title": "Higit Pa sa Pasaporte",
+                      "subtitle": "Lumawak na Pananaw",
+                      "bullets": [
+                              "Ang tunay na pagkamamamayan ay nakikita sa aktibong pakikisangkot sa usaping pansibiko.",
+                              "Hindi lamang ito limitado sa pagsunod sa batas kundi sa paggigiit ng karapatan.",
+                              "Nakatuon ito sa pagtupad ng tungkulin para sa ikabubuti ng nakararami."
+                      ]
+              },
+              {
+                      "id": "ap10-2-s2",
+                      "template": "comparison",
+                      "title": "Ligal vs. Lumawak na Pananaw",
+                      "subtitle": "Paghahambing ng Saklaw",
+                      "comparison_left": {
+                              "heading": "Ligal na Pananaw",
+                              "points": [
+                                      "Nakatuon sa dokumento, sertipiko, at pasaporte",
+                                      "Nakabatay sa pormal na batas at pagsunod dito",
+                                      "Nakikita bilang katayuan o membership"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Lumawak na Pananaw",
+                              "points": [
+                                      "Nakatuon sa aktibong gawa at pakikisangkot",
+                                      "Paggigiit ng karapatan at pagtulong sa komunidad",
+                                      "Pinaiiral ang kabutihang panlahat (common good)"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-2-s3",
+                      "template": "organizer",
+                      "title": "Concept Map: Aktibong Mamamayan",
+                      "subtitle": "Mga Katangian",
+                      "organizer_center": "Aktibong Mamamayan",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Pakikiisa",
+                                      "detail": "Aktibong nakikilahok sa mga gawain ng pamayanan."
+                              },
+                              {
+                                      "label": "Makabayan",
+                                      "detail": "May malasakit at pagmamahal sa kapwa at bansa."
+                              },
+                              {
+                                      "label": "Mapanuri",
+                                      "detail": "Sinusuri ang mga isyung panlipunan bago magpasya."
+                              },
+                              {
+                                      "label": "Bolunterismo",
+                                      "detail": "Kusang-loob na pagtulong nang walang hinihintay na kapalit."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-2-s4",
+                      "template": "steps",
+                      "title": "Mapanagutang Pagpapasya",
+                      "subtitle": "Gabay sa Araw-araw",
+                      "bullets": [
+                              "Alamin at unawain muna ang isyu o sitwasyon sa pamayanan.",
+                              "Timbangin ang magiging epekto ng kilos sa kapwa at sa bansa.",
+                              "Piliin ang solusyong nagtataguyod ng kabutihang panlahat kaysa pansariling interes.",
+                              "Kumilos nang kusang-loob at may integridad sa pamamagitan ng bolunterismo."
+                      ]
+              },
+              {
+                      "id": "ap10-2-s5",
+                      "template": "concept",
+                      "title": "Kabutihang Panlahat (Common Good)",
+                      "subtitle": "Pundasyon ng Demokrasya",
+                      "bullets": [
+                              "Pag-unawa na ang kapakanan ng nakararami ay dapat mangibabaw sa pansariling interes.",
+                              "Pinatatatag ito kapag nagtutulungan ang mga mamamayan sa barangay at paaralan.",
+                              "Nagiging matibay ang demokratikong lipunan kapag may bolunterismo at malasakit."
+                      ]
+              },
+              {
+                      "id": "ap10-2-s6",
+                      "template": "callout",
+                      "title": "Hamong Pansibiko",
+                      "subtitle": "Pagnilayan",
+                      "callout_text": "Kapag pinili mong tumulong nang kusang-loob para sa kabutihang panlahat, isinasabuhay mo na ang pinakamataas na uri ng pagkamamamayan."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-2',
+      week_label: "Linggo 2",
+      title: "Quiz: AP 10 Linggo 2 — Lumawak na Pananaw at Katangian ng Aktibong Mamamayan",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-2-q1",
+                      "question_text": "Ano ang tawag sa kusang-loob na pagtulong nang walang hinihintay na kapalit?",
+                      "options": [
+                              "Naturalisasyon",
+                              "Bolunterismo",
+                              "Expatriation",
+                              "Diskriminasyon"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang bolunterismo ay boluntaryong serbisyo para sa kapakanan ng iba."
+              },
+              {
+                      "id": "ap10-2-q2",
+                      "question_text": "Alin sa mga sumusunod ang tumutukoy sa pag-unawa na ang kapakanan ng nakararami ay dapat mangibabaw sa pansariling interes?",
+                      "options": [
+                              "Kabutihang panlahat (common good)",
+                              "Political apathy",
+                              "Brain drain",
+                              "Disinformation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang kabutihang panlahat ay nagbibigay-priyoridad sa kapakanan ng komunidad."
+              },
+              {
+                      "id": "ap10-2-q3",
+                      "question_text": "Alin ang katangian ng isang aktibong mamamayan?",
+                      "options": [
+                              "Walang pakialam sa isyu",
+                              "Mapanuri at nakikiisa sa pamayanan",
+                              "Naghihintay lamang ng tulong",
+                              "Puro pansariling interes lang"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang aktibong mamamayan ay makabayan, mapanuri, at nakikiisa."
+              },
+              {
+                      "id": "ap10-2-q4",
+                      "question_text": "Ano ang mahalagang ginagawa sa mapanagutang pagpapasya?",
+                      "options": [
+                              "Paggawa ng kilos nang hindi nag-iisip",
+                              "Pagtimbang sa epekto ng kilos sa kapwa at bansa",
+                              "Pag-iwas sa lahat ng tungkulin",
+                              "Pagsunod sa sabi-sabi lamang"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Tinitimbang ng mapanagutang mamamayan ang bunga ng kaniyang desisyon sa lipunan."
+              },
+              {
+                      "id": "ap10-2-q5",
+                      "question_text": "Sa lumawak na pananaw ng pagkamamamayan, ano ang higit sa simpleng pagsunod sa batas?",
+                      "options": [
+                              "Paggigiit ng karapatan at pagtupad ng tungkulin para sa kabutihang panlahat",
+                              "Pagtatago ng pasaporte",
+                              "Paglimot sa kultura",
+                              "Pagtanggi sa pakikilahok"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Saklaw nito ang aktibong paggigiit ng karapatan at pakikiisa sa solusyon."
+              },
+              {
+                      "id": "ap10-2-q6",
+                      "question_text": "Nag-organisa ang iyong barangay ng clean-up drive at walang bayad na tutorial para sa mga bata. Hindi ka naman inutusan ng guro. Bakit ito halimbawa ng lumawak na pananaw?",
+                      "options": [
+                              "Dahil nagpapakita ito ng bolunterismo at malasakit sa kabutihang panlahat",
+                              "Dahil kinakailangan lamang ito sa pasaporte",
+                              "Dahil pansariling kita ang layunin nito",
+                              "Dahil umiwas ito sa pagtupad ng tungkulin"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Ang kusang-loob na pagkilos para sa komunidad ay diwa ng aktibong pagkamamamayan."
+              },
+              {
+                      "id": "ap10-2-q7",
+                      "question_text": "May dalawang opsyon ang student council: bumili ng mamahaling jacket para sa opisyal o magpatayo ng water refill station para sa lahat. Aling prinsipyo ang dapat mangibabaw?",
+                      "options": [
+                              "Pansariling interes",
+                              "Kabutihang panlahat (common good)",
+                              "Expatriation",
+                              "Political apathy"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Mas pinahahalagahan ng common good ang pangangailangan ng nakararaming mag-aaral."
+              },
+              {
+                      "id": "ap10-2-q8",
+                      "question_text": "Bakit hindi sapat ang pagiging 'sumusunod lang sa batas' upang tawaging tunay na aktibong mamamayan?",
+                      "options": [
+                              "Dahil may mga isyung panlipunan na nangangailangan ng mapanuring pakikilahok, pagtulong, at paggigiit ng karapatan",
+                              "Dahil mali ang sumunod sa batas",
+                              "Dahil wala nang saysay ang Konstitusyon",
+                              "Dahil mga opisyal lang ang dapat kumilos"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Ang aktibong mamamayan ay hindi pasibo; nakikibahagi siya sa pagpapaunlad ng lipunan."
+              },
+              {
+                      "id": "ap10-2-q9",
+                      "question_text": "Nakita mong nagkakalat ng maling balita ang isang kakilala tungkol sa proyekto ng komunidad. Ano ang pinakamakabagong hakbang ng isang mapanuring mamamayan?",
+                      "options": [
+                              "I-share din ito agad",
+                              "Suriin muna ang totoong impormasyon at maayos na itama para sa kabutihang panlahat",
+                              "Manahimik kahit maraming nalilinlang",
+                              "Umalis sa community group"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Pinoprotektahan ng mapanagutang pagpapasya ang tamang kaalaman ng pamayanan."
+              },
+              {
+                      "id": "ap10-2-q10",
+                      "question_text": "Paano nakatutulong ang bolunterismo sa pagpapalakas ng demokrasya?",
+                      "options": [
+                              "Nagtatayo ito ng tiwala, bayanihan, at kultura ng pakikiisa sa paglutas ng suliraning pampamayanan",
+                              "Pinapahina nito ang partisipasyon ng kabataan",
+                              "Ginagawa nitong dependent ang lahat sa gobyerno",
+                              "Hinihikayat nito ang pagkawatak-watak"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Ang aktibong bolunterismo ay pundasyon ng malakas at demokratikong lipunan."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l3-karapatan",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Universal Declaration of Human Rights (UDHR), Bill of Rights, at natural, constitutional, at statutory rights.",
+    accent: "#38bdf8",
+    lesson: {
+      id: 'tpl-lesson-ap10-3',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 3",
+      title: "Konsepto, Batayan, at Uri ng Karapatang Pantao",
+      key_terms: "Karapatang Pantao, UDHR, Bill of Rights, Natural Rights, Constitutional Rights, Statutory Rights",
+      content: "• Ang karapatang pantao ay likas na taglay ng bawat tao mula pagsilang anuman ang lahi, kasarian, relihiyon, o katayuan.\n• Pandaigdigang pamantayan ang Universal Declaration of Human Rights (UDHR), habang nasa Saligang Batas ng 1987 ang Bill of Rights.\n• Uri ng karapatan: natural rights (bigay ng Maykapal), constitutional rights (nakasulat sa Saligang Batas), at statutory rights (batas ng Kongreso).\n• Nahahati ito sa karapatang sibil at politikal gayundin sa pang-ekonomiya, panlipunan, at pangkultura.",
+      is_unlocked: false,
+      sort_order: 3,
+      slides: [
+              {
+                      "id": "ap10-3-s1",
+                      "template": "concept",
+                      "title": "Ano ang Karapatang Pantao?",
+                      "subtitle": "Nakasalalay sa Dignidad",
+                      "bullets": [
+                              "Likas na karapatang taglay ng bawat tao mula pa sa kaniyang pagsilang.",
+                              "Para sa lahat anuman ang lahi, kasarian, relihiyon, o katayuan sa buhay.",
+                              "Layunin nitong pangalagaan ang dignidad ng bawat indibidwal."
+                      ]
+              },
+              {
+                      "id": "ap10-3-s2",
+                      "template": "comparison",
+                      "title": "UDHR vs. Bill of Rights",
+                      "subtitle": "Dalawang Pangunahing Batayan",
+                      "comparison_left": {
+                              "heading": "UDHR (Pandaigdigan)",
+                              "points": [
+                                      "Universal Declaration of Human Rights",
+                                      "Pandaigdigang pamantayan ng lahat ng bansa",
+                                      "Gumagabay sa paggalang sa karapatan ng tao sa buong mundo"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Bill of Rights (Pilipinas)",
+                              "points": [
+                                      "Nasa Saligang Batas ng 1987",
+                                      "Nagpoprotekta sa mamamayan laban sa pang-aabuso ng kapangyarihan",
+                                      "Nagpapatibay ng karapatan sa loob ng ating bansa"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-3-s3",
+                      "template": "organizer",
+                      "title": "Concept Map: 3 Uri ng Karapatan",
+                      "subtitle": "Ayon sa Pinagmulan",
+                      "organizer_center": "Uri ng Karapatan",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Natural Rights",
+                                      "detail": "Likas na karapatang ipinagkaloob ng Maykapal."
+                              },
+                              {
+                                      "label": "Constitutional Rights",
+                                      "detail": "Mga karapatang nakasulat mismo sa Saligang Batas."
+                              },
+                              {
+                                      "label": "Statutory Rights",
+                                      "detail": "Mga karapatang itinakda ng Kongreso sa pamamagitan ng batas."
+                              },
+                              {
+                                      "label": "Dignidad ng Tao",
+                                      "detail": "Sentral na pundasyon ng lahat ng karapatang pantao."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-3-s4",
+                      "template": "comparison",
+                      "title": "Dalawang Malawak na Kategorya",
+                      "subtitle": "Saklaw ng Karapatan",
+                      "comparison_left": {
+                              "heading": "Sibil at Politikal",
+                              "points": [
+                                      "Proteksyon sa kalayaan at buhay ng indibidwal",
+                                      "Karapatang lumahok sa pamamahala at halalan",
+                                      "Kalayaan laban sa pang-aabuso ng estado"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Pang-ekonomiya, Panlipunan & Pangkultura",
+                              "points": [
+                                      "Nakatuon sa maayos at marangal na pamumuhay",
+                                      "Karapatan sa edukasyon, kabuhayan, at kalusugan",
+                                      "Paggalang sa kultura at pagkakakilanlan"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-3-s5",
+                      "template": "steps",
+                      "title": "Paano Suriin ang Isang Karapatan?",
+                      "subtitle": "3 Simpleng Tanong",
+                      "bullets": [
+                              "Tukuyin kung anong uri ito: natural, constitutional, o statutory.",
+                              "Suriin kung nasa Bill of Rights o UDHR ang proteksyon nito.",
+                              "Tiyakin kung napangangalagaan nito ang dignidad ng tao at walang naaapi."
+                      ]
+              },
+              {
+                      "id": "ap10-3-s6",
+                      "template": "callout",
+                      "title": "Tandaan",
+                      "subtitle": "Pantay na Dignidad",
+                      "callout_text": "Ang karapatang pantao ay hindi pribilehiyong ipinamimigay—ito ay likas sa bawat tao at dapat igalang ng lahat."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-3',
+      week_label: "Linggo 3",
+      title: "Quiz: AP 10 Linggo 3 — Konsepto, Batayan, at Uri ng Karapatang Pantao",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-3-q1",
+                      "question_text": "Alin sa mga sumusunod ang pandaigdigang dokumentong nagsisilbing pamantayan ng lahat ng bansa sa paggalang sa karapatan ng tao?",
+                      "options": [
+                              "Bill of Rights",
+                              "Universal Declaration of Human Rights (UDHR)",
+                              "Philippine Development Plan",
+                              "Freedom of Information"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang UDHR ay pandaigdigang pamantayan para sa karapatang pantao."
+              },
+              {
+                      "id": "ap10-3-q2",
+                      "question_text": "Ano ang tawag sa mga karapatang ipinagkaloob ng Kongreso sa pamamagitan ng batas?",
+                      "options": [
+                              "Natural rights",
+                              "Constitutional rights",
+                              "Statutory rights",
+                              "Sovereign rights"
+                      ],
+                      "correct_index": 2,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang statutory rights ay nililikha at itinatakda ng Kongreso."
+              },
+              {
+                      "id": "ap10-3-q3",
+                      "question_text": "Saan matatagpuan ang Bill of Rights na nagpoprotekta sa mamamayan laban sa pang-aabuso ng kapangyarihan?",
+                      "options": [
+                              "Saligang Batas ng 1987",
+                              "Lokal na ordinansa lamang",
+                              "Kontrata ng pribadong kumpanya",
+                              "Budget ng barangay"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Nakasaad sa Saligang Batas ng 1987 ang Bill of Rights."
+              },
+              {
+                      "id": "ap10-3-q4",
+                      "question_text": "Ano ang tawag sa mga likas na karapatang ipinagkaloob ng Maykapal mula sa pagsilang?",
+                      "options": [
+                              "Statutory rights",
+                              "Natural rights",
+                              "Political rights",
+                              "Judicial rights"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang natural rights ay likas na taglay ng bawat tao."
+              },
+              {
+                      "id": "ap10-3-q5",
+                      "question_text": "Ano ang pangunahing pinagbabatayan ng lahat ng karapatang pantao?",
+                      "options": [
+                              "Kayamanan ng pamilya",
+                              "Dignidad ng tao",
+                              "Kasikatan sa social media",
+                              "Antas ng edukasyon"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang dignidad ng bawat tao ang pundasyon ng karapatang pantao."
+              },
+              {
+                      "id": "ap10-3-q6",
+                      "question_text": "Ipinasa ng Kongreso ang isang bagong batas na nagbibigay ng karagdagang benepisyo sa mga solo parent. Anong uri ng karapatan ang nilikha nito?",
+                      "options": [
+                              "Natural right",
+                              "Statutory right",
+                              "Expatriation right",
+                              "Jus soli right"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Dahil ito ay itinakda ng Kongreso sa pamamagitan ng batas, ito ay statutory right."
+              },
+              {
+                      "id": "ap10-3-q7",
+                      "question_text": "Isang estudyante ang nagsabi na dapat lamang igalang ang karapatan ng mga mayayaman at sikat. Aling prinsipyo ng karapatang pantao ang direktang sinasalungat nito?",
+                      "options": [
+                              "Ang karapatang pantao ay para sa lahat anuman ang katayuan sa buhay, lahi, kasarian, o relihiyon",
+                              "Ang karapatan ay para lamang sa mga bumoto",
+                              "Ang karapatan ay nabibili sa merkado",
+                              "Ang karapatan ay para lang sa dayuhan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Unibersal ang karapatang pantao at hindi nakabatay sa katayuan sa lipunan."
+              },
+              {
+                      "id": "ap10-3-q8",
+                      "question_text": "Bakit mahalaga ang Bill of Rights kahit mayroon nang UDHR?",
+                      "options": [
+                              "Dahil nagbibigay ito ng tiyak at ligal na proteksyon sa loob ng Pilipinas laban sa pang-aabuso ng kapangyarihan",
+                              "Dahil pinapalitan nito ang lahat ng batas sa mundo",
+                              "Dahil tinatanggal nito ang tungkulin ng mamamayan",
+                              "Dahil para lang ito sa mga negosyante"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Pinatitibay ng lokal na Konstitusyon ang mga prinsipyong nakasaad sa pandaigdigang dokumento."
+              },
+              {
+                      "id": "ap10-3-q9",
+                      "question_text": "Paano magkaugnay ang karapatang sibil/politikal at karapatang pang-ekonomiya/panlipunan/pangkultura?",
+                      "options": [
+                              "Pareho silang kailangan upang matamasa nang buo ang dignidad at marangal na pamumuhay",
+                              "Magkasalungat sila at isa lang ang dapat piliin",
+                              "Para sa gobyerno lang ang una at para sa negosyo ang pangalawa",
+                              "Hindi mahalaga ang pangalawang uri"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Hindi kumpleto ang kalayaan kung walang maayos na pamumuhay at dignidad."
+              },
+              {
+                      "id": "ap10-3-q10",
+                      "question_text": "Kung ikaw ay pinagbawalang magsalita sa isang mapayapang talakayan ng paaralan nang walang makatarungang dahilan, anong uri ng karapatan ang dapat mong suriin?",
+                      "options": [
+                              "Constitutional rights (protektado sa ilalim ng Bill of Rights)",
+                              "Taripa sa importasyon",
+                              "Naturalisasyon",
+                              "Expatriation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Nakasaad sa Bill of Rights ng Saligang Batas ang mga pangunahing kalayaang sibil."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l4-pangangalaga",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Human rights advocacy, CHR, human rights defenders, katarungang panlipunan, at rule of law.",
+    accent: "#fb7185",
+    lesson: {
+      id: 'tpl-lesson-ap10-4',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 4",
+      title: "Pangangalaga sa Karapatang Pantao sa Mga Isyung Panlipunan",
+      key_terms: "Human Rights Advocacy, CHR, Human Rights Defenders, Katarungang Panlipunan, Accountability, Rule of Law",
+      content: "• Hindi sapat ang batas kung hindi ito aktibong ipinagtatanggol at isinasabuhay sa pang-araw-araw.\n• Sa Pilipinas, ang Commission on Human Rights (CHR) ang pangunahing ahensyang nagsisiyasat sa mga paglabag sa karapatang pantao.\n• Mahalaga ang human rights defenders, katarungang panlipunan (social justice) para sa bulnerableng sektor, at accountability ng estado.\n• Ang patuloy na edukasyon tungkol sa rule of law ay pumipigil sa diskriminasyon at pang-aabuso.",
+      is_unlocked: false,
+      sort_order: 4,
+      slides: [
+              {
+                      "id": "ap10-4-s1",
+                      "template": "concept",
+                      "title": "Mula sa Batas Patungo sa Gawa",
+                      "subtitle": "Human Rights Advocacy",
+                      "bullets": [
+                              "Ang pag-iral ng batas ay hindi sapat kung hindi ito isinasabuhay at ipinagtatanggol.",
+                              "Ang human rights advocacy ay ginagawa kapwa ng mamamayan at ng mga institusyon.",
+                              "Nakatuon ito sa pagpigil sa diskriminasyon at paglabag sa karapatan."
+                      ]
+              },
+              {
+                      "id": "ap10-4-s2",
+                      "template": "organizer",
+                      "title": "Concept Map: Mga Tagapagtanggol ng Karapatan",
+                      "subtitle": "Institusyon at Mamamayan",
+                      "organizer_center": "Pangangalaga sa Karapatan",
+                      "organizer_nodes": [
+                              {
+                                      "label": "CHR",
+                                      "detail": "Commission on Human Rights — nagsisiyasat ng paglabag sa karapatan."
+                              },
+                              {
+                                      "label": "Human Rights Defenders",
+                                      "detail": "Mga indibidwal at grupong nagtatanggol sa mga naaapi."
+                              },
+                              {
+                                      "label": "Social Justice",
+                                      "detail": "Pantay na pagkakataon at proteksyon para sa bulnerableng sektor."
+                              },
+                              {
+                                      "label": "Accountability",
+                                      "detail": "Pananagutan ng estado at patuloy na edukasyon sa rule of law."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-4-s3",
+                      "template": "comparison",
+                      "title": "Katarungang Panlipunan vs. Diskriminasyon",
+                      "subtitle": "Epekto sa Lipunan",
+                      "comparison_left": {
+                              "heading": "Katarungang Panlipunan",
+                              "points": [
+                                      "Pantay na pagkakataon at proteksyon sa lahat",
+                                      "Pinoprotektahan ang kabataan, kababaihan, at katutubo",
+                                      "Itinataguyod ang dignidad at rule of law"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Diskriminasyon",
+                              "points": [
+                                      "Hindi patas na pagtrato sa bulnerableng sektor",
+                                      "Nagdudulot ng paglabag sa karapatang pantao",
+                                      "Sumisira sa tiwala at kapayapaan sa lipunan"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-4-s4",
+                      "template": "steps",
+                      "title": "Paano Tumugon sa Paglabag?",
+                      "subtitle": "Ligal at Mapayapang Hakbang",
+                      "bullets": [
+                              "Alamin at dokumentuhin ang totoong pangyayari batay sa ebidensya.",
+                              "Idulog o iulat ang posibleng paglabag sa tamang ahensya tulad ng CHR.",
+                              "Suportahan ang mga human rights defenders at bulnerableng sektor.",
+                              "Ipagpatuloy ang edukasyon tungkol sa karapatan at rule of law."
+                      ]
+              },
+              {
+                      "id": "ap10-4-s5",
+                      "template": "concept",
+                      "title": "Bulnerableng Sektor",
+                      "subtitle": "Sino ang Higit na Nangangailangan ng Proteksyon?",
+                      "bullets": [
+                              "Kabataan — proteksyon sa edukasyon at ligtas na paglaki.",
+                              "Kababaihan — pantay na oportunidad at kaligtasan laban sa pang-aabuso.",
+                              "Mga Katutubo — paggalang sa kultura, lupa, at karapatan."
+                      ]
+              },
+              {
+                      "id": "ap10-4-s6",
+                      "template": "callout",
+                      "title": "Diwa ng Katarungan",
+                      "subtitle": "Tandaan",
+                      "callout_text": "Nagiging totoo lamang ang karapatang pantao kapag may accountability ang estado at lakas ng loob ang mamamayang magtanggol sa naaapi."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-4',
+      week_label: "Linggo 4",
+      title: "Quiz: AP 10 Linggo 4 — Pangangalaga sa Karapatang Pantao sa Mga Isyung Panlipunan",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-4-q1",
+                      "question_text": "Aling ahensya sa Pilipinas ang pangunahing nagsisiyasat sa mga paglabag sa karapatang pantao?",
+                      "options": [
+                              "Bureau of Internal Revenue",
+                              "Commission on Human Rights (CHR)",
+                              "Bangko Sentral ng Pilipinas",
+                              "Department of Trade"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang CHR ang pangunahing ahensyang nagsisiyasat ng paglabag sa karapatang pantao."
+              },
+              {
+                      "id": "ap10-4-q2",
+                      "question_text": "Ano ang tawag sa mga indibidwal at organisasyong walang takot na nagtatanggol sa mga naaapi?",
+                      "options": [
+                              "Human rights defenders",
+                              "Tax collectors",
+                              "Passive citizens",
+                              "Exporters"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Sila ang mga aktibong tagapagtanggol ng karapatang pantao."
+              },
+              {
+                      "id": "ap10-4-q3",
+                      "question_text": "Aling konsepto ang naglalayong tiyakin ang pantay na pagkakataon at proteksyon lalo na para sa mga bulnerableng sektor?",
+                      "options": [
+                              "Katarungang panlipunan (social justice)",
+                              "Brain drain",
+                              "Expatriation",
+                              "Misinformation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Pinahahalagahan ng social justice ang proteksyon ng kabataan, kababaihan, at katutubo."
+              },
+              {
+                      "id": "ap10-4-q4",
+                      "question_text": "Alin sa mga sumusunod ang kabilang sa mga bulnerableng sektor na binanggit sa aralin?",
+                      "options": [
+                              "Kabataan, kababaihan, at mga katutubo",
+                              "Mga monopolyo lamang",
+                              "Mga dayuhang turista lamang",
+                              "Mga kontratista lamang"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang mga sektor na ito ay nangangailangan ng karagdagang proteksyon laban sa diskriminasyon."
+              },
+              {
+                      "id": "ap10-4-q5",
+                      "question_text": "Ano ang mahalagang prinsipyo na nagsasaad na may pananagutan ang estado sa kilos nito?",
+                      "options": [
+                              "Accountability",
+                              "Political apathy",
+                              "Quota",
+                              "Taripa"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang accountability ay pagtiyak na nananagot ang estado sa paglabag sa batas."
+              },
+              {
+                      "id": "ap10-4-q6",
+                      "question_text": "Kung may naganap na diskriminasyon laban sa isang katutubong pamayanan sa inyong lugar, bakit mahalagang idulog ito sa CHR?",
+                      "options": [
+                              "Upang maisagawa ang tamang pagsisiyasat at mapanatili ang accountability at rule of law",
+                              "Upang itago ang pangyayari",
+                              "Upang parusahan ang biktima",
+                              "Upang wakasan ang edukasyon sa karapatan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Ang CHR ang tamang institusyon upang magsiyasat ng posibleng paglabag sa karapatan."
+              },
+              {
+                      "id": "ap10-4-q7",
+                      "question_text": "Bakit sinasabing hindi sapat ang pagkakaroon ng magagandang batas lamang?",
+                      "options": [
+                              "Dahil kung walang aktibong pagtatanggol, pananagutan, at edukasyon, maaari pa ring malabag ang mga karapatan",
+                              "Dahil hindi kailangan ang batas",
+                              "Dahil para lang sa papel ang karapatan",
+                              "Dahil mas mabuti ang walang patakaran"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Kailangang isabuhay at bantayan ang batas upang talagang maprotektahan ang tao."
+              },
+              {
+                      "id": "ap10-4-q8",
+                      "question_text": "Paano nakatutulong ang edukasyon tungkol sa rule of law sa pag-iwas sa pang-aabuso?",
+                      "options": [
+                              "Nabibigyan nito ng kaalaman ang mamamayan kung ano ang kanilang karapatan at paano ito ligal na ipaglaban",
+                              "Pinipilit nitong manahimik ang lahat",
+                              "Nililimitahan nito ang karapatan ng kabataan",
+                              "Pinapawalang-bisa nito ang CHR"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Ang mamamayang may kaalaman sa batas ay mas handang pumigil sa diskriminasyon."
+              },
+              {
+                      "id": "ap10-4-q9",
+                      "question_text": "Isang student group ang nagtuturo sa komunidad tungkol sa karapatan ng kabataan at kababaihan. Aling gawain ang kanilang isinasagawa?",
+                      "options": [
+                              "Human rights advocacy",
+                              "Expatriation",
+                              "Fiscalizing ng buwis",
+                              "Importasyon"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Ang pagpapalaganap at pagsusulong ng karapatang pantao ay human rights advocacy."
+              },
+              {
+                      "id": "ap10-4-q10",
+                      "question_text": "Ano ang pinakamabuting tugon kung ang isang bulnerableng sektor ay hindi nabibigyan ng pantay na pagkakataon sa paaralan?",
+                      "options": [
+                              "Isulong ang katarungang panlipunan sa pamamagitan ng pantay na polisiya at paggalang sa dignidad",
+                              "Balewalain dahil hindi ka apektado",
+                              "Gawing biro sa social media",
+                              "Pagsabihan silang umalis na lang"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Pinapantay ng social justice ang oportunidad para walang mapag-iwanan."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l5-global",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Globalisasyon, pandaigdigang pagkamamamayan, statelessness, OFWs, brain drain, at kultural na pagkakakilanlan.",
+    accent: "#f59e0b",
+    lesson: {
+      id: 'tpl-lesson-ap10-5',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 5",
+      title: "Mga Isyu sa Pagkakakilanlan, Pagkamamamayan, at Globalisasyon",
+      key_terms: "Globalisasyon, Global Citizenship, Statelessness, OFWs, Brain Drain, Kultural na Pagkakakilanlan",
+      content: "• Ang globalisasyon ay nagdudulot ng mas malalim na ugnayan ng mga bansa at nagbubunga ng pandaigdigang pagkamamamayan (global citizenship).\n• Isang seryosong hamon ang statelessness — pagiging hindi kinikilala bilang mamamayan ng anumang estado.\n• Ang migrasyon at mga OFWs ay nag-aambag sa ekonomiya ngunit may hamon din ng brain drain.\n• Mahalagang mapangalagaan ang kultural na pagkakakilanlan sa gitna ng impluwensyang banyaga.",
+      is_unlocked: false,
+      sort_order: 5,
+      slides: [
+              {
+                      "id": "ap10-5-s1",
+                      "template": "concept",
+                      "title": "Pandaigdigang Pagkamamamayan",
+                      "subtitle": "Global Citizenship",
+                      "bullets": [
+                              "Nagmula sa mas malalim na ugnayan ng mga bansa dulot ng globalisasyon.",
+                              "Malasakit at pananagutan hindi lang sa sariling bansa kundi sa buong sangkatauhan.",
+                              "Pagiging bukas sa ibang kultura habang pinananatili ang sariling identidad."
+                      ]
+              },
+              {
+                      "id": "ap10-5-s2",
+                      "template": "organizer",
+                      "title": "Concept Map: Hamon ng Globalisasyon",
+                      "subtitle": "Mga Isyung Dapat Suriin",
+                      "organizer_center": "Globalisasyon & Migrasyon",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Global Citizenship",
+                                      "detail": "Malasakit at pananagutan para sa buong sangkatauhan."
+                              },
+                              {
+                                      "label": "Statelessness",
+                                      "detail": "Taong hindi kinikilala bilang mamamayan ng anumang estado."
+                              },
+                              {
+                                      "label": "Brain Drain",
+                                      "detail": "Pag-alis ng mga propesyonal patungo sa ibang bansa."
+                              },
+                              {
+                                      "label": "Kultura & OFWs",
+                                      "detail": "Ambag sa ekonomiya habang pinananatili ang identidad."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-5-s3",
+                      "template": "comparison",
+                      "title": "Oportunidad vs. Hamon ng Migrasyon",
+                      "subtitle": "Kalagayan ng mga OFW",
+                      "comparison_left": {
+                              "heading": "Ambag & Oportunidad",
+                              "points": [
+                                      "Malaking ambag sa ekonomiya ng bansa (OFWs)",
+                                      "Mas malawak na karanasan at ugnayang pandaigdig",
+                                      "Palitan ng kaalaman at kasanayan"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Mga Hamon",
+                              "points": [
+                                      "Brain drain o kakulangan ng propesyonal sa loob ng bansa",
+                                      "Paglayo sa pamilya at panganib sa ibang bansa",
+                                      "Pananatili ng kultural na pagkakakilanlan"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-5-s4",
+                      "template": "concept",
+                      "title": "Ano ang Statelessness?",
+                      "subtitle": "Malaking Hamon sa Karapatan",
+                      "bullets": [
+                              "Kalagayan ng isang tao na hindi kinikilala bilang mamamayan ng anumang estado.",
+                              "Dahil walang estado na kumikilala, nahihirapang makakuha ng pangunahing karapatan at serbisyo.",
+                              "Ipinapakita nito kung gaano kahalaga ang malinaw na ligal na pagkamamamayan."
+                      ]
+              },
+              {
+                      "id": "ap10-5-s5",
+                      "template": "steps",
+                      "title": "Pagiging Responsableng Global Citizen",
+                      "subtitle": "Balanseng Pananaw",
+                      "bullets": [
+                              "Pahalagahan at ipagmalaki ang sariling wika at kulturang Pilipino.",
+                              "Igalang ang kultura at karapatan ng ibang bansa.",
+                              "Unawain ang kontribusyon at sakripisyo ng mga OFW.",
+                              "Makiisa sa mga pandaigdigang solusyon para sa sangkatauhan."
+                      ]
+              },
+              {
+                      "id": "ap10-5-s6",
+                      "template": "callout",
+                      "title": "Pangunahing Aral",
+                      "subtitle": "Identidad sa Gitna ng Globalisasyon",
+                      "callout_text": "Ang tunay na global citizen ay may malasakit sa mundo nang hindi nawawala ang pagmamahal at pagkakakilanlan bilang Pilipino."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-5',
+      week_label: "Linggo 5",
+      title: "Quiz: AP 10 Linggo 5 — Mga Isyu sa Pagkakakilanlan, Pagkamamamayan, at Globalisasyon",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-5-q1",
+                      "question_text": "Ano ang tawag sa pagkakaroon ng malasakit at pananagutan hindi lamang sa sariling bansa kundi sa buong sangkatauhan?",
+                      "options": [
+                              "Statelessness",
+                              "Global citizenship",
+                              "Expatriation",
+                              "Political apathy"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang global citizenship ay pandaigdigang pagkamamamayan."
+              },
+              {
+                      "id": "ap10-5-q2",
+                      "question_text": "Ano ang kalagayan ng isang tao na hindi kinikilala bilang mamamayan ng anumang estado?",
+                      "options": [
+                              "Dual citizenship",
+                              "Statelessness",
+                              "Naturalisasyon",
+                              "Brain drain"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Nawawalan ng pormal na pagkilala ng estado ang taong stateless."
+              },
+              {
+                      "id": "ap10-5-q3",
+                      "question_text": "Ano ang tawag sa pag-alis ng mga propesyonal patungo sa ibang bansa?",
+                      "options": [
+                              "Brain drain",
+                              "Referendum",
+                              "Bolunterismo",
+                              "Statutory right"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang brain drain ay paglisan ng mga bihasang manggagawa at propesyonal."
+              },
+              {
+                      "id": "ap10-5-q4",
+                      "question_text": "Sino ang malaking sektor ng migrante na nag-aambag sa ekonomiya ng Pilipinas?",
+                      "options": [
+                              "Overseas Filipino Workers (OFWs)",
+                              "Stateless persons",
+                              "Foreign diplomats",
+                              "Local tourists"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Malaki ang ambag ng mga OFW sa ekonomiya ng bansa."
+              },
+              {
+                      "id": "ap10-5-q5",
+                      "question_text": "Ano ang prosesong nagdudulot ng mas malalim na ugnayan sa pagitan ng mga bansa?",
+                      "options": [
+                              "Globalisasyon",
+                              "Isolationism",
+                              "Expatriation",
+                              "Disinformation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Pinag-uugnay ng globalisasyon ang mga bansa sa ekonomiya, kultura, at lipunan."
+              },
+              {
+                      "id": "ap10-5-q6",
+                      "question_text": "Bakit itinuturing na seryosong banta sa karapatang pantao ang statelessness?",
+                      "options": [
+                              "Dahil kung walang bansang kumikilala sa tao, nahihirapan siyang maprotektahan ng batas at makakuha ng serbisyo",
+                              "Dahil nagbibigay ito ng dalawang pasaporte",
+                              "Dahil pinapalakas nito ang brain drain",
+                              "Dahil wala itong epekto sa buhay ng tao"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Nakasalalay ang proteksyon ng karapatan sa malinaw na ugnayan ng indibidwal at estado."
+              },
+              {
+                      "id": "ap10-5-q7",
+                      "question_text": "Maraming nars at inhinyero ang lumilipat sa ibang bansa para sa mas mataas na sahod. Paano ito nagdudulot ng dalawang magkaibang epekto sa Pilipinas?",
+                      "options": [
+                              "Nakakatulong ang OFWs sa ekonomiya, ngunit nagkakaroon din ng brain drain sa mahahalagang lokal na sektor",
+                              "Wala itong naidudulot na kahit ano",
+                              "Puro pinsala lang at walang benepisyo",
+                              "Pinipigilan nito ang globalisasyon"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Magkasabay ang benepisyo ng remittance at ang kakulangan ng propesyonal sa loob ng bansa."
+              },
+              {
+                      "id": "ap10-5-q8",
+                      "question_text": "Paano mapangangalagaan ng kabataang Pilipino ang kultural na pagkakakilanlan habang nakikipag-ugnayan sa ibang kultura online?",
+                      "options": [
+                              "Sa pagpapahalaga sa sariling wika at tradisyon habang magalang na nakikilahok sa pandaigdigang diskurso",
+                              "Sa paglimot sa sariling kultura",
+                              "Sa pag-iwas sa lahat ng dayuhang ideya",
+                              "Sa pangungutya ng ibang bansa"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Balanseng identidad ang tatak ng isang responsableng global citizen."
+              },
+              {
+                      "id": "ap10-5-q9",
+                      "question_text": "Aling aksyon ng pamahalaan ang makababawas sa brain drain nang hindi pinipigilan ang karapatang maglakbay ng mamamayan?",
+                      "options": [
+                              "Pagpapabuti ng sahod, oportunidad, at kondisyon sa trabaho para sa mga propesyonal sa bansa",
+                              "Pagbabawal sa lahat ng OFW na lumabas",
+                              "Pagputol ng ugnayan sa ibang bansa",
+                              "Pagtaas ng buwis sa mga nars"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Kung maganda ang oportunidad sa loob ng bansa, mas pipiliin ng marami na manatili."
+              },
+              {
+                      "id": "ap10-5-q10",
+                      "question_text": "Paano mo maipapakita ang global citizenship bilang Grade 10 student?",
+                      "options": [
+                              "Pagsali sa mga gawaing may malasakit sa kalikasan, kapwa, at kultura ng Pilipinas at ng mundo",
+                              "Pagpapakalat ng stereotyping laban sa ibang lahi",
+                              "Pagwawalang-bahala sa isyung pandaigdig",
+                              "Pagtalikod sa sariling komunidad"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Nagsisimula ang pandaigdigang malasakit sa responsableng kilos sa sariling pamayanan."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l6-hamon",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Digital citizenship, misinformation vs disinformation, political apathy, kahirapan, at media literacy.",
+    accent: "#ec4899",
+    lesson: {
+      id: 'tpl-lesson-ap10-6',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 6",
+      title: "Mga Hamon sa Pagkamamamayan sa Makabagong Panahon",
+      key_terms: "Digital Citizenship, Misinformation, Disinformation, Political Apathy, Media and Information Literacy",
+      content: "• Kabilang sa makabagong hamon ang digital citizenship — mapanagutan at etikal na paggamit ng teknolohiya at internet.\n• Lumalaganap ang misinformation (maling impormasyon) at disinformation (sadyang panlilinlang).\n• Ang political apathy (kawalan ng pakialam sa politika/lipunan) at kahirapan ay hadlang sa ganap na pagkamamamayan.\n• Kailangan ang media and information literacy at kamalayang pansibiko upang malampasan ito.",
+      is_unlocked: false,
+      sort_order: 6,
+      slides: [
+              {
+                      "id": "ap10-6-s1",
+                      "template": "concept",
+                      "title": "Digital Citizenship",
+                      "subtitle": "Responsableng Paggamit ng Internet",
+                      "bullets": [
+                              "Tumutukoy sa mapanagutan at etikal na paggamit ng teknolohiya at internet.",
+                              "Kasama rito ang paggalang sa kapwa online at pag-iwas sa maling impormasyon.",
+                              "Sa panahon ngayon, ang kilos online ay may totoong epekto sa lipunan."
+                      ]
+              },
+              {
+                      "id": "ap10-6-s2",
+                      "template": "comparison",
+                      "title": "Misinformation vs. Disinformation",
+                      "subtitle": "Suriin Bago Mag-share",
+                      "comparison_left": {
+                              "heading": "Misinformation",
+                              "points": [
+                                      "Maling impormasyon na naipakalat nang hindi sinasadya",
+                                      "Madalas galing sa maling pagkaunawa o hindi pag-verify",
+                                      "Nakasisira pa rin sa tamang pagpapasya ng publiko"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Disinformation",
+                              "points": [
+                                      "Sadyang panlilinlang o pagpapakalat ng kasinungalingan",
+                                      "May malinaw na layuning manlinlang o manipulahin ang tao",
+                                      "Banta sa tiwala at demokrasya"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-6-s3",
+                      "template": "organizer",
+                      "title": "Concept Map: Makabagong Hamon",
+                      "subtitle": "Mga Hadlang sa Pagkamamamayan",
+                      "organizer_center": "Mga Hamon Ngayon",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Maling Impormasyon",
+                                      "detail": "Misinformation at disinformation na sumisira sa pagpapasya."
+                              },
+                              {
+                                      "label": "Political Apathy",
+                                      "detail": "Kawalan ng pakialam at interes sa usaping panlipunan."
+                              },
+                              {
+                                      "label": "Kahirapan",
+                                      "detail": "Hadlang upang ganap na matamasa ang mga karapatan."
+                              },
+                              {
+                                      "label": "Media Literacy",
+                                      "detail": "Kasanayang magsuri ng pinagmulan at katotohanan ng balita."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-6-s4",
+                      "template": "steps",
+                      "title": "4 na Hakbang ng Media & Info Literacy",
+                      "subtitle": "Bago Magbahagi Online",
+                      "bullets": [
+                              "Tukuyin ang pinagmulan (source) at kung mapagkakatiwalaan ba ito.",
+                              "Basahin ang buong nilalaman, hindi lang ang headline.",
+                              "Ihambing sa ibang lehitimong balita o opisyal na ulat.",
+                              "Magpasya nang responsable: huwag mag-share kung hindi tiyak ang katotohanan."
+                      ]
+              },
+              {
+                      "id": "ap10-6-s5",
+                      "template": "concept",
+                      "title": "Bakit Mapanganib ang Political Apathy?",
+                      "subtitle": "Hamon sa Demokrasya",
+                      "bullets": [
+                              "Kawalan ng interes o pakialam ng mamamayan sa mga isyung pampolitika at panlipunan.",
+                              "Kapag walang nakikialam, mas madaling magkaroon ng pang-aabuso o maling desisyon.",
+                              "Kailangan ang patuloy na kamalayang pansibiko kahit ng kabataan."
+                      ]
+              },
+              {
+                      "id": "ap10-6-s6",
+                      "template": "callout",
+                      "title": "Digital na Pananagutan",
+                      "subtitle": "Paalala",
+                      "callout_text": "Isang click lang ang kailangan upang kumalat ang kasinungalingan—at isang mapanuring isip lang ang kailangan upang pigilan ito."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-6',
+      week_label: "Linggo 6",
+      title: "Quiz: AP 10 Linggo 6 — Mga Hamon sa Pagkamamamayan sa Makabagong Panahon",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-6-q1",
+                      "question_text": "Ano ang tawag sa mapanagutan at etikal na paggamit ng teknolohiya at internet?",
+                      "options": [
+                              "Digital citizenship",
+                              "Political apathy",
+                              "Brain drain",
+                              "Expatriation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Tumutukoy ang digital citizenship sa etikal na asal at pananagutan online."
+              },
+              {
+                      "id": "ap10-6-q2",
+                      "question_text": "Alin sa mga sumusunod ang sadyang panlilinlang o pagpapakalat ng maling impormasyon?",
+                      "options": [
+                              "Media literacy",
+                              "Disinformation",
+                              "Bolunterismo",
+                              "Statutory right"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] May malinaw na layuning manlinlang ang disinformation."
+              },
+              {
+                      "id": "ap10-6-q3",
+                      "question_text": "Ano ang tawag sa kawalan ng pakialam at interes ng mamamayan sa mga usaping pampolitika at panlipunan?",
+                      "options": [
+                              "Political apathy",
+                              "Global citizenship",
+                              "Transparency",
+                              "Social justice"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang political apathy ay kawalan ng pakikialam sa usaping bayan."
+              },
+              {
+                      "id": "ap10-6-q4",
+                      "question_text": "Aling kasanayan ang pangunahing kailangan upang labanan ang misinformation at disinformation?",
+                      "options": [
+                              "Media and information literacy",
+                              "Expatriation",
+                              "Diskriminasyon",
+                              "Katiwalian"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Tinuturuan tayo ng media literacy na magsuri ng katotohanan ng impormasyon."
+              },
+              {
+                      "id": "ap10-6-q5",
+                      "question_text": "Bukod sa maling impormasyon at apathy, ano pang panlipunang suliranin ang hadlang upang lubos na matamasa ang karapatan?",
+                      "options": [
+                              "Kahirapan at hindi pagkakapantay-pantay",
+                              "Sobrang bolunterismo",
+                              "Malakas na edukasyon",
+                              "Transparency"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Nililimitahan ng kahirapan at hindi pagkakapantay-pantay ang kakayahang matamasa ang karapatan."
+              },
+              {
+                      "id": "ap10-6-q6",
+                      "question_text": "Isang estudyante ang nag-share ng lumang larawan ng baha akala niya ay nangyari ngayon dahil hindi niya binasa ang petsa. Ano ang tawag dito?",
+                      "options": [
+                              "Misinformation",
+                              "Disinformation",
+                              "Political apathy",
+                              "Whistleblowing"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Maling impormasyon ito na kumalat nang walang intensyong manlinlang."
+              },
+              {
+                      "id": "ap10-6-q7",
+                      "question_text": "May isang account na sadyang nag-edit ng video upang siraan ang isang kandidato bago ang eleksyon. Bakit ito banta sa pagkamamamayan?",
+                      "options": [
+                              "Dahil ito ay disinformation na sumisira sa kakayahan ng botante na gumawa ng tamang pagpapasya",
+                              "Dahil nagpapakita ito ng transparency",
+                              "Dahil tumutulong ito sa media literacy",
+                              "Dahil nagpapalakas ito ng katarungan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Nililinlang ng disinformation ang publiko at pinahihina ang malayang pagpili."
+              },
+              {
+                      "id": "ap10-6-q8",
+                      "question_text": "Paano nagkakaugnay ang kahirapan at ang kakayahan ng mamamayang makilahok sa lipunan?",
+                      "options": [
+                              "Kapag hirap matugunan ang pangunahing pangangailangan, nagiging mas mahirap matamasa ang edukasyon, impormasyon, at karapatan",
+                              "Mas madaling makaboto kapag walang impormasyon",
+                              "Walang epekto ang kahirapan sa karapatan",
+                              "Pinipigil ng kahirapan ang lahat ng batas"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Ang hindi pagkakapantay-pantay ay lumilikha ng hadlang sa pantay na pakikilahok."
+              },
+              {
+                      "id": "ap10-6-q9",
+                      "question_text": "Sinabi ng iyong kaibigan: 'Wala namang mangyayari kahit makialam ako sa barangay.' Ano ang pinakamahusay na tugon upang labanan ang political apathy?",
+                      "options": [
+                              "Ipaalala na ang maliliit na boses at aktibong pakikilahok ng kabataan ay may tunay na epekto sa desisyon ng komunidad",
+                              "Sumang-ayon na huwag nang makialam",
+                              "Umalis sa grupo at huwag makipag-usap",
+                              "Magpakalat na lang ng reklamo nang walang solusyon"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Pinapalis ng kamalayang pansibiko ang kawalan ng pakialam."
+              },
+              {
+                      "id": "ap10-6-q10",
+                      "question_text": "Bago mag-repost ng nakakagulat na balita tungkol sa suspensyon ng klase, ano ang unang dapat gawin ng isang digital citizen?",
+                      "options": [
+                              "I-verify muna sa opisyal na anunsyo ng paaralan o LGU at suriin ang source",
+                              "I-share agad para ikaw ang una",
+                              "Magdagdag ng sariling hula sa caption",
+                              "I-tag ang lahat ng kaklase nang walang check"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Ang verification ang pinakapraktikal na hakbang ng media and information literacy."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l7-politikal",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Pagboto (suffrage), matalinong pagboto, inisyatiba, referendum, partidong politikal, protesta, at petisyon.",
+    accent: "#22d3ee",
+    lesson: {
+      id: 'tpl-lesson-ap10-7',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 7",
+      title: "Politikal na Pakikilahok ng Mamamayan",
+      key_terms: "Pagboto (Suffrage), Matalinong Pagboto, Inisyatiba, Referendum, Partidong Politikal, Petisyon",
+      content: "• Ang pagboto (suffrage) ang pinakapayak at pinakamahalagang halimbawa ng politikal na pakikilahok.\n• Isinusulong ang matalinong pagboto: pagpili batay sa kakayahan, integridad, at plataporma (hindi kasikatan o panunuhol).\n• Kasama rin ang inisyatiba at referendum kung saan direktang nagmumungkahi o nagpapasya ang mamamayan sa batas.\n• Lehitimong paraan din ang partidong politikal, mapayapang pagpupulong/protesta, at petisyon.",
+      is_unlocked: false,
+      sort_order: 7,
+      slides: [
+              {
+                      "id": "ap10-7-s1",
+                      "template": "concept",
+                      "title": "Pagboto (Suffrage)",
+                      "subtitle": "Pundasyon ng Demokrasya",
+                      "bullets": [
+                              "Pinakapayak at pinakamahalagang halimbawa ng politikal na pakikilahok.",
+                              "Sa pamamagitan ng boto, pinipili ng mamamayan ang mga pinuno ng pamahalaan.",
+                              "Karapatan itong may katumbas na mabigat na pananagutan sa kinabukasan."
+                      ]
+              },
+              {
+                      "id": "ap10-7-s2",
+                      "template": "comparison",
+                      "title": "Matalinong Pagboto vs. Maling Pamantayan",
+                      "subtitle": "Gabay sa Pagpili",
+                      "comparison_left": {
+                              "heading": "Matalinong Pagboto",
+                              "points": [
+                                      "Batay sa kakayahan at karanasan",
+                                      "May malinaw na integridad at katapatan",
+                                      "Sinusuri ang plataporma at plano"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Maling Pamantayan",
+                              "points": [
+                                      "Pagpili dahil lamang sa kasikatan",
+                                      "Pagpapadala sa panunuhol o vote-buying",
+                                      "Walang pagsusuri sa track record"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-7-s3",
+                      "template": "organizer",
+                      "title": "Concept Map: Iba’t Ibang Paraan ng Pakikilahok",
+                      "subtitle": "Higit Pa sa Araw ng Eleksyon",
+                      "organizer_center": "Politikal na Pakikilahok",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Pagboto (Suffrage)",
+                                      "detail": "Pagpili ng mga halal na pinuno ng bansa."
+                              },
+                              {
+                                      "label": "Inisyatiba & Referendum",
+                                      "detail": "Direktang pagmumungkahi o pagpapasya sa mga batas."
+                              },
+                              {
+                                      "label": "Partidong Politikal",
+                                      "detail": "Pakikiisa sa mga organisadong adbokasiya at plataporma."
+                              },
+                              {
+                                      "label": "Protesta & Petisyon",
+                                      "detail": "Mapayapang pagpapaabot ng boses, hinaing, at suhestiyon."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-7-s4",
+                      "template": "steps",
+                      "title": "Paano Maging Matalinong Botante?",
+                      "subtitle": "4 na Hakbang",
+                      "bullets": [
+                              "Alamin ang mga isyu at pangangailangan ng komunidad at bansa.",
+                              "Basahin at ihambing ang plataporma ng bawat kandidato.",
+                              "Suriin ang kanilang integridad, kakayahan, at nakaraang serbisyo.",
+                              "Tanggihan ang panunuhol at bumoto ayon sa konsensya."
+                      ]
+              },
+              {
+                      "id": "ap10-7-s5",
+                      "template": "concept",
+                      "title": "Mapayapang Pagpapahayag",
+                      "subtitle": "Lehitimong Boses ng Taumbayan",
+                      "bullets": [
+                              "Ang mapayapang pagpupulong at protesta ay lehitimong paraan ng pagpaparating ng hinaing.",
+                              "Ang pagsusulat ng petisyon ay pormal na paraan upang maghain ng suhestiyon.",
+                              "Pinatatatag nito ang ugnayan ng mamamayan at pamahalaan."
+                      ]
+              },
+              {
+                      "id": "ap10-7-s6",
+                      "template": "callout",
+                      "title": "Kapangyarihan ng Boto",
+                      "subtitle": "Tandaan",
+                      "callout_text": "Ang isang matalinong boto ay hindi lamang pumipili ng tao—pinipili nito ang direksyon at kinabukasan ng buong bansa."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-7',
+      week_label: "Linggo 7",
+      title: "Quiz: AP 10 Linggo 7 — Politikal na Pakikilahok ng Mamamayan",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-7-q1",
+                      "question_text": "Ano ang tawag sa karapatan at proseso ng pagpili ng mga mamamayan sa mga pinuno ng pamahalaan?",
+                      "options": [
+                              "Naturalisasyon",
+                              "Pagboto (suffrage)",
+                              "Brain drain",
+                              "Fiscalizing"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang suffrage o pagboto ang pangunahing halimbawa ng politikal na pakikilahok."
+              },
+              {
+                      "id": "ap10-7-q2",
+                      "question_text": "Alin sa mga sumusunod ang dapat maging batayan ng matalinong pagboto?",
+                      "options": [
+                              "Kasikatan at panunuhol",
+                              "Kakayahan, integridad, at plataporma",
+                              "Laki ng poster",
+                              "Pera na ipinamigay"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Kakayahan, integridad, at plataporma ang tamang pamantayan sa pagpili."
+              },
+              {
+                      "id": "ap10-7-q3",
+                      "question_text": "Alin ang dalawang mekanismo kung saan direktang nakapagmumungkahi o nakapagpapasya ang mamamayan sa mga batas?",
+                      "options": [
+                              "Inisyatiba at referendum",
+                              "Import at export",
+                              "Jus sanguinis at jus soli",
+                              "Taripa at kota"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Pinahihintulutan ng inisyatiba at referendum ang direktang partisipasyon sa batas."
+              },
+              {
+                      "id": "ap10-7-q4",
+                      "question_text": "Alin sa mga sumusunod ang HINDI lehitimong paraan ng politikal na pakikilahok?",
+                      "options": [
+                              "Pagsusulat ng petisyon",
+                              "Mapayapang pagpupulong at protesta",
+                              "Pagbebenta ng boto",
+                              "Pagsali sa partidong politikal"
+                      ],
+                      "correct_index": 2,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang pagbebenta ng boto o panunuhol ay labag sa diwa ng matalinong pagboto."
+              },
+              {
+                      "id": "ap10-7-q5",
+                      "question_text": "Ano ang layunin ng pagsusulat ng petisyon?",
+                      "options": [
+                              "Maiparating sa pamahalaan ang boses, hinaing, at suhestiyon ng taumbayan",
+                              "Magpakalat ng disinformation",
+                              "Iwasan ang responsibilidad",
+                              "Itago ang badyet"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Isa itong pormal at mapayapang paraan ng pakikilahok."
+              },
+              {
+                      "id": "ap10-7-q6",
+                      "question_text": "May kandidatong nag-aalok ng pera sa inyong lugar kapalit ng boto. Bakit nakakasira ito sa demokrasya?",
+                      "options": [
+                              "Pinapalit nito ang panunuhol sa tunay na kakayahan, integridad, at plataporma bilang batayan ng pamumuno",
+                              "Nakakatulong ito sa malayang eleksyon",
+                              "Nagpapalakas ito ng transparency",
+                              "Wala itong epekto sa kalidad ng lider"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Kapag binili ang boto, nawawala ang pananagutan ng pinuno sa mamamayan."
+              },
+              {
+                      "id": "ap10-7-q7",
+                      "question_text": "Paano nagiging halimbawa ng direktang demokrasya ang inisyatiba at referendum?",
+                      "options": [
+                              "Dahil hindi lang iniaasa sa halal na opisyal; mismong mamamayan ang nagmumungkahi o nagpapasya sa batas",
+                              "Dahil dayuhan ang gumagawa ng batas",
+                              "Dahil tinatanggal nito ang pagboto",
+                              "Dahil para lang ito sa pribadong kumpanya"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Direktang nakikilahok ang taumbayan sa prosesong pambatasan."
+              },
+              {
+                      "id": "ap10-7-q8",
+                      "question_text": "Gusto ng mga estudyante at magulang na magkaroon ng ligtas na tawiran sa tapat ng paaralan. Aling lehitimong hakbang ang pinakaangkop?",
+                      "options": [
+                              "Pagsusulat ng petisyon at pakikipagdayalogo sa lokal na pamahalaan",
+                              "Pagwasak sa ari-arian ng paaralan",
+                              "Pagpapakalat ng maling balita",
+                              "Hindi na lang pagpasok sa klase"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Pormal at epektibo ang petisyon upang iparating ang konkretong pangangailangan."
+              },
+              {
+                      "id": "ap10-7-q9",
+                      "question_text": "Bakit mahalaga ang mapayapang protesta sa isang demokratikong bansa?",
+                      "options": [
+                              "Nagsisilbi itong lehitimong daluyan upang iparating ang hinaing at panagutin ang pamahalaan nang walang karahasan",
+                              "Upang magdulot ng kaguluhan",
+                              "Upang alisin ang karapatan ng iba",
+                              "Upang palitan ang Konstitusyon sa dahas"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Pinangangalagaan ng mapayapang pagpapahayag ang boses ng mamamayan."
+              },
+              {
+                      "id": "ap10-7-q10",
+                      "question_text": "Hindi ka pa nasa edad para bumoto. Aling kilos ang nagpapakita pa rin ng politikal na pakikilahok?",
+                      "options": [
+                              "Pagiging mapanuri sa isyu, pagdalo sa talakayan, at pagsuporta sa mapayapang adbokasiya o petisyon",
+                              "Pagsasabi na wala kang pakialam hanggang tumanda",
+                              "Pagpapakalat ng tsismis tungkol sa kandidato",
+                              "Pagtanggi sa pag-aaral ng sibika"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Hindi lang sa halalan nagsisimula ang aktibong pakikilahok ng kabataan."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l8-civil",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Civil society, NGOs vs POs, grassroots mobilization, advocacy, fiscalizing, at community organizing.",
+    accent: "#10b981",
+    lesson: {
+      id: 'tpl-lesson-ap10-8',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 8",
+      title: "Papel ng Civil Society, NGOs, at People’s Organizations",
+      key_terms: "Civil Society, NGOs, People’s Organizations (POs), Grassroots Mobilization, Advocacy, Fiscalizing",
+      content: "• Ang civil society ay sektor ng lipunan na hiwalay sa estado at pamilihan, na itinatag ng mga mamamayan para sa kabutihang panlahat.\n• Dalawang pangunahing bahagi: Non-Governmental Organizations (NGOs) at People’s Organizations (POs).\n• Mahalagang papel: grassroots mobilization, advocacy ng polisiya, fiscalizing (pagbabantay sa paggastos ng gobyerno), at community organizing.\n• Nagbubunga ito ng tunay na empowerment ng mamamayan.",
+      is_unlocked: false,
+      sort_order: 8,
+      slides: [
+              {
+                      "id": "ap10-8-s1",
+                      "template": "concept",
+                      "title": "Ano ang Civil Society?",
+                      "subtitle": "Higit Pa sa Halalan",
+                      "bullets": [
+                              "Sektor ng lipunan na hiwalay sa estado at pamilihan.",
+                              "Binubuo ng mga samahang itinatag ng mamamayan para sa kabutihang panlahat.",
+                              "Ipinapakita nito na hindi nagtatapos sa araw ng eleksyon ang tungkulin ng mamamayan."
+                      ]
+              },
+              {
+                      "id": "ap10-8-s2",
+                      "template": "comparison",
+                      "title": "NGOs vs. People’s Organizations (POs)",
+                      "subtitle": "Dalawang Haligi ng Civil Society",
+                      "comparison_left": {
+                              "heading": "NGOs",
+                              "points": [
+                                      "Non-Governmental Organizations (pribadong organisasyon)",
+                                      "Nagbibigay ng serbisyo, pagsasanay, at adbokasiya",
+                                      "Halimbawa: kalikasan, kalusugan, edukasyon"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "People’s Organizations (POs)",
+                              "points": [
+                                      "Binubuo mismo ng miyembro ng isang komunidad o sektor",
+                                      "Halimbawa: samahan ng mga magsasaka at mangingisda",
+                                      "Ipinaglalaban ang sariling interes at kapakanan ng sektor"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-8-s3",
+                      "template": "organizer",
+                      "title": "Concept Map: 4 na Papel ng Civil Society",
+                      "subtitle": "Tungo sa Empowerment",
+                      "organizer_center": "Civil Society",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Grassroots Mobilization",
+                                      "detail": "Pagpapakilos ng mamamayan mula sa ibaba."
+                              },
+                              {
+                                      "label": "Advocacy",
+                                      "detail": "Pagsusulong ng makabuluhang polisiya at batas."
+                              },
+                              {
+                                      "label": "Fiscalizing",
+                                      "detail": "Pagbabantay sa paggastos at badyet ng pamahalaan."
+                              },
+                              {
+                                      "label": "Community Organizing",
+                                      "detail": "Pagpapatatag ng samahan tungo sa empowerment."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-8-s4",
+                      "template": "steps",
+                      "title": "Paano Gumagana ang Empowerment?",
+                      "subtitle": "Mula Samahan Patungong Pagbabago",
+                      "bullets": [
+                              "Magtipon at mag-organisa ng mga miyembro ng komunidad (community organizing).",
+                              "Pakilusin ang mamamayan mula sa ibaba (grassroots mobilization).",
+                              "Isulong ang mga polisiyang makabubuti sa sektor (advocacy).",
+                              "Bantayan ang tamang paggamit ng pondo ng bayan (fiscalizing)."
+                      ]
+              },
+              {
+                      "id": "ap10-8-s5",
+                      "template": "concept",
+                      "title": "Bakit Kailangan ang Fiscalizing?",
+                      "subtitle": "Pagbabantay sa Pondo",
+                      "bullets": [
+                              "Tumutukoy sa mapagmatyag na pagbabantay sa paggastos ng pamahalaan.",
+                              "Nakakatulong ito upang mabawasan ang pag-aaksaya at katiwalian.",
+                              "Pinapalakas nito ang transparency at tiwala sa lokal na proyekto."
+                      ]
+              },
+              {
+                      "id": "ap10-8-s6",
+                      "template": "callout",
+                      "title": "Lakas ng Sama-Samang Pagkilos",
+                      "subtitle": "Tandaan",
+                      "callout_text": "Kapag nagkakaisa ang mamamayan sa pamamagitan ng NGOs at POs, mas nagiging malakas ang boses ng komunidad sa paghubog ng lipunan."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-8',
+      week_label: "Linggo 8",
+      title: "Quiz: AP 10 Linggo 8 — Papel ng Civil Society, NGOs, at People’s Organizations",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-8-q1",
+                      "question_text": "Alin sa mga sumusunod ang tumutukoy sa sektor ng lipunan na hiwalay sa estado at pamilihan para sa kabutihang panlahat?",
+                      "options": [
+                              "Civil society",
+                              "Central bank",
+                              "Foreign trade",
+                              "Statutory sector"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Binubuo ng mga samahan ng mamamayan ang civil society."
+              },
+              {
+                      "id": "ap10-8-q2",
+                      "question_text": "Ano ang pagkakaiba ng NGO sa PO?",
+                      "options": [
+                              "Ang NGO ay pribadong organisasyon para sa serbisyo at adbokasiya; ang PO ay binubuo mismo ng miyembro ng sektor o komunidad",
+                              "Pareho silang ahensya ng gobyerno",
+                              "Ang PO ay para lang sa negosyante",
+                              "Walang papel ang NGO sa kalikasan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Magkaiba sila sa komposisyon at tuon ng organisasyon."
+              },
+              {
+                      "id": "ap10-8-q3",
+                      "question_text": "Ano ang tawag sa pagbabantay ng civil society sa paggastos ng pamahalaan?",
+                      "options": [
+                              "Fiscalizing",
+                              "Expatriation",
+                              "Brain drain",
+                              "Disinformation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang fiscalizing ay aktibong pagbabantay sa paggamit ng pondo ng bayan."
+              },
+              {
+                      "id": "ap10-8-q4",
+                      "question_text": "Ano ang tawag sa pagpapakilos sa mamamayan mula sa ibaba o komunidad?",
+                      "options": [
+                              "Grassroots mobilization",
+                              "Political apathy",
+                              "Quota",
+                              "Taripa"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Nagsisimula sa mismong komunidad ang grassroots mobilization."
+              },
+              {
+                      "id": "ap10-8-q5",
+                      "question_text": "Ano ang tawag sa pagsusulong ng mga polisiya para sa ikabubuti ng nakararami?",
+                      "options": [
+                              "Advocacy",
+                              "Statelessness",
+                              "Import",
+                              "Graft"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Layunin ng advocacy na impluwensyahan ang mabuting polisiya."
+              },
+              {
+                      "id": "ap10-8-q6",
+                      "question_text": "Itinatag ng mga mangingisda sa isang baybayin ang sarili nilang kooperatiba upang protektahan ang kanilang kabuhayan. Anong uri ng samahan ito?",
+                      "options": [
+                              "People’s Organization (PO)",
+                              "Ahensya ng buwis",
+                              "Partidong dayuhan",
+                              "Kumpanyang monopolyo"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Binubuo ito mismo ng mga miyembro ng sektor upang ipaglaban ang kanilang interes."
+              },
+              {
+                      "id": "ap10-8-q7",
+                      "question_text": "Isang pribadong grupo ng mga doktor ang nagbibigay ng libreng medical mission at edukasyon sa kalusugan sa iba’t ibang baryo. Ano ang papel nito?",
+                      "options": [
+                              "Non-Governmental Organization (NGO)",
+                              "Central Bank",
+                              "Judicial court",
+                              "Immigration bureau"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Nagbibigay ang NGO ng serbisyo, pagsasanay, at adbokasiya para sa publiko."
+              },
+              {
+                      "id": "ap10-8-q8",
+                      "question_text": "Bakit mahalagang hindi huminto ang pakikilahok ng mamamayan pagkatapos ng araw ng eleksyon?",
+                      "options": [
+                              "Dahil kailangang tuloy-tuloy na bantayan ang badyet, isulong ang polisiya, at tugunan ang lokal na isyu sa pamamagitan ng civil society",
+                              "Dahil hindi mahalaga ang eleksyon",
+                              "Dahil bawal makipag-usap sa opisyal",
+                              "Dahil tapos na ang lahat ng problema pagkatapos bumoto"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Ang demokrasya ay tuloy-tuloy na proseso ng pakikipagtulungan at pagbabantay."
+              },
+              {
+                      "id": "ap10-8-q9",
+                      "question_text": "Paano nagbubunga ng empowerment ang community organizing?",
+                      "options": [
+                              "Natututo ang mga miyembro ng komunidad na magkaisa, magplano, at magkaroon ng boses sa sarili nilang pag-unlad",
+                              "Ginagawa nitong tahimik ang lahat",
+                              "Nililimitahan nito ang kaalaman",
+                              "Inaalis nito ang mga karapatan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Nagiging aktibong kabahagi sa solusyon ang komunidad kapag organisado."
+              },
+              {
+                      "id": "ap10-8-q10",
+                      "question_text": "Sinuri ng isang lokal na coalition ang paggastos ng pondo para sa farm-to-market road upang matiyak na tama ang proyekto. Aling papel ng civil society ang ipinapakita nito?",
+                      "options": [
+                              "Fiscalizing",
+                              "Expatriation",
+                              "Brain drain",
+                              "Statelessness"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Ang pagsusuri at pagbabantay sa pampublikong paggastos ay fiscalizing."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l9-governance",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Transparency, accountability, rule of law, responsiveness, equity and inclusiveness, at efficiency.",
+    accent: "#0ea5e9",
+    lesson: {
+      id: 'tpl-lesson-ap10-9',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 9",
+      title: "Konsepto at Prinsipyo ng Mabuting Pamamahala (Good Governance)",
+      key_terms: "Good Governance, Transparency, Accountability, Rule of Law, Responsiveness, Equity, Efficiency",
+      content: "• Ang mabuting pamamahala (good governance) ay maayos, tapat, at epektibong pamamalakad sa yaman at gawain ng bansa.\n• Pangunahing prinsipyo: transparency (bukas na transaksyon/pondo), accountability (pananagutan), at rule of law (pantay na batas).\n• Kabilang din ang responsiveness (maagap na tugon), equity and inclusiveness (walang napag-iiwanan), at effectiveness and efficiency (mahusay na paggamit ng oras at pondo).",
+      is_unlocked: false,
+      sort_order: 9,
+      slides: [
+              {
+                      "id": "ap10-9-s1",
+                      "template": "concept",
+                      "title": "Ano ang Good Governance?",
+                      "subtitle": "Mabuting Pamamahala",
+                      "bullets": [
+                              "Maayos, tapat, at epektibong pamamalakad ng pamahalaan sa yaman at gawain ng bansa.",
+                              "Layunin nitong maglingkod nang tama para sa ikabubuti ng lahat ng mamamayan.",
+                              "May mga malinaw na prinsipyong dapat unawain at bantayan ng publiko."
+                      ]
+              },
+              {
+                      "id": "ap10-9-s2",
+                      "template": "organizer",
+                      "title": "Concept Map: 6 na Prinsipyo ng Good Governance",
+                      "subtitle": "Pamantayan ng Gobyerno",
+                      "organizer_center": "Good Governance",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Transparency & Accountability",
+                                      "detail": "Bukas sa impormasyon/pondo at may pananagutan sa kilos."
+                              },
+                              {
+                                      "label": "Rule of Law",
+                                      "detail": "Pantay na pagpapatupad ng batas sa lahat ng mamamayan."
+                              },
+                              {
+                                      "label": "Responsiveness",
+                                      "detail": "Mabilis at maagap na pagtugon sa pangangailangan ng publiko."
+                              },
+                              {
+                                      "label": "Equity & Efficiency",
+                                      "detail": "Walang napag-iiwanan; mahusay na paggamit ng oras at pondo."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-9-s3",
+                      "template": "comparison",
+                      "title": "Transparency vs. Accountability",
+                      "subtitle": "Kambal na Prinsipyo",
+                      "comparison_left": {
+                              "heading": "Transparency",
+                              "points": [
+                                      "Pagiging bukas at malinaw sa mga transaksyon at desisyon",
+                                      "Malayang makita ng publiko ang paggamit ng pondo",
+                                      "Pumipigil sa lihim na kasunduan"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Accountability",
+                              "points": [
+                                      "Pananagutan ng mga opisyal sa kanilang kilos at pasya",
+                                      "Handang managot kapag may pagkukulang o paglabag",
+                                      "Nagpapatibay ng tiwala ng taumbayan"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-9-s4",
+                      "template": "concept",
+                      "title": "Pantay, Maagap, at Mahusay",
+                      "subtitle": "Iba Pang Prinsipyo",
+                      "bullets": [
+                              "Rule of Law — walang sinumang nakahihigit sa batas.",
+                              "Responsiveness — mabilis na tugon sa krisis at pangangailangan ng publiko.",
+                              "Equity & Inclusiveness — tiyaking kasama at hindi napag-iiwanan ang lahat ng sektor.",
+                              "Effectiveness & Efficiency — tamang resulta sa mahusay na paggamit ng oras at pondo."
+                      ]
+              },
+              {
+                      "id": "ap10-9-s5",
+                      "template": "steps",
+                      "title": "Paano Sukatin ang Lokal na Pamamahala?",
+                      "subtitle": "Checklist ng Mamamayan",
+                      "bullets": [
+                              "Nakapaskil at malinaw ba ang badyet ng proyekto? (Transparency)",
+                              "May nananagot ba kapag pumalya ang serbisyo? (Accountability)",
+                              "Pantay ba ang pagtrato sa mahirap at mayaman? (Rule of Law & Equity)",
+                              "Mabilis at sulit ba ang paggamit ng oras at pondo? (Responsiveness & Efficiency)"
+                      ]
+              },
+              {
+                      "id": "ap10-9-s6",
+                      "template": "callout",
+                      "title": "Pamantayan ng Paglilingkod",
+                      "subtitle": "Tandaan",
+                      "callout_text": "Ang tapat na pamahalaan ay hindi natatakot sa transparency, sapagkat ang bukas na serbisyo ang tunay na pundasyon ng tiwala."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-9',
+      week_label: "Linggo 9",
+      title: "Quiz: AP 10 Linggo 9 — Konsepto at Prinsipyo ng Mabuting Pamamahala (Good Governance)",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-9-q1",
+                      "question_text": "Ano ang prinsipyo ng mabuting pamamahala na tumutukoy sa pagiging bukas at malinaw sa mga transaksyon at paggamit ng pondo?",
+                      "options": [
+                              "Accountability",
+                              "Transparency",
+                              "Responsiveness",
+                              "Rule of law"
+                      ],
+                      "correct_index": 1,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang transparency ay pagbubukas ng impormasyon at pondo sa publiko."
+              },
+              {
+                      "id": "ap10-9-q2",
+                      "question_text": "Alin ang prinsipyong nagsasaad na ang batas ay pantay na ipinatutupad sa lahat?",
+                      "options": [
+                              "Rule of law",
+                              "Expatriation",
+                              "Brain drain",
+                              "Apathy"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Sa ilalim ng rule of law, walang nakahihigit sa batas."
+              },
+              {
+                      "id": "ap10-9-q3",
+                      "question_text": "Ano ang tawag sa pananagutan ng mga opisyal sa kanilang mga kilos at pasya?",
+                      "options": [
+                              "Accountability",
+                              "Efficiency",
+                              "Equity",
+                              "Misinformation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Tinitiyak ng accountability na may pananagutan ang mga namumuno."
+              },
+              {
+                      "id": "ap10-9-q4",
+                      "question_text": "Aling prinsipyo ang nakatuon sa mabilis at maagap na pagtugon ng mga institusyon sa pangangailangan ng publiko?",
+                      "options": [
+                              "Responsiveness",
+                              "Statelessness",
+                              "Disinformation",
+                              "Taripa"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Sinusukat ng responsiveness ang bilis at agap ng serbisyo."
+              },
+              {
+                      "id": "ap10-9-q5",
+                      "question_text": "Ano ang kahulugan ng effectiveness and efficiency?",
+                      "options": [
+                              "Mahusay na paggamit ng oras at pondo ng bayan upang makamit ang layunin",
+                              "Pagtatago ng dokumento",
+                              "Pagpapabagal ng proseso",
+                              "Pagbibigay-pabor sa kaibigan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Sulit at tama ang paggamit ng pampublikong yaman."
+              },
+              {
+                      "id": "ap10-9-q6",
+                      "question_text": "Ipinaskil ng barangay hall ang kumpletong listahan ng presyo, kontratista, at petsa ng bagong health center. Aling prinsipyo ang ipinapakita nito?",
+                      "options": [
+                              "Transparency",
+                              "Political apathy",
+                              "Expatriation",
+                              "Brain drain"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Bukas at malinaw ang impormasyon tungkol sa paggamit ng pondo."
+              },
+              {
+                      "id": "ap10-9-q7",
+                      "question_text": "Isang makapangyarihang opisyal ang nahuli sa paglabag sa batas trapiko at pinatawan ng kaparehong multa tulad ng karaniwang driver. Aling prinsipyo ang umiral?",
+                      "options": [
+                              "Rule of law",
+                              "Equity na may paboritismo",
+                              "Statelessness",
+                              "Apathy"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Pantay na ipinatupad ang batas anuman ang posisyon."
+              },
+              {
+                      "id": "ap10-9-q8",
+                      "question_text": "Sa gitna ng biglaang baha, agad na nagpadala ng tulong at nagbukas ng evacuation center ang lokal na pamahalaan. Aling prinsipyo ito?",
+                      "options": [
+                              "Responsiveness",
+                              "Disinformation",
+                              "Expatriation",
+                              "Quota"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Maagap itong tumugon sa kagyat na pangangailangan ng publiko."
+              },
+              {
+                      "id": "ap10-9-q9",
+                      "question_text": "Tiniyak ng programang pangkabuhayan na kasama ang mga senior citizen, PWD, at katutubo sa listahan ng benepisyaryo. Aling prinsipyo ang pangunahing pinairal?",
+                      "options": [
+                              "Equity and inclusiveness",
+                              "Political apathy",
+                              "Brain drain",
+                              "Fiscalizing"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Walang napag-iiwanan sa makatarungang serbisyo publiko."
+              },
+              {
+                      "id": "ap10-9-q10",
+                      "question_text": "Bakit magkaugnay ang transparency at accountability sa paglaban sa katiwalian?",
+                      "options": [
+                              "Dahil kung nakikita ng tao kung paano ginagastos ang pondo, mas madaling mapanagot ang sinumang nagkamali o umabuso",
+                              "Dahil hindi kailangan ang batas kapag may poster",
+                              "Dahil nagpapabagal sila ng proyekto",
+                              "Dahil para lang sila sa pribadong kumpanya"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Mas epektibo ang pananagutan kapag bukas ang datos."
+              }
+      ]
+    }
+  },
+  {
+    id: "tpl-ap10-l10-pamamahala",
+    subject: 'Araling Panlipunan 10',
+    gradeLevel: 'Grade 10',
+    description: "Katiwalian, participatory governance, Freedom of Information (FOI), whistleblowing, at civic vigilance.",
+    accent: "#f97316",
+    lesson: {
+      id: 'tpl-lesson-ap10-10',
+      module_id: 'template',
+      quarter: 2,
+      week_label: "Linggo 10",
+      title: "Papel ng Mamamayan sa Pagpapanatili ng Mabuting Pamamahala",
+      key_terms: "Katiwalian (Corruption), Participatory Governance, FOI, Whistleblowing, Civic Vigilance",
+      content: "• Hindi makakamit ang mabuting pamamahala kung iaasa lamang sa mga halal na pinuno; kailangan ang aktibong mamamayan.\n• Pangunahing hamon ang katiwalian (corruption) tulad ng panunuhol, graft, at paglustay ng pondo ng bayan.\n• Tugon: participatory governance (kasama ang mamamayan sa pagpaplano at badyet), Freedom of Information (FOI), whistleblowing, at civic vigilance.\n• Sa pagbabantay at paggawa ng panukala, napangangalagaan ang pondo ng bayan.",
+      is_unlocked: false,
+      sort_order: 10,
+      slides: [
+              {
+                      "id": "ap10-10-s1",
+                      "template": "concept",
+                      "title": "Hindi Lang Trabaho ng Pinuno",
+                      "subtitle": "Aktibong Pagbabantay",
+                      "bullets": [
+                              "Kailangan ang pakikipagtulungan ng bawat mamamayan upang mapanatili ang good governance.",
+                              "Isa sa pinakamalaking banta ang katiwalian (corruption) tulad ng panunuhol, graft, at paglustay ng pondo.",
+                              "May konkretong kasangkapan ang mamamayan upang labanan ito."
+                      ]
+              },
+              {
+                      "id": "ap10-10-s2",
+                      "template": "organizer",
+                      "title": "Concept Map: 4 na Kasangkapan ng Mamamayan",
+                      "subtitle": "Laban sa Katiwalian",
+                      "organizer_center": "Mabuting Pamamahala",
+                      "organizer_nodes": [
+                              {
+                                      "label": "Participatory Governance",
+                                      "detail": "Kasama ang mamamayan sa pagpaplano at badyet."
+                              },
+                              {
+                                      "label": "FOI",
+                                      "detail": "Freedom of Information para sa transparency initiatives."
+                              },
+                              {
+                                      "label": "Whistleblowing",
+                                      "detail": "Matapang na paglalantad ng katiwalian at pang-aabuso."
+                              },
+                              {
+                                      "label": "Civic Vigilance",
+                                      "detail": "Patuloy na pagiging mapagmatyag sa proyekto ng bayan."
+                              }
+                      ]
+              },
+              {
+                      "id": "ap10-10-s3",
+                      "template": "comparison",
+                      "title": "Katiwalian vs. Participatory Governance",
+                      "subtitle": "Epekto sa Pondo ng Bayan",
+                      "comparison_left": {
+                              "heading": "Katiwalian (Corruption)",
+                              "points": [
+                                      "Panunuhol, graft, at paglustay ng pondo",
+                                      "Lihim na desisyon at kawalan ng pananagutan",
+                                      "Nawawalan ng serbisyo ang taumbayan"
+                              ]
+                      },
+                      "comparison_right": {
+                              "heading": "Participatory Governance",
+                              "points": [
+                                      "Direktang kasali ang mamamayan sa pagpaplano",
+                                      "Bukas na badyet at regular na pagsubaybay",
+                                      "Napangangalagaan ang pondo para sa lahat"
+                              ]
+                      }
+              },
+              {
+                      "id": "ap10-10-s4",
+                      "template": "steps",
+                      "title": "4 na Hakbang Bilang Mapagmatyag na Mamamayan",
+                      "subtitle": "Civic Vigilance sa Aksyon",
+                      "bullets": [
+                              "Makiisa sa mga konsultasyon at paggawa ng badyet ng lokal na pamahalaan.",
+                              "Gamitin ang karapatan sa impormasyon (FOI) upang suriin ang mga proyekto.",
+                              "Mag-ulat o mag-whistleblow sa tamang ahensya kapag may malinaw na ebidensya ng katiwalian.",
+                              "Gumawa ng makabuluhang panukala para sa mas tapat at maka-mamamayang serbisyo."
+                      ]
+              },
+              {
+                      "id": "ap10-10-s5",
+                      "template": "concept",
+                      "title": "Sintesis ng Ikatlong Termino",
+                      "subtitle": "Mula Kaalaman Patungong Panukala",
+                      "bullets": [
+                              "Ligal at lumawak na pagkamamamayan na nagpapahalaga sa kabutihang panlahat.",
+                              "Pagtatanggol sa karapatang pantao at katarungang panlipunan.",
+                              "Matatag na pagharap sa globalisasyon, disinformation, at apathy.",
+                              "Aktibong pagboto, civil society, at pagbabantay sa mabuting pamamahala."
+                      ]
+              },
+              {
+                      "id": "ap10-10-s6",
+                      "template": "callout",
+                      "title": "Buod ng Araling Panlipunan 10",
+                      "subtitle": "Mapanagutang Mamamayan",
+                      "callout_text": "Sa pamamagitan ng civic vigilance at makabuluhang panukala, naitataguyod natin ang isang pamahalaang tunay na tapat, makatarungan, at maka-mamamayan."
+              }
+      ]
+    },
+    quiz: {
+      id: 'tpl-quiz-ap10-10',
+      week_label: "Linggo 10",
+      title: "Quiz: AP 10 Linggo 10 — Papel ng Mamamayan sa Pagpapanatili ng Mabuting Pamamahala",
+      xp_per_question: 10,
+      questions: [
+              {
+                      "id": "ap10-10-q1",
+                      "question_text": "Aling hamon ang kinabibilangan ng panunuhol, graft, at paglustay ng pondo ng bayan?",
+                      "options": [
+                              "Katiwalian (corruption)",
+                              "Bolunterismo",
+                              "Civic vigilance",
+                              "Participatory governance"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Ang panunuhol, graft, at paglustay ay mga anyo ng katiwalian."
+              },
+              {
+                      "id": "ap10-10-q2",
+                      "question_text": "Ano ang tawag sa direktang pakikiisa ng mamamayan sa pagpaplano at paggawa ng badyet ng lokal na pamahalaan?",
+                      "options": [
+                              "Participatory governance",
+                              "Political apathy",
+                              "Expatriation",
+                              "Brain drain"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Kabilang ang mamamayan mismo sa paggawa ng plano at badyet."
+              },
+              {
+                      "id": "ap10-10-q3",
+                      "question_text": "Aling transparency initiative ang nagbibigay ng akses sa impormasyon tungkol sa mga proyekto at pondo?",
+                      "options": [
+                              "Freedom of Information (FOI)",
+                              "Jus soli",
+                              "Naturalisasyon",
+                              "Misinformation"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Itinataguyod ng FOI ang karapatang malaman ang datos ng pamahalaan."
+              },
+              {
+                      "id": "ap10-10-q4",
+                      "question_text": "Ano ang tawag sa matapang na paglalantad ng mga katiwalian?",
+                      "options": [
+                              "Whistleblowing",
+                              "Disinformation",
+                              "Apathy",
+                              "Statelessness"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Inilalantad ng whistleblower ang anomalya o pang-aabuso."
+              },
+              {
+                      "id": "ap10-10-q5",
+                      "question_text": "Ano ang tawag sa patuloy na pagiging mapagmatyag ng taumbayan sa mga proyekto ng pamahalaan?",
+                      "options": [
+                              "Civic vigilance",
+                              "Graft",
+                              "Quota",
+                              "Taripa"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "kaalaman",
+                      "explanation": "[LOTS] Pinoprotektahan ng civic vigilance ang pampublikong pondo."
+              },
+              {
+                      "id": "ap10-10-q6",
+                      "question_text": "Bakit mahalaga ang participatory governance sa paggawa ng taunang badyet ng barangay?",
+                      "options": [
+                              "Tinitiyak nito na tunay na pangangailangan ng komunidad ang pinopondohan at nababawasan ang pag-aaksaya",
+                              "Inaalis nito ang transparency",
+                              "Pinapalakas nito ang graft",
+                              "Hindi kailangan ang boses ng tao sa badyet"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Kapag kasama ang mamamayan sa pagpaplano, mas akma at malinis ang paggamit ng pondo."
+              },
+              {
+                      "id": "ap10-10-q7",
+                      "question_text": "May napansin kang bagong proyekto ng kalsada na mababa ang kalidad kumpara sa nakalagay na malaking badyet. Aling kombinasyon ng kasangkapan ang pinakamainam gamitin?",
+                      "options": [
+                              "FOI upang kumuha ng opisyal na datos at civic vigilance sa pagsubaybay/pag-uulat",
+                              "Pagpapakalat ng walang basehang tsismis",
+                              "Pagwawalang-bahala dahil hindi sa harap ng bahay mo",
+                              "Pagbibigay ng suhol para bilisan"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Batay sa ebidensya at opisyal na datos ang epektibong pagbabantay."
+              },
+              {
+                      "id": "ap10-10-q8",
+                      "question_text": "Paano naiiba ang whistleblowing sa pagpapakalat ng disinformation?",
+                      "options": [
+                              "Ang whistleblowing ay matapang na paglalantad ng totoong katiwalian upang ituwid ang mali, habang ang disinformation ay sadyang panlilinlang",
+                              "Pareho silang kasinungalingan",
+                              "Walang epekto ang whistleblowing sa pondo ng bayan",
+                              "Mas mabuti ang disinformation sa transparency"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagsusuri",
+                      "explanation": "[HOTS] Katotohanan at pananagutan ang layunin ng whistleblowing."
+              },
+              {
+                      "id": "ap10-10-q9",
+                      "question_text": "Bakit kailangang gumawa ng makabuluhang panukala ang kabataan kaugnay sa mga isyu sa pagkamamamayan?",
+                      "options": [
+                              "Dahil naglilipat ito ng kaalaman mula sa simpleng reklamo tungo sa konkretong solusyon para sa komunidad",
+                              "Dahil bawal magtanong sa gobyerno",
+                              "Dahil wala nang saysay ang panukala",
+                              "Dahil para lang ito sa grado"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pakikiisa",
+                      "explanation": "[HOTS] Aktibong pagkamamamayan ang pag-aalok ng solusyong maka-mamamayan."
+              },
+              {
+                      "id": "ap10-10-q10",
+                      "question_text": "Kung bibigyan mo ng payo ang isang bagong tayong youth council upang maiwasan ang katiwalian, alin ang pinakamabisang estratehiya?",
+                      "options": [
+                              "Maging bukas sa badyet (FOI/transparency), isama ang kabataan sa pagpaplano, at hikayatin ang civic vigilance",
+                              "Itago lahat ng resibo sa drawer",
+                              "Iwasan ang pag-uulat sa miyembro",
+                              "Pumili ng supplier na nagbibigay ng regalo"
+                      ],
+                      "correct_index": 0,
+                      "stat_tag": "pagkilos",
+                      "explanation": "[HOTS] Pinagsasama nito ang transparency, participatory governance, at pagbabantay."
+              }
+      ]
+    }
   }
 ];
