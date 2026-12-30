@@ -17,7 +17,7 @@ set search_path = public
 as $$
 begin
   insert into public.reviewers (
-    id, module_id, quarter, week_label, title, competency_code,
+    id, module_id, quarter, week_label, title,
     key_terms, content, cover_image, slides, is_unlocked, sort_order
   )
   values (
@@ -26,7 +26,6 @@ begin
     coalesce((p_lesson->>'quarter')::int, 1),
     coalesce(p_lesson->>'week_label', 'Week 1'),
     coalesce(p_lesson->>'title', 'Untitled Lesson'),
-    coalesce(p_lesson->>'competency_code', 'CUSTOM-LC'),
     coalesce(p_lesson->>'key_terms', ''),
     coalesce(p_lesson->>'content', ''),
     p_lesson->>'cover_image',
@@ -39,7 +38,6 @@ begin
         quarter = excluded.quarter,
         week_label = excluded.week_label,
         title = excluded.title,
-        competency_code = excluded.competency_code,
         key_terms = excluded.key_terms,
         content = excluded.content,
         cover_image = excluded.cover_image,

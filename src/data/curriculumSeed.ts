@@ -11,7 +11,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 1,
     week_label: 'Week 1–2',
     title: 'Active Citizenship, Suffrage & Philippine Elections',
-    competency_code: 'Q1 LC 1–2',
     summary:
       'Examine the meaning of active citizenship, legal qualifications of a Filipino citizen, suffrage, and how electoral systems and political parties shape governance.',
     task_prompt:
@@ -27,7 +26,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 1,
     week_label: 'Week 3–4',
     title: 'Bill of Rights & The 9 Constitutional Responsibilities',
-    competency_code: 'Q1 LC 3',
     summary:
       'Analyze human rights, social justice, and the 9 duties under the 1987 Constitution: Defend the State, Obey the Law, Pay Taxes, Participate in Democracy, Promote Common Good, Respect Rights, Protect Environment, Practice Integrity, and Render Civic Service.',
     task_prompt:
@@ -43,7 +41,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 1,
     week_label: 'Week 5–6',
     title: 'Civil Society, Social Movements & Solidarity',
-    competency_code: 'Q1 LC 4–6',
     summary:
       'Assess how CSOs, NGOs, social movements, and non-movements deepen democracy outside formal government, and practice volunteerism, community organizing, and solidarity.',
     task_prompt:
@@ -59,7 +56,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 1,
     week_label: 'Week 7–8',
     title: 'Community PESTLE Analysis & Advocacy Campaign',
-    competency_code: 'Q1 LC 7–8 & Perf. Std.',
     summary:
       'Conduct a Political, Economic, Social, Technological, Legal, and Environmental (PESTLE) scan of your community and launch a student Advocacy Campaign.',
     task_prompt:
@@ -75,7 +71,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 2,
     week_label: 'Week 9–10',
     title: 'Participatory Methodologies & Local Partnerships',
-    competency_code: 'Q2 LC 1',
     summary:
       'Compare cross-disciplinary approaches to community involvement and establish ethical partnerships with SSLG, Sangguniang Kabataan (SK), or barangay leaders.',
     task_prompt:
@@ -91,7 +86,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 2,
     week_label: 'Week 11–12',
     title: 'Community Profiling, Mapping & Needs Assessment',
-    competency_code: 'Q2 LC 2',
     summary:
       'Use participatory diagnostic tools to map community assets, vulnerabilities, and baseline needs before designing an intervention.',
     task_prompt:
@@ -107,7 +101,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 2,
     week_label: 'Week 13–14',
     title: 'Resource Mobilization & Community Action Plan',
-    competency_code: 'Q2 LC 3',
     summary:
       'Draft a participatory Community Action Plan complete with timeline, mobilized local resources, and a clear evaluation rubric.',
     task_prompt:
@@ -123,7 +116,6 @@ export const SEED_MODULES: CurriculumModule[] = [
     quarter: 2,
     week_label: 'Week 15–16',
     title: 'Field Practicum Implementation & Impact Reflection',
-    competency_code: 'Q2 LC 4–6 & Perf. Std.',
     summary:
       'Execute your Community Action Initiative (environmental, health, livelihood, or disaster resilience), evaluate results via rubric, and reflect on civic growth.',
     task_prompt:
@@ -143,7 +135,6 @@ export const SEED_REVIEWERS: ReviewerTopic[] = [
     quarter: 1,
     week_label: 'Week 1–2',
     title: 'Lesson 1: Citizenship, Suffrage & Elections',
-    competency_code: 'Q1 LC 1–2',
     key_terms:
       'Jus Sanguinis, Active Citizenship, Suffrage (Art. V), Political Parties, Accountability',
     content:
@@ -260,7 +251,6 @@ export const SEED_WEEKLY_QUIZ: WeeklyQuiz = {
   id: 'active-weekly-quiz',
   week_label: 'Week 1 • 10-Item Mastery Quiz',
   title: 'Citizenship, Suffrage, Rights & Community Action',
-  competency_code: 'Q1 LC 1–8',
   xp_per_question: 10,
   questions: [
     {

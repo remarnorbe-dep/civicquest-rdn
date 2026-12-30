@@ -24,7 +24,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 1',
       title: 'Aktibong Pagkamamamayan at Pakikilahok',
-      competency_code: 'AP-Q1-LC1',
       key_terms: 'Pagkamamamayan, Karapatan, Tungkulin, Pakikilahok, Bayanihan, Integridad',
       content:
         '• Ang pagkamamamayan ay hindi lamang legal na dokumento kundi aktibong malasakit at pakikilahok sa komunidad.\n• May apat na haligi ang aktibong mamamayan: pagsunod sa batas, pakikilahok sa komunidad, mapanuring pag-iisip, at responsableng pagboto.\n• Ang pasibong mamamayan ay umaasa lamang sa iba; ang aktibo ay nakikipagtulungan sa solusyon.\n• Apat na hakbang sa pakikilahok: alamin ang isyu, suriin ang katotohanan, makipagtulungan sa barangay o paaralan, at panatilihin ang integridad.',
@@ -105,7 +104,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap',
       week_label: 'Week 1',
       title: 'Quiz: Aktibong Pagkamamamayan',
-      competency_code: 'AP-Q1-LC1',
       xp_per_question: 10,
       questions: [
         {
@@ -163,7 +161,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 2',
       title: 'Photosynthesis: How Plants Make Food',
-      competency_code: 'SCI-BIO-1',
       key_terms: 'Chloroplast, Chlorophyll, Sunlight, Glucose, Oxygen, Stomata, Cellular Respiration',
       content:
         '• Photosynthesis occurs inside chloroplasts using chlorophyll.\n• Inputs: water (H₂O), carbon dioxide (CO₂), and light energy.\n• Outputs: glucose (C₆H₁₂O₆) for energy and oxygen (O₂) released into the air.\n• Comparison: Photosynthesis builds food and releases O₂; cellular respiration breaks down food to release ATP and CO₂.\n• Equation: 6CO₂ + 6H₂O + Light → C₆H₁₂O₆ + 6O₂.',
@@ -244,7 +241,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-sci',
       week_label: 'Week 2',
       title: 'Quiz: Photosynthesis Basics',
-      competency_code: 'SCI-BIO-1',
       xp_per_question: 10,
       questions: [
         {
@@ -302,7 +298,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 3',
       title: 'Linear Equations & Slope (y = mx + b)',
-      competency_code: 'MATH-ALG-1',
       key_terms: 'Slope (m), Y-intercept (b), Linear Equation, Rate of Change, Rise over Run',
       content:
         '• A linear equation forms a straight line when graphed with a constant rate of change.\n• Slope-intercept form: y = mx + b, where m is slope (rise/run) and b is starting value (y-intercept).\n• Positive slope rises left-to-right (e.g., savings growing); negative slope falls left-to-right (e.g., battery draining).\n• Graphing steps: plot b on y-axis, use slope m = rise/run to find the next point, then draw a straight line.\n• Example: tricycle fare y = 5x + 15 → for 4 km, y = 5(4) + 15 = ₱35.',
@@ -383,7 +378,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-math',
       week_label: 'Week 3',
       title: 'Quiz: Linear Equations & Slope',
-      competency_code: 'MATH-ALG-1',
       xp_per_question: 10,
       questions: [
         {
@@ -441,7 +435,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 4',
       title: 'Claim, Evidence & Reasoning (CER)',
-      competency_code: 'ENG-WR-1',
       key_terms: 'Claim, Evidence, Reasoning, Persuasion, Credible Source, Counterclaim',
       content:
         '• Strong persuasive writing pairs a clear, arguable stand with verified proof.\n• Claim: your main position or answer. Evidence: facts, data, or official quotes. Reasoning: explains HOW the evidence proves the claim.\n• Weak vs. Strong argument: opinions alone fail to persuade; CER paragraphs cite credible sources and explain the logical link.\n• Writing steps: state a clear claim, add 1–2 credible facts, connect them with reasoning, and conclude clearly.',
@@ -522,7 +515,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-eng',
       week_label: 'Week 4',
       title: 'Quiz: Claim, Evidence & Reasoning',
-      competency_code: 'ENG-WR-1',
       xp_per_question: 10,
       questions: [
         {
@@ -580,7 +572,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 5',
       title: 'Katotohanan vs. Opinyon sa Pagbasa',
-      competency_code: 'FIL-PB-1',
       key_terms: 'Katotohanan, Opinyon, Ebidensya, Sanggunian, Mapanuring Pagbasa',
       content:
         '• Mahalaga ang mapanuring pagbasa upang hindi malinlang ng maling balita o personal na pagkiling.\n• Katotohanan: napatutunayan gamit ang datos, petsa, o opisyal na tala.\n• Opinyon: personal na pananaw, damdamin, o palagay (gamit ng "sa tingin ko", "para sa akin", "dapat").\n• Apat na hakbang sa pagsuri ng pahayag: hanapin ang palatandaan, alamin ang sanggunian, ihambing sa ibang ulat, at magpasya nang responsable.',
@@ -661,7 +652,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-fil',
       week_label: 'Week 5',
       title: 'Quiz: Katotohanan vs. Opinyon',
-      competency_code: 'FIL-PB-1',
       xp_per_question: 10,
       questions: [
         {
@@ -719,7 +709,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 6',
       title: 'Integridad at Tamang Pagpapasya',
-      competency_code: 'ESP-Q1-1',
       key_terms: 'Integridad, Konsensya, Pananagutan, Katapatan, Pagpapahalaga',
       content:
         '• Integridad: paggawa ng tama kahit walang nakakakita at pagiging tugma ng salita sa gawa.\n• Apat na elemento ng mabuting pagpapasya: konsensya, katapatan, malasakit, at pananagutan.\n• Pagpapakitang-tao vs. Tunay na Integridad: ang una ay nakabatay sa takot mapagalitan; ang ikalawa ay nakabatay sa prinsipyo.\n• Bago magdesisyon, itanong: tama ba ito, makabubuti ba sa kapwa, at handa ko bang panagutan?',
@@ -799,7 +788,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-esp',
       week_label: 'Week 6',
       title: 'Quiz: Integridad at Pagpapasya',
-      competency_code: 'ESP-Q1-1',
       xp_per_question: 10,
       questions: [
         {
@@ -857,7 +845,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 7',
       title: 'Digital Safety & Phishing Awareness',
-      competency_code: 'ICT-SEC-1',
       key_terms: 'Phishing, 2FA, OTP, Passphrase, Digital Footprint, Cyber Hygiene',
       content:
         '• Good cyber hygiene protects your personal data, money, and school accounts.\n• 4 core habits: unique passphrases, Two-Factor Authentication (2FA), anti-phishing checks, and careful posting.\n• Spot legitimate messages vs. phishing: scammers use urgent threats, misspelled links, and ask for OTPs.\n• If you receive a suspicious link: pause, inspect the sender/URL, verify directly on the official app, and report/block.',
@@ -938,7 +925,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ict',
       week_label: 'Week 7',
       title: 'Quiz: Digital Safety & Cyber Hygiene',
-      competency_code: 'ICT-SEC-1',
       xp_per_question: 10,
       questions: [
         {
@@ -996,7 +982,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 8',
       title: 'Stress Management & Mental Wellness',
-      competency_code: 'HLTH-MW-1',
       key_terms: 'Eustress, Distress, Coping Skills, Sleep, Support Network, Triggers',
       content:
         '• Stress is your body’s natural response to challenges, deadlines, or big changes.\n• Not all stress is harmful: eustress motivates performance; distress overwhelms energy and focus.\n• 4 pillars of mental wellness: 8–10 hours of sleep, movement, time management, and a trusted support network.\n• Quick reset routine: deep breathing, break big tasks into one small step, hydrate/stretch, and talk to someone trusted.',
@@ -1077,7 +1062,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-mapeh',
       week_label: 'Week 8',
       title: 'Quiz: Stress & Mental Wellness',
-      competency_code: 'HLTH-MW-1',
       xp_per_question: 10,
       questions: [
         {
@@ -1135,7 +1119,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 9',
       title: 'Disaster Preparedness & Go-Bag Guide',
-      competency_code: 'DRRM-Q1-1',
       key_terms: 'Hazard, Vulnerability, Disaster, Go-Bag, Evacuation, Resilience, PAGASA',
       content:
         '• The Philippines lies along the Pacific Ring of Fire and Typhoon Belt, making advance readiness essential.\n• Hazard vs. Disaster: a hazard is a potential threat (typhoon, quake); it becomes a disaster when it hits a vulnerable, unprepared community.\n• 72-hour Go-Bag essentials: water/food, flashlight & whistle, first aid kit, and waterproof pouch for IDs/contacts.\n• Steps: know local hazards, prepare family plan, monitor PAGASA/LGU advisories, and evacuate early when ordered.',
@@ -1216,7 +1199,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-drrm',
       week_label: 'Week 9',
       title: 'Quiz: Disaster Preparedness (DRRM)',
-      competency_code: 'DRRM-Q1-1',
       xp_per_question: 10,
       questions: [
         {
@@ -1274,7 +1256,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 1,
       week_label: 'Week 10',
       title: 'Smart Budgeting: Needs vs. Wants',
-      competency_code: 'ECON-BUD-1',
       key_terms: 'Needs, Wants, Opportunity Cost, Trade-Off, Budget, Savings, 50-30-20 Rule',
       content:
         '• Because allowance and money are limited, every spending choice involves a trade-off and opportunity cost.\n• 4 pillars of student finance: track income, prioritize needs, automate savings first, and delay impulse wants.\n• Needs (food, fare, school items) keep you healthy and learning; wants (trendy items, milk tea, skins) are optional.\n• Simple rule: Save first (even 10–20%), pay needs second, enjoy remaining wants guilt-free.',
@@ -1355,7 +1336,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-econ',
       week_label: 'Week 10',
       title: 'Quiz: Smart Budgeting & Economics',
-      competency_code: 'ECON-BUD-1',
       xp_per_question: 10,
       questions: [
         {
@@ -1415,7 +1395,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 1',
       title: 'Aralin 1: Patakarang Piskal at Pagbubuwis',
-      competency_code: 'AP9MSP-IVg-15',
       key_terms: 'Patakarang Piskal, Expansionary, Contractionary, Direct Tax, Indirect Tax, VAT, Excise Tax, BIR, BOC',
       content:
         '• Ang patakarang piskal ay ang paggamit ng pamahalaan sa paggastos (government spending) at pagbubuwis (taxation) upang impluwensiyahan at patatagin ang takbo ng ekonomiya.\n• Layunin nito: mapanatili ang katatagan ng presyo, mapataas ang empleyo, at pasiglahin ang paglago ng produksyon.\n• Dalawang anyo: Expansionary Fiscal Policy (kapag matamlay/recession: dagdag gastos, bawas buwis) at Contractionary Fiscal Policy (kapag mataas ang inflation: bawas gastos, taas buwis).\n• Ang pagbubuwis ang pangunahing kita ng pamahalaan para sa edukasyon, kalusugan, seguridad, at imprastraktura.\n• Uri ng buwis: Tuwirang buwis (Direct Tax, hal. income tax) at Di-tuwirang buwis (Indirect Tax, hal. VAT at excise tax).\n• BIR: naniningil ng lokal na buwis; BOC: namamahala sa buwis sa inaangkat na kalakal (tariffs).',
@@ -1518,7 +1497,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-1',
       week_label: 'Linggo 1',
       title: 'Quiz: AP 9 Linggo 1 — Patakarang Piskal at Pagbubuwis',
-      competency_code: 'AP9MSP-IVg-15',
       xp_per_question: 10,
       questions: [
         {
@@ -1576,7 +1554,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 2',
       title: 'Aralin 2: Patakarang Pananalapi (BSP)',
-      competency_code: 'AP9MSP-IVh-17',
       key_terms: 'Patakarang Pananalapi, BSP, Money Supply, Interest Rate, Open Market Operations, Reserve Requirement Ratio, Rediscounting Rate',
       content:
         '• Ang patakarang pananalapi (monetary policy) ay ang pamamahala sa dami ng salaping umiikot (money supply) at antas ng interes (interest rate).\n• Ang Bangko Sentral ng Pilipinas (BSP) ang pangunahing ahensyang nagpapatupad nito upang mapanatili ang katatagan ng presyo (price stability) at matatag na sistemang pinansyal.\n• Expansionary Monetary Policy: pinabababa ang interest rate at reserve requirement ratio kapag mabagal ang paglago ng ekonomiya.\n• Contractionary Monetary Policy: itinataas ang interest rate at reserve requirement ratio kapag mataas ang implasyon.\n• Mga instrumento ng BSP: Open Market Operations (pagbili/pagbebenta ng government securities), Reserve Requirement Ratio, at Rediscounting Rate.',
@@ -1677,7 +1654,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-2',
       week_label: 'Linggo 2',
       title: 'Quiz: AP 9 Linggo 2 — Patakarang Pananalapi',
-      competency_code: 'AP9MSP-IVh-17',
       xp_per_question: 10,
       questions: [
         {
@@ -1735,7 +1711,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 3',
       title: 'Aralin 3: Pag-iimpok, Pamumuhunan & Financial Literacy',
-      competency_code: 'AP9MSP-IVc-6',
       key_terms: 'Pag-iimpok, Pamumuhunan, Financial Literacy, Interes, Implasyon, Investment Scam, Bangko',
       content:
         '• Ang pag-iimpok (saving) ay ang bahagi ng kita na hindi agad ginagastos kundi itinatabi para sa hinaharap, emergency, o pangmatagalang layunin.\n• Kapag inilagay ang ipon sa mga bangko, hindi ito natutulog—ipinatutupad itong pautang sa mga negosyante para sa bagong proyekto at trabaho.\n• Ang pamumuhunan (investment) ay paggamit ng salapi o kapital sa mga gawaing pang-ekonomiya na magdudulot ng dagdag na kita, produksyon, at trabaho.\n• Financial literacy: kaalaman at kasanayan sa badyet, pag-iwas sa labis na utang, pag-unawa sa interes at implasyon, pagkilala sa pangangailangan vs. kagustuhan, at pag-iingat laban sa investment scam.',
@@ -1827,7 +1802,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-3',
       week_label: 'Linggo 3',
       title: 'Quiz: AP 9 Linggo 3 — Pag-iimpok at Financial Literacy',
-      competency_code: 'AP9MSP-IVc-6',
       xp_per_question: 10,
       questions: [
         {
@@ -1885,7 +1859,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 4',
       title: 'Aralin 4: Pambansang Kaunlaran & Ambisyon Natin 2040',
-      competency_code: 'AP9MSP-IVa-2',
       key_terms: 'Economic Growth, Economic Development, GDP, GNI, HDI, Ambisyon Natin 2040, Matatag, Maginhawa, Panatag, PDP',
       content:
         '• Paglago ng ekonomiya (Economic Growth): pagtaas ng pangkalahatang produksyon at kita (nasusukat ng GDP at GNI).\n• Pambansang kaunlaran (Economic Development): mas malawak — bukod sa kita, sinasaklaw ang edukasyon, life expectancy, mas mababang kahirapan, pagkakapantay-pantay, at kalikasan (nasusukat ng HDI).\n• Ambisyon Natin 2040: pangmatagalang bisyon ng Pilipinas tungo sa lipunang "Matatag, Maginhawa, at Panatag na Buhay" pagsapit ng 2040.\n• Naisasakatuparan ito sa pamamagitan ng Philippine Development Plans (PDP), pamumuhunan sa imprastraktura at human capital, at pakikiisa ng lahat.',
@@ -1977,7 +1950,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-4',
       week_label: 'Linggo 4',
       title: 'Quiz: AP 9 Linggo 4 — Pambansang Kaunlaran',
-      competency_code: 'AP9MSP-IVa-2',
       xp_per_question: 10,
       questions: [
         {
@@ -2035,7 +2007,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 5',
       title: 'Aralin 5: Sektor ng Agrikultura',
-      competency_code: 'AP9MSP-IVc-6',
       key_terms: 'Agrikultura, Paghahalaman, Paghahayupan, Pangingisda, Paggugubat, Repormang Agraryo, Farm-to-Market Roads, Crop Insurance',
       content:
         '• Ang sektor ng agrikultura ang pangunahing pinagmumulan ng pagkain at hilaw na materyales para sa iba pang sektor.\n• Apat na sub-sektor: Paghahalaman (crops), Paghahayupan (livestock), Pangingisda (fisheries), at Paggugubat (forestry).\n• Mga hamon: kakulangan sa teknolohiya at irigasyon, mataas na gastos sa pataba at binhi, mababang kita ng magsasaka/mangingisda, pagkasira ng kalikasan, at bagyo/tagtuyot (climate change).\n• Mga patakarang sumusuporta: repormang agraryo, modernisasyon ng sakahan, pautang at crop insurance, at farm-to-market roads.',
@@ -2127,7 +2098,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-5',
       week_label: 'Linggo 5',
       title: 'Quiz: AP 9 Linggo 5 — Sektor ng Agrikultura',
-      competency_code: 'AP9MSP-IVc-6',
       xp_per_question: 10,
       questions: [
         {
@@ -2185,7 +2155,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 6',
       title: 'Aralin 6: Sektor ng Industriya',
-      competency_code: 'AP9MSP-IVe-10',
       key_terms: 'Industriya, Pagmimina, Pagmamanupaktura, Konstruksiyon, Utilities, MSMEs, Finished Goods',
       content:
         '• Ang sektor ng industriya ang nagpoproseso sa mga hilaw na materyales mula sa agrikultura at kalikasan upang gawing mga tapos na produkto (finished goods) na may mas mataas na halaga.\n• Apat na sub-sektor: Pagmimina (mining), Pagmamanupaktura (manufacturing), Konstruksiyon (construction), at Utilities (tubig, kuryente, at gas).\n• Nagbubukas ito ng maraming trabaho, nagpapalakas sa kita ng bansa, at nagsusulong ng inobasyon at imprastraktura.\n• Mga patakaran: paghikayat sa lokal at dayuhang mamumuhunan, pagpapababa ng gastos sa kuryente at logistika, suporta sa MSMEs, at pagpapataas ng kalidad ng gawang-Pilipino.',
@@ -2275,7 +2244,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-6',
       week_label: 'Linggo 6',
       title: 'Quiz: AP 9 Linggo 6 — Sektor ng Industriya',
-      competency_code: 'AP9MSP-IVe-10',
       xp_per_question: 10,
       questions: [
         {
@@ -2333,7 +2301,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 7',
       title: 'Aralin 7: Sektor ng Paglilingkod (Service Sector)',
-      competency_code: 'AP9MSP-IVf-13',
       key_terms: 'Sektor ng Paglilingkod, Kalakalan, Pananalapi, Real Estate, Turismo, IT-BPM, Labor Code, TESDA',
       content:
         '• Ang sektor ng paglilingkod ay nagkakaloob ng iba’t ibang serbisyo sa halip na mga pisikal na produkto.\n• Kabilang dito: transportasyon, komunikasyon, at imbakan; kalakalan (wholesale & retail); pananalapi (bangko & insurance); paupahang bahay at real estate; serbisyo ng pamahalaan; at pribadong paglilingkod (edukasyon, kalusugan, turismo, at IT-BPM).\n• Ito ang may pinakamalaking ambag sa GDP at sa paglikha ng trabaho sa Pilipinas.\n• Mga patakaran: batas sa proteksyon ng manggagawa, Labor Code, pagsasanay sa TESDA, digital infrastructure, at insentibo para sa turismo at IT-BPM.',
@@ -2423,7 +2390,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-7',
       week_label: 'Linggo 7',
       title: 'Quiz: AP 9 Linggo 7 — Sektor ng Paglilingkod',
-      competency_code: 'AP9MSP-IVf-13',
       xp_per_question: 10,
       questions: [
         {
@@ -2481,7 +2447,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 8',
       title: 'Aralin 8: Impormal na Sektor (Underground Economy)',
-      competency_code: 'AP9MSP-IVg-15',
       key_terms: 'Impormal na Sektor, Underground Economy, Di-Rehistrado, Street Vendor, Habal-habal, Social Protection',
       content:
         '• Ang impormal na sektor (underground economy) ay mga gawaing pang-ekonomiya na hindi nakarehistro sa pamahalaan, hindi nagbabayad ng buwis, at hindi kabilang sa opisyal na GDP.\n• Halimbawa: street vendor, maliliit na tindahang walang permit, driver ng habal-habal o di-rehistradong transportasyon.\n• Dahilan ng pagpasok: kakulangan ng pormal na trabaho, mababang edukasyon/kasanayan, mataas na gastos sa pagpaparehistro, at pangangailangang kumita agad.\n• Pakinabang: mabilis na nakababawas sa gutom at kawalan ng hanapbuhay.\n• Limitasyon: walang SSS/PhilHealth o seguridad sa trabaho, bawas na buwis para sa pamahalaan, at panganib sa kaligtasan/kalidad.',
@@ -2582,7 +2547,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-8',
       week_label: 'Linggo 8',
       title: 'Quiz: AP 9 Linggo 8 — Impormal na Sektor',
-      competency_code: 'AP9MSP-IVg-15',
       xp_per_question: 10,
       questions: [
         {
@@ -2640,7 +2604,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 9',
       title: 'Aralin 9: Mga Programa para sa Impormal na Sektor',
-      competency_code: 'AP9MSP-IVh-16',
       key_terms: 'BMBE Law, Microfinance, Livelihood Program, Social Protection, Pagsasapormal, SSS, PhilHealth',
       content:
         '• Layunin ng pamahalaan HINDI ang sugpuin ang impormal na sektor kundi tulungan silang unti-unting pumasok sa pormal na ekonomiya.\n• Barangay Micro Business Enterprises (BMBE) Law: pinadadali ang proseso ng pagpaparehistro at nagbibigay ng insentibo sa napakaliit na negosyo.\n• Microfinance at Livelihood Programs: pautang na may maliit na puhunan at suporta sa pangkabuhayan.\n• Libreng pagsasanay pangkabuhayan upang tumaas ang kasanayan at kita.\n• Pagpapalawak ng saklaw ng social protection (tulad ng SSS at PhilHealth) para sa mga manggagawang impormal.',
@@ -2730,7 +2693,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-9',
       week_label: 'Linggo 9',
       title: 'Quiz: AP 9 Linggo 9 — Programa para sa Impormal na Sektor',
-      competency_code: 'AP9MSP-IVh-16',
       xp_per_question: 10,
       questions: [
         {
@@ -2788,7 +2750,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       quarter: 2,
       week_label: 'Linggo 10',
       title: 'Aralin 10: Ugnayan at Patakarang Panlabas',
-      competency_code: 'AP9MSP-IVi-19',
       key_terms: 'Kalakalang Panlabas, Export, Import, Taripa, Kota (Quota), WTO, ASEAN, APEC',
       content:
         '• Walang bansa ang kayang tumayo nang mag-isa dahil sa hindi pantay na distribusyon ng likas na yaman, kapital, at teknolohiya.\n• Kalakalang panlabas: Export (pagluluwas ng produktong labis o mahusay nating nagagawa) at Import (pag-aangkat ng produktong kulang o wala sa bansa).\n• Mga pandaigdigan at rehiyonal na samahan: World Trade Organization (WTO), Association of Southeast Asian Nations (ASEAN), at Asia-Pacific Economic Cooperation (APEC).\n• Layunin ng kasunduang pangkalakalan: bawasan ang hadlang tulad ng mataas na taripa at kota (quota) upang lumawak ang pamilihan, pumasok ang dayuhang pamumuhunan, at makalipat ang teknolohiya.\n• Balanse: kailangan ding protektahan ang lokal na magsasaka at industriya laban sa sobrang kompetisyon ng murang produktong inaangkat.',
@@ -2889,7 +2850,6 @@ export const SUBJECT_TEMPLATES: SubjectLessonTemplate[] = [
       id: 'tpl-quiz-ap9-10',
       week_label: 'Linggo 10',
       title: 'Quiz: AP 9 Linggo 10 — Kalakalang Panlabas',
-      competency_code: 'AP9MSP-IVi-19',
       xp_per_question: 10,
       questions: [
         {

@@ -80,7 +80,6 @@ const EMPTY_QUIZ: WeeklyQuiz = {
   id: 'empty-quiz',
   week_label: 'Week 1',
   title: 'No Active Quiz Yet',
-  competency_code: 'GEN',
   xp_per_question: 10,
   questions: []
 };

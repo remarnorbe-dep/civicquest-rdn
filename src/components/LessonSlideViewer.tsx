@@ -47,7 +47,7 @@ export function buildFallbackSlides(lesson: ReviewerTopic): LessonSlide[] {
       id: `${lesson.id}-part-${i}`,
       template: 'concept',
       title: i === 0 ? 'Key Ideas' : `Key Ideas (Part ${Math.floor(i / chunkSize) + 1})`,
-      subtitle: lesson.competency_code,
+      subtitle: `Q${lesson.quarter} • ${lesson.week_label}`,
       bullets: lines.slice(i, i + chunkSize)
     });
   }
@@ -57,7 +57,7 @@ export function buildFallbackSlides(lesson: ReviewerTopic): LessonSlide[] {
       id: `${lesson.id}-empty`,
       template: 'callout',
       title: lesson.title,
-      subtitle: lesson.competency_code,
+      subtitle: `Q${lesson.quarter} • ${lesson.week_label}`,
       callout_text: lesson.content || 'No lesson content added yet.'
     });
   }
@@ -151,7 +151,6 @@ export function LessonSlideViewer({
         <span className="badge" style={{ color: '#38bdf8' }}>
           Q{lesson.quarter} • {lesson.week_label}
         </span>
-        <span className="badge">{lesson.competency_code}</span>
       </div>
 
       <h3 style={{ margin: '6px 0 4px', fontSize: 16.5 }}>{lesson.title}</h3>

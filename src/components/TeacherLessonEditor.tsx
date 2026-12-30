@@ -87,9 +87,7 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
 
   // AI Lesson Generator state
   const [aiTopic, setAiTopic] = useState(initialLesson.title || '');
-  const [aiCompetencies, setAiCompetencies] = useState(
-    initialLesson.competency_code || ''
-  );
+  const [aiObjectives, setAiObjectives] = useState('');
   const [aiConcepts, setAiConcepts] = useState(initialLesson.key_terms || '');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiStatus, setAiStatus] = useState('');
@@ -125,8 +123,8 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
   }
 
   async function handleGenerateWithAi() {
-    if (!aiTopic.trim() || !aiCompetencies.trim()) {
-      alert('Enter both a Topic and Competency / Learning Standard first.');
+    if (!aiTopic.trim() || !aiObjectives.trim()) {
+      alert('Enter both a Topic and Learning Objectives first.');
       return;
     }
     if (!navigator.onLine) {
@@ -141,7 +139,7 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           topic: aiTopic.trim(),
-          competencies: aiCompetencies.trim(),
+          learningObjectives: aiObjectives.trim(),
           keyConcepts: aiConcepts.trim(),
           weekLabel: draft.week_label,
           quarter: draft.quarter
@@ -152,7 +150,6 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
         error?: string;
         lesson?: {
           title: string;
-          competency_code: string;
           key_terms: string;
           content: string;
           slides: LessonSlide[];
@@ -166,7 +163,6 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
       setDraft((prev) => ({
         ...prev,
         title: data.lesson!.title || prev.title,
-        competency_code: data.lesson!.competency_code || prev.competency_code,
         key_terms: data.lesson!.key_terms || prev.key_terms,
         content: data.lesson!.content || prev.content,
         slides: data.lesson!.slides
@@ -246,9 +242,9 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
         <textarea
           className="textarea"
           rows={2}
-          placeholder="Competency / Learning Standard to master..."
-          value={aiCompetencies}
-          onChange={(e) => setAiCompetencies(e.target.value)}
+          placeholder="Learning objectives or key goals for students..."
+          value={aiObjectives}
+          onChange={(e) => setAiObjectives(e.target.value)}
         />
         <input
           className="input"
@@ -297,14 +293,6 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
           />
         </div>
       </div>
-
-      <label style={{ fontSize: 11.5 }}>Competency Code</label>
-      <input
-        className="input"
-        placeholder="e.g., Q1 LC 3"
-        value={draft.competency_code}
-        onChange={(e) => setDraft({ ...draft, competency_code: e.target.value })}
-      />
 
       <label style={{ fontSize: 11.5 }}>Lesson Title</label>
       <input
@@ -684,8 +672,7 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
             await onSave({
               ...draft,
               title: draft.title.trim(),
-              week_label: draft.week_label.trim() || 'Week 1',
-              competency_code: draft.competency_code.trim() || 'CUSTOM-LC'
+              week_label: draft.week_label.trim() || 'Week 1'
             });
             setSaving(false);
           }}

@@ -31,7 +31,6 @@ export interface CurriculumModule {
   quarter: 1 | 2;
   week_label: string;
   title: string;
-  competency_code: string;
   summary: string;
   task_prompt: string;
   xp_reward: number;
@@ -79,7 +78,6 @@ export interface ReviewerTopic {
   quarter: 1 | 2;
   week_label: string;
   title: string;
-  competency_code: string;
   key_terms: string;
   content: string;
   cover_image?: string | null;
@@ -103,7 +101,6 @@ export interface WeeklyQuiz {
   id: string;
   week_label: string;
   title: string;
-  competency_code: string;
   xp_per_question: number;
   questions: QuizQuestion[];
   updated_at?: string;

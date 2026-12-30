@@ -97,22 +97,22 @@ export default async function handler(req: ReqLike, res: ResLike) {
     typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
   ) as {
     topic?: string;
-    competencies?: string;
+    learningObjectives?: string;
     keyConcepts?: string;
     weekLabel?: string;
     quarter?: number;
   };
 
   const topic = String(body.topic || '').trim().slice(0, 220);
-  const competencies = String(body.competencies || '').trim().slice(0, 600);
+  const learningObjectives = String(body.learningObjectives || '').trim().slice(0, 600);
   const keyConcepts = String(body.keyConcepts || '').trim().slice(0, 500);
   const weekLabel = String(body.weekLabel || 'Week 1').trim().slice(0, 40);
   const quarter = body.quarter === 2 ? 2 : 1;
 
-  if (!topic || !competencies) {
+  if (!topic || !learningObjectives) {
     return res.status(400).json({
       ok: false,
-      error: 'Please enter both a Topic and Competency / Learning Standard.'
+      error: 'Please enter both a Topic and Learning Objectives.'
     });
   }
 
@@ -128,12 +128,11 @@ export default async function handler(req: ReqLike, res: ResLike) {
 
   const systemInstruction = [
     'You are an expert Philippine SHS curriculum designer for CivicQuest by RDN (Citizenship & Civic Engagement).',
-    'Create a SHORT, PRECISE, MEANINGFUL sliding-deck lesson that fully covers the required concepts and skills to master the given competency.',
+    'Create a SHORT, PRECISE, MEANINGFUL sliding-deck lesson that fully covers the required concepts and skills to master the given learning objectives.',
     'Write in crisp, scannable student-friendly language (no walls of text, 10–18 words per bullet).',
     'Return ONLY valid JSON matching this exact structure:',
     '{',
     '  "title": "Lesson title (max 70 chars)",',
-    '  "competency_code": "Short code (e.g., Q1 LC 3)",',
     '  "key_terms": "Comma-separated 4-6 key terms",',
     '  "summary_content": "3-5 short bullet lines separated by \\n summarizing the entire lesson for quick fallback",',
     '  "slides": [',
@@ -179,14 +178,14 @@ export default async function handler(req: ReqLike, res: ResLike) {
     'Rules:',
     '- Generate 5 to 6 slides total.',
     '- ALWAYS include at least 1 "organizer" slide (concept map with 3-4 nodes) and 1 "callout" slide.',
-    '- Cover every concept and skill mentioned in the competency and key concepts.',
+    '- Cover every concept and skill mentioned in the learning objectives and key concepts.',
     '- Ground examples in Philippine school, barangay, or civic contexts where natural.'
   ].join('\n');
 
   const userPrompt = [
     `Quarter: ${quarter} (${weekLabel})`,
     `Topic: ${topic}`,
-    `Competencies / Learning Standards: ${competencies}`,
+    `Learning Objectives: ${learningObjectives}`,
     keyConcepts ? `Important Concepts to Include: ${keyConcepts}` : ''
   ]
     .filter(Boolean)
@@ -255,9 +254,6 @@ export default async function handler(req: ReqLike, res: ResLike) {
         model,
         lesson: {
           title: String(parsed.title || topic).trim().slice(0, 100),
-          competency_code: String(parsed.competency_code || `Q${quarter} LC`)
-            .trim()
-            .slice(0, 40),
           key_terms: String(parsed.key_terms || keyConcepts)
             .trim()
             .slice(0, 260),

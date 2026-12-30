@@ -2135,8 +2135,7 @@ export default function App() {
                 >
                   <div className="row-between">
                     <span className="badge">
-                      Q{lesson.quarter} • {lesson.week_label} (
-                      {lesson.competency_code})
+                      Q{lesson.quarter} • {lesson.week_label}
                     </span>
                     {lesson.is_unlocked ? (
                       <span
@@ -2738,7 +2737,7 @@ export default function App() {
                   >
                     <div className="row-between">
                       <span className="badge">
-                        Q{m.quarter} • {m.week_label} ({m.competency_code})
+                        Q{m.quarter} • {m.week_label}
                       </span>
                       {m.is_unlocked ? (
                         <span
@@ -3660,21 +3659,6 @@ export default function App() {
                               </div>
                             </div>
 
-                            <label style={{ fontSize: 12 }}>
-                              Competency Code
-                            </label>
-                            <input
-                              className="input"
-                              placeholder="e.g., HUMSS_CSC12-IIIa-9"
-                              value={editingModule.competency_code}
-                              onChange={(e) =>
-                                setEditingModule({
-                                  ...editingModule,
-                                  competency_code: e.target.value
-                                })
-                              }
-                            />
-
                             <label style={{ fontSize: 12 }}>Quest Title</label>
                             <input
                               className="input"
@@ -3827,9 +3811,6 @@ export default function App() {
                                     week_label:
                                       editingModule.week_label.trim() ||
                                       `Week ${modules.length + 1}`,
-                                    competency_code:
-                                      editingModule.competency_code.trim() ||
-                                      'CUSTOM-QUEST',
                                     summary:
                                       editingModule.summary.trim() ||
                                       editingModule.task_prompt.trim(),
@@ -3855,9 +3836,6 @@ export default function App() {
                                   quarter: 1,
                                   week_label: `Week ${modules.length + 1}`,
                                   title: '',
-                                  competency_code: `HUMSS_CSC12-Q1-${
-                                    modules.length + 1
-                                  }`,
                                   summary: '',
                                   task_prompt: '',
                                   xp_reward: 100,
@@ -4215,7 +4193,6 @@ export default function App() {
                               quarter: 1,
                               week_label: `Week ${reviewers.length + 1}`,
                               title: '',
-                              competency_code: `Q1 LC ${reviewers.length + 1}`,
                               key_terms: '',
                               content: '',
                               slides: [],
@@ -4251,7 +4228,7 @@ export default function App() {
                                 </span>
                               </div>
                               <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                                Q{lesson.quarter} • {lesson.week_label} • {lesson.competency_code}
+                                Q{lesson.quarter} • {lesson.week_label}
                               </div>
                               <div
                                 style={{

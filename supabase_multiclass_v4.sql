@@ -342,7 +342,7 @@ declare
   end;
 begin
   insert into public.reviewers (
-    id, classroom_id, module_id, quarter, week_label, title, competency_code,
+    id, classroom_id, module_id, quarter, week_label, title,
     key_terms, content, cover_image, slides, is_unlocked, sort_order
   )
   values (
@@ -351,7 +351,6 @@ begin
     coalesce((p_lesson->>'quarter')::int, 1),
     coalesce(p_lesson->>'week_label', 'Week 1'),
     coalesce(p_lesson->>'title', 'Untitled Lesson'),
-    coalesce(p_lesson->>'competency_code', 'CUSTOM-LC'),
     coalesce(p_lesson->>'key_terms', ''),
     coalesce(p_lesson->>'content', ''),
     p_lesson->>'cover_image',
@@ -365,7 +364,6 @@ begin
         quarter = excluded.quarter,
         week_label = excluded.week_label,
         title = excluded.title,
-        competency_code = excluded.competency_code,
         key_terms = excluded.key_terms,
         content = excluded.content,
         cover_image = excluded.cover_image,
@@ -425,7 +423,7 @@ declare
   end;
 begin
   insert into public.modules (
-    id, classroom_id, quarter, week_label, title, competency_code,
+    id, classroom_id, quarter, week_label, title,
     summary, task_prompt, xp_reward, stat_focus, allow_image, is_unlocked, sort_order
   )
   values (
@@ -433,7 +431,6 @@ begin
     coalesce((p_module->>'quarter')::int, 1),
     coalesce(p_module->>'week_label', 'Week 1'),
     coalesce(p_module->>'title', 'Untitled Quest'),
-    coalesce(p_module->>'competency_code', 'CUSTOM'),
     coalesce(p_module->>'summary', ''),
     coalesce(p_module->>'task_prompt', ''),
     coalesce((p_module->>'xp_reward')::int, 100),
@@ -447,7 +444,6 @@ begin
         quarter = excluded.quarter,
         week_label = excluded.week_label,
         title = excluded.title,
-        competency_code = excluded.competency_code,
         summary = excluded.summary,
         task_prompt = excluded.task_prompt,
         xp_reward = excluded.xp_reward,
@@ -493,13 +489,12 @@ declare
   v_quiz_id text := case when v_class = 'default' then 'active-weekly-quiz' else v_class || '__active-weekly-quiz' end;
 begin
   insert into public.weekly_quizzes (
-    id, classroom_id, week_label, title, competency_code, xp_per_question, questions, updated_at
+    id, classroom_id, week_label, title, xp_per_question, questions, updated_at
   )
   values (
     v_quiz_id, v_class,
     coalesce(p_quiz->>'week_label', 'Week 1'),
     coalesce(p_quiz->>'title', 'Weekly Quiz'),
-    coalesce(p_quiz->>'competency_code', 'QUIZ'),
     greatest(1, coalesce((p_quiz->>'xp_per_question')::int, 10)),
     coalesce(p_quiz->'questions', '[]'::jsonb),
     now()
@@ -508,7 +503,6 @@ begin
     set classroom_id = excluded.classroom_id,
         week_label = excluded.week_label,
         title = excluded.title,
-        competency_code = excluded.competency_code,
         xp_per_question = excluded.xp_per_question,
         questions = excluded.questions,
         updated_at = now();
