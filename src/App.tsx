@@ -1048,6 +1048,48 @@ export default function App() {
     if (navigator.onLine) handleSync();
   };
 
+  const ensureTeacherAppAccount = async (cls: ClassroomInfo, pin: string) => {
+    const code = cls.class_code.trim().toLowerCase();
+    const cleanPin = pin.trim();
+    const guild = cls.guild_names?.[0] || 'Group 1';
+    const teacherName = (cls.teacher_name || cls.class_code).trim();
+
+    let acct = await authenticateStudentAccount({
+      mode: 'login',
+      classroomId: cls.id,
+      studentCode: code,
+      pinCode: cleanPin
+    });
+
+    if (!acct.ok || !acct.student) {
+      acct = await authenticateStudentAccount({
+        mode: 'register',
+        classroomId: cls.id,
+        studentCode: code,
+        pinCode: cleanPin,
+        fullName: teacherName,
+        section: 'Teacher',
+        guild
+      });
+    }
+
+    if (acct.ok && acct.student) {
+      setStudent(acct.student);
+      setCompletedIds(getCompletedIds());
+      setSavedQuizScores(getSavedQuizScores());
+      setTeacherOnlySession(false);
+      setTeacherUnlocked(true);
+      setHubSubTab('teacher');
+      setTab('home');
+      if (localStorage.getItem(`${TUTORIAL_STORAGE_PREFIX}${acct.student.id}`) !== '1') {
+        setShowTutorial(true);
+      }
+      return acct.student;
+    }
+
+    return null;
+  };
+
   // Register / Log In Screen (Students & Direct Teacher Log In)
   if (!student && !teacherOnlySession) {
     return (
@@ -1173,10 +1215,16 @@ export default function App() {
                     if (res.classroom.guild_names?.length) {
                       setGuildNames(res.classroom.guild_names);
                     }
-                    setTeacherUnlocked(true);
-                    setTeacherOnlySession(true);
-                    setTab('hub');
-                    setHubSubTab('teacher');
+                    const teacherAcct = await ensureTeacherAppAccount(
+                      res.classroom,
+                      teacherLoginPin
+                    );
+                    if (!teacherAcct) {
+                      setTeacherUnlocked(true);
+                      setTeacherOnlySession(true);
+                      setTab('hub');
+                      setHubSubTab('teacher');
+                    }
                     setShowIntroSplash(false);
                     setShowMissionBriefing(false);
                     setTeacherLoginPin('');
@@ -1243,10 +1291,16 @@ export default function App() {
                     setClassroom(res.classroom);
                     setClassCodeInput(res.classroom.class_code);
                     setGuildNames(res.classroom.guild_names || guildNames);
-                    setTeacherUnlocked(true);
-                    setTeacherOnlySession(true);
-                    setTab('hub');
-                    setHubSubTab('teacher');
+                    const teacherAcct = await ensureTeacherAppAccount(
+                      res.classroom,
+                      newTeacherPin
+                    );
+                    if (!teacherAcct) {
+                      setTeacherUnlocked(true);
+                      setTeacherOnlySession(true);
+                      setTab('hub');
+                      setHubSubTab('teacher');
+                    }
                     setShowIntroSplash(false);
                     setShowMissionBriefing(false);
                     setShowInvitePreview(true);
@@ -1256,7 +1310,9 @@ export default function App() {
                     await handleSync();
                     setAuthLoading(false);
                     alert(
-                      `Classroom "${res.classroom.class_code}" created!\nYou're now logged in to your Teacher Command Center.\nUse "Copy Student Instructions" at the top to share with your students.`
+                      teacherAcct
+                        ? `Classroom "${res.classroom.class_code}" created!\nYour personal account (${teacherAcct.full_name} • ID: ${res.classroom.class_code.toLowerCase()}) is ready, and your Teacher Command Center is unlocked inside Hub.`
+                        : `Classroom "${res.classroom.class_code}" created!\nYou're now logged in to your Teacher Command Center.\nUse "Copy Student Instructions" at the top to share with your students.`
                     );
                   }}
                 >
@@ -1673,6 +1729,8 @@ export default function App() {
               logoutLocalStudent();
               setPinCodeInput('');
               setStudent(null);
+              setTeacherUnlocked(false);
+              setTeacherOnlySession(false);
             }
           }}
         >
