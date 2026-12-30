@@ -416,6 +416,29 @@ export default function App() {
   const [newTeacherName, setNewTeacherName] = useState('');
   const [newTeacherPin, setNewTeacherPin] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
+  const [teacherOnlySession, setTeacherOnlySession] = useState(false);
+  const [teacherAuthSubMode, setTeacherAuthSubMode] = useState<'login' | 'create'>('login');
+  const [teacherLoginPin, setTeacherLoginPin] = useState('');
+  const [instructionsCopied, setInstructionsCopied] = useState(false);
+  const [showInvitePreview, setShowInvitePreview] = useState(false);
+
+  const buildStudentInviteText = (classCode: string) => {
+    const appUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    return [
+      'CivicQuest by RDN — Class Join Instructions',
+      '',
+      `Class Code: ${classCode}`,
+      ...(appUrl ? [`App Link: ${appUrl}`] : []),
+      '',
+      'How to join our class:',
+      '1. Open the app link above.',
+      '2. Tap "New Student".',
+      `3. Enter Class Code: ${classCode} (tap "Check").`,
+      '4. Enter your Student ID / LRN and create a 4-digit PIN.',
+      '5. Enter your Full Name, Grade & Section, and choose your Group.',
+      '6. Tap "Create Protected Account".'
+    ].join('\n');
+  };
   const [studentCodeInput, setStudentCodeInput] = useState('');
   const [pinCodeInput, setPinCodeInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -1037,8 +1060,8 @@ export default function App() {
     if (navigator.onLine) handleSync();
   };
 
-  // Two-Tab Register / Log In Screen
-  if (!student) {
+  // Register / Log In Screen (Students & Direct Teacher Log In)
+  if (!student && !teacherOnlySession) {
     return (
       <div className="app-shell">
         {showIntroSplash && (
@@ -1125,76 +1148,176 @@ export default function App() {
           </div>
 
           {authMode === 'teacher' ? (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setAuthLoading(true);
-                const normalizedCode = newClassCode.trim().toUpperCase();
-                const res = await registerNewClassroom({
-                  classCode: normalizedCode,
-                  className: normalizedCode,
-                  subject: 'General',
-                  teacherName: newTeacherName,
-                  teacherPin: newTeacherPin
-                });
-                setAuthLoading(false);
-                if (!res.ok || !res.classroom) {
-                  alert(res.error || 'Could not create classroom.');
-                  return;
-                }
-                setClassroom(res.classroom);
-                setClassCodeInput(res.classroom.class_code);
-                setGuildNames(res.classroom.guild_names || guildNames);
-                setAuthMode('register');
-                alert(
-                  `Classroom "${res.classroom.class_name}" created!\nShare Class Code: ${res.classroom.class_code}\nYour students can now register under this class.`
-                );
-              }}
-            >
-              <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 0 }}>
-                Create a separate classroom with its own students, lessons, quizzes, leaderboard, and 10 ready-made subject templates.
-              </p>
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
-                Unique Class Code (Share with students)
-              </label>
-              <p style={{ fontSize: 11, color: 'var(--muted)', margin: '2px 0 6px' }}>
-                Create one class code for all your classes for your subject.
-              </p>
-              <input
-                className="input"
-                placeholder="e.g., SANTOS-SCI8"
-                value={newClassCode}
-                onChange={(e) => setNewClassCode(e.target.value.toUpperCase())}
-                required
-              />
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
-                Teacher Name
-              </label>
-              <input
-                className="input"
-                placeholder="e.g., Ma'am Santos"
-                value={newTeacherName}
-                onChange={(e) => setNewTeacherName(e.target.value)}
-                required
-              />
-              <label style={{ fontSize: 12, fontWeight: 700 }}>
-                Teacher Hub PIN (min. 4 digits)
-              </label>
-              <input
-                className="input"
-                type="password"
-                inputMode="numeric"
-                maxLength={8}
-                placeholder="Create your private PIN"
-                value={newTeacherPin}
-                onChange={(e) => setNewTeacherPin(e.target.value)}
-                required
-              />
-              <button className="btn btn-accent" type="submit" disabled={authLoading}>
-                <PlusCircle size={16} />{' '}
-                {authLoading ? 'Creating Class...' : 'Create Separate Classroom'}
-              </button>
-            </form>
+            <div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className={`btn ${teacherAuthSubMode === 'login' ? 'btn-accent' : 'btn-ghost'}`}
+                  style={{ fontSize: 11.5, padding: '7px 8px' }}
+                  onClick={() => setTeacherAuthSubMode('login')}
+                >
+                  Teacher Log In
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${teacherAuthSubMode === 'create' ? 'btn-accent' : 'btn-ghost'}`}
+                  style={{ fontSize: 11.5, padding: '7px 8px' }}
+                  onClick={() => setTeacherAuthSubMode('create')}
+                >
+                  Create New Class
+                </button>
+              </div>
+
+              {teacherAuthSubMode === 'login' ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAuthLoading(true);
+                    const targetCode = (classCodeInput || classroom.class_code || 'RDN-DEFAULT').trim().toUpperCase();
+                    const res = await loginTeacherClassroom(targetCode, teacherLoginPin);
+                    if (!res.ok || !res.classroom) {
+                      setAuthLoading(false);
+                      alert(res.error || 'Incorrect Class Code or Teacher PIN.');
+                      return;
+                    }
+                    setClassroom(res.classroom);
+                    setClassCodeInput(res.classroom.class_code);
+                    if (res.classroom.guild_names?.length) {
+                      setGuildNames(res.classroom.guild_names);
+                    }
+                    setTeacherUnlocked(true);
+                    setTeacherOnlySession(true);
+                    setTab('hub');
+                    setHubSubTab('teacher');
+                    setShowIntroSplash(false);
+                    setShowMissionBriefing(false);
+                    setTeacherLoginPin('');
+                    await handleSync();
+                    const [qSubs, sSubs] = await Promise.all([
+                      teacherFetchAllQuestSubs(),
+                      teacherFetchAllSpecialTaskSubs()
+                    ]);
+                    setAllQuestSubs(qSubs);
+                    setAllSpecialSubs(sSubs);
+                    setAuthLoading(false);
+                  }}
+                >
+                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 0 }}>
+                    Go straight into your Teacher Command Center without creating a student profile.
+                  </p>
+                  <label style={{ fontSize: 12, fontWeight: 700 }}>
+                    Class Code
+                  </label>
+                  <input
+                    className="input"
+                    style={{ textTransform: 'uppercase' }}
+                    placeholder="e.g., SANTOS-SCI8 or RDN-DEFAULT"
+                    value={classCodeInput}
+                    onChange={(e) => setClassCodeInput(e.target.value.toUpperCase())}
+                    required
+                  />
+                  <label style={{ fontSize: 12, fontWeight: 700 }}>
+                    Teacher Hub PIN
+                  </label>
+                  <input
+                    className="input"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={8}
+                    placeholder="Enter your Teacher PIN"
+                    value={teacherLoginPin}
+                    onChange={(e) => setTeacherLoginPin(e.target.value)}
+                    required
+                  />
+                  <button className="btn btn-accent" type="submit" disabled={authLoading}>
+                    <Unlock size={16} />{' '}
+                    {authLoading ? 'Signing In...' : 'Enter Teacher Command Center'}
+                  </button>
+                </form>
+              ) : (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAuthLoading(true);
+                    const normalizedCode = newClassCode.trim().toUpperCase();
+                    const res = await registerNewClassroom({
+                      classCode: normalizedCode,
+                      className: normalizedCode,
+                      subject: 'General',
+                      teacherName: newTeacherName,
+                      teacherPin: newTeacherPin
+                    });
+                    if (!res.ok || !res.classroom) {
+                      setAuthLoading(false);
+                      alert(res.error || 'Could not create classroom.');
+                      return;
+                    }
+                    setClassroom(res.classroom);
+                    setClassCodeInput(res.classroom.class_code);
+                    setGuildNames(res.classroom.guild_names || guildNames);
+                    setTeacherUnlocked(true);
+                    setTeacherOnlySession(true);
+                    setTab('hub');
+                    setHubSubTab('teacher');
+                    setShowIntroSplash(false);
+                    setShowMissionBriefing(false);
+                    setShowInvitePreview(true);
+                    setNewClassCode('');
+                    setNewTeacherName('');
+                    setNewTeacherPin('');
+                    await handleSync();
+                    setAuthLoading(false);
+                    alert(
+                      `Classroom "${res.classroom.class_code}" created!\nYou're now logged in to your Teacher Command Center.\nUse "Copy Student Instructions" at the top to share with your students.`
+                    );
+                  }}
+                >
+                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 0 }}>
+                    Create a separate classroom with its own students, lessons, quizzes, leaderboard, and 10 ready-made subject templates.
+                  </p>
+                  <label style={{ fontSize: 12, fontWeight: 700 }}>
+                    Unique Class Code (Share with students)
+                  </label>
+                  <p style={{ fontSize: 11, color: 'var(--muted)', margin: '2px 0 6px' }}>
+                    Create one class code for all your classes for your subject.
+                  </p>
+                  <input
+                    className="input"
+                    placeholder="e.g., SANTOS-SCI8"
+                    value={newClassCode}
+                    onChange={(e) => setNewClassCode(e.target.value.toUpperCase())}
+                    required
+                  />
+                  <label style={{ fontSize: 12, fontWeight: 700 }}>
+                    Teacher Name
+                  </label>
+                  <input
+                    className="input"
+                    placeholder="e.g., Ma'am Santos"
+                    value={newTeacherName}
+                    onChange={(e) => setNewTeacherName(e.target.value)}
+                    required
+                  />
+                  <label style={{ fontSize: 12, fontWeight: 700 }}>
+                    Teacher Hub PIN (min. 4 digits)
+                  </label>
+                  <input
+                    className="input"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={8}
+                    placeholder="Create your private PIN"
+                    value={newTeacherPin}
+                    onChange={(e) => setNewTeacherPin(e.target.value)}
+                    required
+                  />
+                  <button className="btn btn-accent" type="submit" disabled={authLoading}>
+                    <PlusCircle size={16} />{' '}
+                    {authLoading ? 'Creating Class...' : 'Create Separate Classroom'}
+                  </button>
+                </form>
+              )}
+            </div>
           ) : (
           <form
             onSubmit={async (e) => {
@@ -1361,7 +1484,7 @@ export default function App() {
   }
 
   const { level, currentLevelXp, nextLevelXp, progress, isMaxLevel } =
-    getLevelProgress(student.xp);
+    getLevelProgress(student ? student.xp : 0);
   const rank = getCivicRank(level);
   const unlockedModules = modules.filter((m) => m.is_unlocked);
   const unlockedLessons = reviewers.filter((r) => r.is_unlocked);
@@ -1493,6 +1616,7 @@ export default function App() {
               : 'Online'
             : `Offline (${pendingCount})`}
         </button>
+        {student && (
         <button
           type="button"
           className="logout-icon-btn"
@@ -1529,6 +1653,7 @@ export default function App() {
             </span>
           )}
         </button>
+        )}
         <button
           className="logout-icon-btn"
           type="button"
@@ -1536,6 +1661,19 @@ export default function App() {
           aria-label="Switch Device / Log Out"
           style={{ color: '#f87171' }}
           onClick={async () => {
+            if (!student && teacherOnlySession) {
+              if (confirm('Log out of Teacher Command Center?')) {
+                setTeacherOnlySession(false);
+                setTeacherUnlocked(false);
+                setPinInput('');
+                setTeacherLoginPin('');
+                setShowInvitePreview(false);
+                setTab('home');
+                setAuthMode('teacher');
+                setTeacherAuthSubMode('login');
+              }
+              return;
+            }
             if (pendingCount > 0 && navigator.onLine) {
               await handleSync();
             }
@@ -1556,6 +1694,7 @@ export default function App() {
       </header>
 
       {/* STUDENT IDENTITY & PROGRESS */}
+      {student && (
       <div className="card dashboard-entrance dashboard-entrance-1" data-tour="profile">
         <div className="profile-header-row">
           <div className="profile-identity">
@@ -1602,9 +1741,10 @@ export default function App() {
           </span>
         </div>
       </div>
+      )}
 
       {/* ================= TAB 1: HOME ================= */}
-      {tab === 'home' && (
+      {student && tab === 'home' && (
         <>
           {showNationView && nationState && (
             <NationPanel
@@ -1923,7 +2063,7 @@ export default function App() {
       )}
 
       {/* ================= TAB 2: LESSONS ================= */}
-      {tab === 'lessons' && (
+      {student && tab === 'lessons' && (
         <>
           {activeLesson ? (
             <LessonSlideViewer
@@ -1998,7 +2138,7 @@ export default function App() {
       )}
 
       {/* ================= TAB 3: LOCKED, TIMED QUIZ ARENA + HISTORY ================= */}
-      {tab === 'quiz' && (() => {
+      {student && tab === 'quiz' && (() => {
         const currentHistoryEntry = quizHistory.find(
           (h) => h.reference_id === currentQuizRefId
         );
@@ -2394,7 +2534,7 @@ export default function App() {
       })()}
 
       {/* ================= TAB 4: QUESTS & SPECIAL TASKS ================= */}
-      {tab === 'quests' && (
+      {student && tab === 'quests' && (
         <>
           <div className="pill-bar">
             <button
@@ -2820,7 +2960,7 @@ export default function App() {
               ) : (
             (() => {
               const rankedList =
-                leaderboard.length > 0 ? leaderboard : [student];
+                leaderboard.length > 0 ? leaderboard : student ? [student] : [];
               const topXp = Math.max(1, rankedList[0]?.xp || 1);
               const first = rankedList[0];
               const second = rankedList[1];
@@ -2856,7 +2996,7 @@ export default function App() {
                   );
                 }
 
-                const isMe = entry.id === student.id;
+                const isMe = Boolean(student && entry.id === student.id);
                 const slotClass =
                   place === 1
                     ? 'podium-slot podium-first'
@@ -3055,7 +3195,7 @@ export default function App() {
                           const gap = prevStudent
                             ? Math.max(0, prevStudent.xp - s.xp)
                             : 0;
-                          const isMe = s.id === student.id;
+                          const isMe = Boolean(student && s.id === student.id);
                           const powerPct = Math.min(
                             100,
                             Math.max(4, (s.xp / topXp) * 100)
@@ -3235,6 +3375,14 @@ export default function App() {
                         >
                           <Copy size={10} /> {codeCopied ? 'Copied!' : 'Copy Code'}
                         </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{ width: 'auto', padding: '2px 7px', fontSize: 10, color: '#38bdf8' }}
+                          onClick={() => setShowInvitePreview((prev) => !prev)}
+                        >
+                          {showInvitePreview ? 'Hide Invite' : 'Student Instructions'}
+                        </button>
                       </div>
                     </div>
                     <button
@@ -3245,6 +3393,59 @@ export default function App() {
                       <Download size={14} /> Export CSV Gradebook
                     </button>
                   </div>
+
+                  {/* COPY-PASTE STUDENT JOIN INSTRUCTIONS */}
+                  {showInvitePreview && (
+                    <div
+                      style={{
+                        background: 'var(--card-alt)',
+                        border: '1px solid rgba(56, 189, 248, 0.35)',
+                        borderRadius: 12,
+                        padding: 12,
+                        marginBottom: 12
+                      }}
+                    >
+                      <div className="row-between" style={{ marginBottom: 6, gap: 8 }}>
+                        <strong style={{ fontSize: 12.5, color: '#38bdf8' }}>
+                          Copy-Paste Student Instructions
+                        </strong>
+                        <button
+                          type="button"
+                          className="btn btn-accent"
+                          style={{ width: 'auto', padding: '4px 10px', fontSize: 11 }}
+                          onClick={async () => {
+                            const text = buildStudentInviteText(classroom.class_code);
+                            try {
+                              await navigator.clipboard.writeText(text);
+                              setInstructionsCopied(true);
+                              setTimeout(() => setInstructionsCopied(false), 2500);
+                            } catch {
+                              alert(text);
+                            }
+                          }}
+                        >
+                          <Copy size={12} /> {instructionsCopied ? 'Copied!' : 'Copy Instructions'}
+                        </button>
+                      </div>
+                      <pre
+                        style={{
+                          margin: 0,
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-word',
+                          fontSize: 11,
+                          lineHeight: 1.45,
+                          color: 'var(--text)',
+                          background: 'var(--card)',
+                          padding: 10,
+                          borderRadius: 8,
+                          border: '1px solid var(--border)',
+                          fontFamily: 'inherit'
+                        }}
+                      >
+                        {buildStudentInviteText(classroom.class_code)}
+                      </pre>
+                    </div>
+                  )}
 
                   {/* Teacher Sub-Navigation Pills */}
                   <div className="pill-bar">
@@ -3938,7 +4139,7 @@ export default function App() {
                                           setAllQuestSubs(
                                             await teacherFetchAllQuestSubs()
                                           );
-                                          if (sub.student_id === student.id) {
+                                          if (student && sub.student_id === student.id) {
                                             await handleSync();
                                           }
                                         }}
@@ -4854,7 +5055,9 @@ export default function App() {
                         >
                           {(leaderboard.length > 0
                             ? leaderboard
-                            : [student]
+                            : student
+                            ? [student]
+                            : []
                           ).map((st) => (
                             <option key={st.id} value={st.id}>
                               {st.full_name} ({st.section} • {st.xp} XP)
@@ -4903,7 +5106,7 @@ export default function App() {
                           className="btn btn-accent"
                           onClick={async () => {
                             const roster =
-                              leaderboard.length > 0 ? leaderboard : [student];
+                              leaderboard.length > 0 ? leaderboard : student ? [student] : [];
                             const chosen =
                               roster.find((s) => s.id === targetStudentId) ||
                               roster[0];
@@ -4933,7 +5136,7 @@ export default function App() {
                                 delta >= 0 ? 'Bonus' : 'Penalty'
                               } (${delta} XP) queued for ${chosen.full_name}!`
                             );
-                            if (chosen.id === student.id) {
+                            if (student && chosen.id === student.id) {
                               await handleSync();
                             }
                           }}
@@ -4971,7 +5174,7 @@ export default function App() {
                           style={{ width: '100%' }}
                           onClick={async () => {
                             const roster =
-                              leaderboard.length > 0 ? leaderboard : [student];
+                              leaderboard.length > 0 ? leaderboard : student ? [student] : [];
                             const chosen =
                               roster.find((s) => s.id === targetStudentId) ||
                               roster[0];
@@ -5023,7 +5226,9 @@ export default function App() {
                             const roster =
                               leaderboard.length > 0
                                 ? leaderboard
-                                : [student];
+                                : student
+                                ? [student]
+                                : [];
                             const chosen =
                               roster.find((s) => s.id === targetStudentId) ||
                               roster[0];
@@ -5043,7 +5248,7 @@ export default function App() {
                               return;
                             }
 
-                            if (chosen.id === student.id) {
+                            if (student && chosen.id === student.id) {
                               logoutLocalStudent();
                               setPinCodeInput('');
                               setStudent(null);
@@ -5079,7 +5284,7 @@ export default function App() {
                   {teacherSection === 'guilds' &&
                     (() => {
                       const roster =
-                        leaderboard.length > 0 ? leaderboard : [student];
+                        leaderboard.length > 0 ? leaderboard : student ? [student] : [];
                       const statsMap = new Map<
                         string,
                         { count: number; totalXp: number }
@@ -5565,6 +5770,7 @@ export default function App() {
       )}
 
       {/* PERSISTENT 5-TAB BOTTOM NAVIGATION */}
+      {student && (
       <nav className="bottom-nav" data-tour="bottom-nav">
         <button
           className={`nav-item ${tab === 'home' ? 'active' : ''} ${
@@ -5610,9 +5816,10 @@ export default function App() {
           Hub
         </button>
       </nav>
+      )}
 
       {/* FLOATING MESSENGER-STYLE ChatRDN HEAD */}
-      {!quizLockActive && nationState && (!showChatRdnModal || chatRdnClosing) && (
+      {student && !quizLockActive && nationState && (!showChatRdnModal || chatRdnClosing) && (
         <>
           {!showChatRdnModal && <span className="chatrdn-fab-label">ChatRDN</span>}
           <button
@@ -5638,7 +5845,7 @@ export default function App() {
       )}
 
       {/* FLOATING ChatRDN OVERLAY SHEET */}
-      {showChatRdnModal && nationState && (
+      {student && showChatRdnModal && nationState && (
         <div
           className={`modal-backdrop ${
             chatRdnClosing ? 'chatrdn-backdrop-exit' : 'chatrdn-backdrop-enter'
@@ -5696,20 +5903,22 @@ export default function App() {
           onClose={() => setImpactModal(null)}
         />
       )}
-      <OnboardingTutorial
-        open={
-          showTutorial &&
-          !showIntroSplash &&
-          !currentPopup &&
-          !showNationView &&
-          !quizLockActive &&
-          tab === 'home'
-        }
-        onFinish={() => {
-          localStorage.setItem(`${TUTORIAL_STORAGE_PREFIX}${student.id}`, '1');
-          setShowTutorial(false);
-        }}
-      />
+      {student && (
+        <OnboardingTutorial
+          open={
+            showTutorial &&
+            !showIntroSplash &&
+            !currentPopup &&
+            !showNationView &&
+            !quizLockActive &&
+            tab === 'home'
+          }
+          onFinish={() => {
+            localStorage.setItem(`${TUTORIAL_STORAGE_PREFIX}${student.id}`, '1');
+            setShowTutorial(false);
+          }}
+        />
+      )}
     </div>
   );
 }
