@@ -514,6 +514,7 @@ export type AnnouncementCategory =
 
 export interface TeacherAnnouncement {
   id: string;
+  classroom_id?: string;
   title: string;
   message: string;
   category: AnnouncementCategory;

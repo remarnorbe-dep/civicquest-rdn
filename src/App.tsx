@@ -1215,6 +1215,9 @@ export default function App() {
                       alert(res.error || 'Incorrect Class Code or Teacher PIN.');
                       return;
                     }
+                    setAnnouncementQueue([]);
+                    setTeacherAnnouncements([]);
+                    setPreviewAnnouncement(null);
                     setClassroom(res.classroom);
                     setClassCodeInput(res.classroom.class_code);
                     if (res.classroom.guild_names?.length) {
@@ -1293,6 +1296,9 @@ export default function App() {
                       alert(res.error || 'Could not create classroom.');
                       return;
                     }
+                    setAnnouncementQueue([]);
+                    setTeacherAnnouncements([]);
+                    setPreviewAnnouncement(null);
                     setClassroom(res.classroom);
                     setClassCodeInput(res.classroom.class_code);
                     setGuildNames(res.classroom.guild_names || guildNames);
@@ -1565,6 +1571,9 @@ export default function App() {
           onClassroomUpdated={(updated) => setClassroom(updated)}
           onSwitchAccount={() => {
             logoutLocalStudent();
+            setAnnouncementQueue([]);
+            setTeacherAnnouncements([]);
+            setPreviewAnnouncement(null);
             setPinCodeInput('');
             setStudent(null);
             setTeacherUnlocked(false);
@@ -1575,10 +1584,15 @@ export default function App() {
       )}
 
       {/* TEACHER POP-UP ANNOUNCEMENT MODAL (OR TEACHER PREVIEW) */}
-      {(previewAnnouncement || (!quizLockActive && announcementQueue.length > 0)) && (
+      {(previewAnnouncement ||
+        (!quizLockActive &&
+          announcementQueue.length > 0 &&
+          (!announcementQueue[0].classroom_id ||
+            announcementQueue[0].classroom_id.trim().toLowerCase() ===
+              classroom.id.trim().toLowerCase()))) && (
         <TeacherAnnouncementModal
           announcement={previewAnnouncement || announcementQueue[0]}
-          teacherName={getLocalClassroom().teacher_name}
+          teacherName={classroom.teacher_name}
           isPreview={Boolean(previewAnnouncement)}
           onDismiss={() => {
             if (previewAnnouncement) {
@@ -1750,6 +1764,9 @@ export default function App() {
               )
             ) {
               logoutLocalStudent();
+              setAnnouncementQueue([]);
+              setTeacherAnnouncements([]);
+              setPreviewAnnouncement(null);
               setPinCodeInput('');
               setStudent(null);
               setTeacherUnlocked(false);

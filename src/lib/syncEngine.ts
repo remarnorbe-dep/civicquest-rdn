@@ -913,7 +913,11 @@ export async function syncWithCloud(): Promise<{
         annRes = await supabase.rpc('get_active_announcements');
       }
       if (!annRes.error && Array.isArray(annRes.data)) {
-        const annList = annRes.data as TeacherAnnouncement[];
+        const annList = (annRes.data as TeacherAnnouncement[]).filter(
+          (a) =>
+            !a.classroom_id ||
+            a.classroom_id.trim().toLowerCase() === activeClassroomId.toLowerCase()
+        );
         saveLocalAnnouncements(annList);
         const seenAnnIds = new Set(getSeenAnnouncementIds());
         for (const ann of annList) {
@@ -1651,7 +1655,11 @@ export async function teacherFetchAllAnnouncements(): Promise<
       res = await supabase.rpc('get_all_announcements');
     }
     if (!res.error && Array.isArray(res.data)) {
-      const list = res.data as TeacherAnnouncement[];
+      const list = (res.data as TeacherAnnouncement[]).filter(
+        (a) =>
+          !a.classroom_id ||
+          a.classroom_id.trim().toLowerCase() === clsId.toLowerCase()
+      );
       saveLocalAnnouncements(list);
       return list;
     } else if (clsId !== 'default') {
