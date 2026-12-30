@@ -623,14 +623,27 @@ export async function syncWithCloud(): Promise<{
           );
         }
       }
-    } else {
-      const { data: leaders } = await supabase.rpc('get_leaderboard');
-      if (Array.isArray(leaders)) {
-        localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(leaders));
-      }
     }
 
     const activeClassroomId = getLocalClassroom().id;
+
+    // 3b. Always pull classroom-scoped leaderboard so new/other classes never see other teachers' students
+    {
+      const scopedRes = await supabase.rpc('get_classroom_leaderboard', {
+        p_classroom_id: activeClassroomId
+      });
+      if (!scopedRes.error && Array.isArray(scopedRes.data)) {
+        localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(scopedRes.data));
+      } else if (activeClassroomId === 'default') {
+        const { data: leaders } = await supabase.rpc('get_leaderboard');
+        if (Array.isArray(leaders)) {
+          localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify(leaders));
+        }
+      } else {
+        // Never leak default/other classroom students into a separate teacher's classroom
+        localStorage.setItem(KEYS.LEADERBOARD, JSON.stringify([]));
+      }
+    }
 
     // 4. Pull teacher-controlled Modules (Quests) via RPC (bypasses RLS)
     let modRes =
@@ -1378,6 +1391,7 @@ export async function teacherRenameGuild(
     const { data: fbRows, error: fbErr } = await supabase
       .from('students')
       .update({ guild: cleanNew })
+      .eq('classroom_id', getLocalClassroom().id)
       .eq('guild', cleanOld)
       .select('id');
     if (!fbErr) {
@@ -1548,15 +1562,18 @@ export async function teacherExportGradebookCsv(): Promise<void> {
   }> = [];
 
   if (isCloudConfigured && supabase && navigator.onLine) {
+    const activeClassroomId = getLocalClassroom().id;
     const { data: stData } = await supabase
       .from('students')
       .select('*')
+      .eq('classroom_id', activeClassroomId)
       .order('full_name', { ascending: true });
     if (stData) students = stData as StudentProfile[];
 
     const { data: subData } = await supabase
       .from('submissions')
-      .select('student_id, activity_type, reference_id, score, bonus_xp');
+      .select('student_id, activity_type, reference_id, score, bonus_xp')
+      .eq('classroom_id', activeClassroomId);
     if (subData) submissions = subData;
   }
 
