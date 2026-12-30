@@ -55,6 +55,7 @@ import { TeacherAnnouncementModal } from './components/TeacherAnnouncementModal'
 import { LessonSlideViewer } from './components/LessonSlideViewer';
 import { TeacherLessonEditor } from './components/TeacherLessonEditor';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
+import { OnboardingTutorial, TUTORIAL_STORAGE_PREFIX } from './components/OnboardingTutorial';
 import { ChatRdnTab } from './components/ChatRdnTab';
 import type {
   AnnouncementCategory,
@@ -385,6 +386,7 @@ export default function App() {
     'home' | 'lessons' | 'quiz' | 'quests' | 'hub'
   >('home');
   const [showInboxModal, setShowInboxModal] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
   const [showChatRdnModal, setShowChatRdnModal] = useState(false);
   const [chatRdnClosing, setChatRdnClosing] = useState(false);
   const closeChatRdn = useCallback(() => {
@@ -1115,6 +1117,10 @@ export default function App() {
               setStudent(res.student);
               setCompletedIds(getCompletedIds());
               setSavedQuizScores(getSavedQuizScores());
+              setTab('home');
+              if (authMode === 'register' && localStorage.getItem(`${TUTORIAL_STORAGE_PREFIX}${res.student.id}`) !== '1') {
+                setShowTutorial(true);
+              }
               await handleSync();
             }}
           >
@@ -1335,6 +1341,7 @@ export default function App() {
         <button
           type="button"
           className="logout-icon-btn"
+          data-tour="inbox-btn"
           title="Mamamayan Inbox"
           aria-label="Mamamayan Inbox"
           style={{ position: 'relative', color: '#38bdf8' }}
@@ -1394,7 +1401,7 @@ export default function App() {
       </header>
 
       {/* STUDENT IDENTITY & PROGRESS */}
-      <div className="card dashboard-entrance dashboard-entrance-1">
+      <div className="card dashboard-entrance dashboard-entrance-1" data-tour="profile">
         <div className="profile-header-row">
           <div className="profile-identity">
             <RankCrestBadge name={student.full_name} level={level} />
@@ -1457,7 +1464,7 @@ export default function App() {
           )}
 
           {!showNationView && nationState && (
-            <div className="card nation-score-card dashboard-entrance dashboard-entrance-2" style={{ marginBottom: 12 }}>
+            <div className="card nation-score-card dashboard-entrance dashboard-entrance-2" data-tour="nation-score" style={{ marginBottom: 12 }}>
               <div className="row-between">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Globe color="#38bdf8" size={17} />
@@ -1569,7 +1576,7 @@ export default function App() {
           )}
 
           {nextQuest && (
-            <div className="card active-quest-card dashboard-entrance dashboard-entrance-3">
+            <div className="card active-quest-card dashboard-entrance dashboard-entrance-3" data-tour="active-quest">
               <div className="row-between">
                 <span className="badge" style={{ color: '#60a5fa' }}>
                   ACTIVE QUEST • Q{nextQuest.quarter} ({nextQuest.week_label})
@@ -1607,7 +1614,7 @@ export default function App() {
             </div>
           )}
 
-          <div className="grid-2 quick-tile-grid dashboard-entrance dashboard-entrance-4" style={{ marginBottom: 12 }}>
+          <div className="grid-2 quick-tile-grid dashboard-entrance dashboard-entrance-4" data-tour="quick-tiles" style={{ marginBottom: 12 }}>
             <button
               className="tile-btn"
               onClick={() => {
@@ -1755,7 +1762,7 @@ export default function App() {
               color: 'var(--muted)'
             }}
           >
-            Status: {syncMsg}
+            Status: {syncMsg} • <button type="button" onClick={() => setShowTutorial(true)} style={{ background: "none", border: "none", color: "#38bdf8", fontSize: 11, fontWeight: 700, cursor: "pointer", padding: 0, textDecoration: "underline" }}>Replay Tour</button>
           </div>
         </>
       )}
@@ -5348,7 +5355,7 @@ export default function App() {
       )}
 
       {/* PERSISTENT 5-TAB BOTTOM NAVIGATION */}
-      <nav className="bottom-nav">
+      <nav className="bottom-nav" data-tour="bottom-nav">
         <button
           className={`nav-item ${tab === 'home' ? 'active' : ''} ${
             quizLockActive ? 'nav-locked' : ''
@@ -5405,6 +5412,7 @@ export default function App() {
               setChatRdnClosing(false);
               setShowChatRdnModal(true);
             }}
+            data-tour="chatrdn-fab"
             aria-label="Open ChatRDN AI Coach"
             title="Open ChatRDN AI Coach"
           >
@@ -5478,6 +5486,20 @@ export default function App() {
           onClose={() => setImpactModal(null)}
         />
       )}
+      <OnboardingTutorial
+        open={
+          showTutorial &&
+          !showIntroSplash &&
+          !currentPopup &&
+          !showNationView &&
+          !quizLockActive &&
+          tab === 'home'
+        }
+        onFinish={() => {
+          localStorage.setItem(`${TUTORIAL_STORAGE_PREFIX}${student.id}`, '1');
+          setShowTutorial(false);
+        }}
+      />
     </div>
   );
 }
