@@ -1115,7 +1115,7 @@ export default function App() {
         <div className="card" style={{ marginTop: 20 }}>
           <div className="row-between">
             <span className="badge" style={{ color: '#f59e0b' }}>
-              SHS CIVIC ENGAGEMENT RPG
+              GAMIFYING LEARNING AND ENGAGEMENT
             </span>
             <span className="badge">Multi-Device Sync</span>
           </div>
