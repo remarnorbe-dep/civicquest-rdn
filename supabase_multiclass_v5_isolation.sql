@@ -138,7 +138,7 @@ begin
       ) as row_json
     from public.students s
     left join public.nation_states ns on ns.student_id = s.id
-    where s.classroom_id = v_class
+    where lower(trim(coalesce(s.classroom_id, 'default'))) = v_class
   ) t;
   return v_rows;
 end;
@@ -278,9 +278,76 @@ begin
   select coalesce(jsonb_agg(to_jsonb(a) order by a.created_at desc), '[]'::jsonb)
   into v_rows
   from public.teacher_announcements a
-  where a.classroom_id = v_class
+  where lower(trim(coalesce(a.classroom_id, 'default'))) = v_class
     and (not p_active_only or a.is_active = true);
   return v_rows;
+end;
+$$;
+
+create or replace function public.save_classroom_announcement(
+  p_classroom_id text,
+  p_announcement jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_class text := coalesce(nullif(lower(trim(p_classroom_id)), ''), 'default');
+  v_id text := coalesce(nullif(trim(p_announcement->>'id'), ''), 'ann-' || extract(epoch from now())::bigint::text);
+begin
+  if to_regclass('public.teacher_announcements') is null then
+    return jsonb_build_object('ok', false, 'error', 'teacher_announcements table does not exist.');
+  end if;
+
+  insert into public.teacher_announcements (
+    id, classroom_id, title, message, category, action_label, action_tab, is_active, created_at
+  )
+  values (
+    v_id,
+    v_class,
+    coalesce(p_announcement->>'title', ''),
+    coalesce(p_announcement->>'message', ''),
+    coalesce(nullif(trim(p_announcement->>'category'), ''), 'announcement'),
+    coalesce(p_announcement->>'action_label', ''),
+    coalesce(p_announcement->>'action_tab', ''),
+    coalesce((p_announcement->>'is_active')::boolean, true),
+    coalesce((p_announcement->>'created_at')::timestamptz, now())
+  )
+  on conflict (id) do update
+    set classroom_id = excluded.classroom_id,
+        title = excluded.title,
+        message = excluded.message,
+        category = excluded.category,
+        action_label = excluded.action_label,
+        action_tab = excluded.action_tab,
+        is_active = excluded.is_active;
+
+  return jsonb_build_object('ok', true, 'id', v_id);
+end;
+$$;
+
+create or replace function public.delete_classroom_announcement(
+  p_classroom_id text,
+  p_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_class text := coalesce(nullif(lower(trim(p_classroom_id)), ''), 'default');
+begin
+  if to_regclass('public.teacher_announcements') is null then
+    return jsonb_build_object('ok', true);
+  end if;
+
+  delete from public.teacher_announcements
+  where id = p_id
+    and lower(trim(coalesce(classroom_id, 'default'))) = v_class;
+  return jsonb_build_object('ok', true);
 end;
 $$;
 
@@ -291,6 +358,8 @@ grant execute on function public.get_classroom_quest_submissions(text) to anon, 
 grant execute on function public.get_classroom_special_task_subs(text) to anon, authenticated;
 grant execute on function public.get_classroom_special_tasks(text) to anon, authenticated;
 grant execute on function public.get_classroom_announcements(text, boolean) to anon, authenticated;
+grant execute on function public.save_classroom_announcement(text, jsonb) to anon, authenticated;
+grant execute on function public.delete_classroom_announcement(text, text) to anon, authenticated;
 
 -- 9. Reset default guild names to Group 1..8 & deactivate legacy national events
 do $$

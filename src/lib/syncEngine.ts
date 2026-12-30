@@ -808,13 +808,13 @@ export async function syncWithCloud(): Promise<{
     // 10. Sync Teacher Pop-Up Announcements (classroom-scoped)
     const newAnnouncements: TeacherAnnouncement[] = [];
     try {
-      const annRes =
-        activeClassroomId !== 'default'
-          ? await supabase.rpc('get_classroom_announcements', {
-              p_classroom_id: activeClassroomId,
-              p_active_only: true
-            })
-          : await supabase.rpc('get_active_announcements');
+      let annRes = await supabase.rpc('get_classroom_announcements', {
+        p_classroom_id: activeClassroomId,
+        p_active_only: true
+      });
+      if (annRes.error && activeClassroomId === 'default') {
+        annRes = await supabase.rpc('get_active_announcements');
+      }
       if (!annRes.error && Array.isArray(annRes.data)) {
         const annList = annRes.data as TeacherAnnouncement[];
         saveLocalAnnouncements(annList);
@@ -1191,13 +1191,30 @@ export async function teacherFetchStudentProfiles(): Promise<{
     const scoped = await supabase.rpc('get_classroom_student_profiles', {
       p_classroom_id: clsId
     });
-    if (scoped.error) {
-      return { ok: true, rows: [] };
+    if (!scoped.error && Array.isArray(scoped.data)) {
+      return {
+        ok: true,
+        rows: scoped.data.map((r) => normalizeRow(r as Partial<TeacherStudentProfile>))
+      };
     }
-    const list = Array.isArray(scoped.data) ? scoped.data : [];
+
+    // Fallback direct query on students table so new-class students always appear
+    const { data: fallbackRows, error: fbErr } = await supabase
+      .from('students')
+      .select('*')
+      .eq('classroom_id', clsId)
+      .order('full_name', { ascending: true });
+    if (!fbErr && Array.isArray(fallbackRows)) {
+      return {
+        ok: true,
+        rows: fallbackRows.map((r) => normalizeRow(r as Partial<TeacherStudentProfile>))
+      };
+    }
+
     return {
-      ok: true,
-      rows: list.map((r) => normalizeRow(r as Partial<TeacherStudentProfile>))
+      ok: false,
+      rows: [],
+      error: scoped.error?.message || fbErr?.message || 'Could not load students for this classroom.'
     };
   }
   const { data, error } = await supabase.rpc('get_teacher_student_profiles');
@@ -1529,13 +1546,13 @@ export async function teacherFetchAllAnnouncements(): Promise<
   }
   try {
     const clsId = getLocalClassroom().id;
-    const res =
-      clsId !== 'default'
-        ? await supabase.rpc('get_classroom_announcements', {
-            p_classroom_id: clsId,
-            p_active_only: false
-          })
-        : await supabase.rpc('get_all_announcements');
+    let res = await supabase.rpc('get_classroom_announcements', {
+      p_classroom_id: clsId,
+      p_active_only: false
+    });
+    if (res.error && clsId === 'default') {
+      res = await supabase.rpc('get_all_announcements');
+    }
     if (!res.error && Array.isArray(res.data)) {
       const list = res.data as TeacherAnnouncement[];
       saveLocalAnnouncements(list);
@@ -1569,11 +1586,19 @@ export async function teacherSaveAnnouncement(
   }
 
   try {
-    const { error } = await supabase.rpc('save_teacher_announcement', {
-      p_announcement: ann
+    const clsId = getLocalClassroom().id;
+    const scopedAnn = { ...ann, classroom_id: clsId };
+    let res = await supabase.rpc('save_classroom_announcement', {
+      p_classroom_id: clsId,
+      p_announcement: scopedAnn
     });
-    if (error) {
-      return { list: updated, synced: false, error: error.message };
+    if (res.error && clsId === 'default') {
+      res = await supabase.rpc('save_teacher_announcement', {
+        p_announcement: scopedAnn
+      });
+    }
+    if (res.error) {
+      return { list: updated, synced: false, error: res.error.message };
     }
     return { list: updated, synced: true };
   } catch (err) {
@@ -1592,7 +1617,14 @@ export async function teacherDeleteAnnouncement(
   saveLocalAnnouncements(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
     try {
-      await supabase.rpc('delete_teacher_announcement', { p_id: id });
+      const clsId = getLocalClassroom().id;
+      const res = await supabase.rpc('delete_classroom_announcement', {
+        p_classroom_id: clsId,
+        p_id: id
+      });
+      if (res.error && clsId === 'default') {
+        await supabase.rpc('delete_teacher_announcement', { p_id: id });
+      }
     } catch {
       // Ignore if RPC not yet applied
     }
