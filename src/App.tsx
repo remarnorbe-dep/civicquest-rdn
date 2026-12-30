@@ -653,10 +653,11 @@ export default function App() {
 
     setPendingCount(getPendingQueue().length);
 
-    if (student?.id) {
-      setNationState(getLocalNationState(student.id));
-      setNationLeaderboard(getLocalNationLeaderboard());
+    const activeStudentId = updatedStudent?.id || student?.id;
+    if (activeStudentId) {
+      setNationState(getLocalNationState(activeStudentId));
     }
+    setNationLeaderboard(getLocalNationLeaderboard());
 
     if (res.newAdjustments.length > 0) {
       setPopupQueue((prev) => [...prev, ...res.newAdjustments]);
@@ -2973,7 +2974,11 @@ export default function App() {
                 <button
                   className={`btn ${leaderboardMode === 'nation' ? 'btn-primary' : ''}`}
                   style={{ flex: 1, fontSize: 12 }}
-                  onClick={() => setLeaderboardMode('nation')}
+                  onClick={() => {
+                    setLeaderboardMode('nation');
+                    setNationLeaderboard(getLocalNationLeaderboard());
+                    if (navigator.onLine) handleSync();
+                  }}
                 >
                   Nation Score
                 </button>

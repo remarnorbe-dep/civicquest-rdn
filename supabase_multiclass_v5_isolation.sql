@@ -174,8 +174,8 @@ begin
         'mamamayan_index', coalesce(ns.mamamayan_index, 0)
       ) as row_json
     from public.students s
-    inner join public.nation_states ns on ns.student_id = s.id
-    where s.classroom_id = v_class
+    left join public.nation_states ns on ns.student_id = s.id
+    where lower(trim(coalesce(s.classroom_id, 'default'))) = v_class
   ) t;
   return v_rows;
 end;
