@@ -66,9 +66,7 @@ import type {
   ImpactSummary,
   NationLeaderboardRow,
   NationState,
-  NationZone,
   NationalEvent,
-  NationalEventCategory,
   QuestSubmission,
   QuizQuestion,
   QuizHistoryItem,
@@ -145,8 +143,7 @@ import {
   getPendingAiQueue,
   recordQuizNationBoost,
   saveLocalNationState,
-  submitCivicActionForNation,
-  teacherSaveNationalEvent
+  submitCivicActionForNation
 } from './lib/nationClient';
 import {
   buildChatRdnDigest,
@@ -380,10 +377,6 @@ export default function App() {
   );
   const [leaderboardMode, setLeaderboardMode] = useState<'xp' | 'nation'>('xp');
   const [nationToast, setNationToast] = useState('');
-  const [evtTitle, setEvtTitle] = useState('');
-  const [evtDesc, setEvtDesc] = useState('');
-  const [evtCat, setEvtCat] = useState<NationalEventCategory>('Governance');
-  const [evtZone, setEvtZone] = useState<NationZone | ''>('');
 
   // Bonus / Penalty Pop-Up Queue
   const [popupQueue, setPopupQueue] = useState<XpAdjustment[]>([]);
@@ -3491,85 +3484,6 @@ export default function App() {
                         {label}
                       </button>
                     ))}
-                  </div>
-
-                  <div className="card" style={{ marginTop: 12, marginBottom: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, marginBottom: 8 }}>
-                      <Megaphone color="#f59e0b" size={16} /> Broadcast National Event
-                    </div>
-                    <input
-                      placeholder="Event title (e.g., West Philippine Sea Maritime Alert)"
-                      value={evtTitle}
-                      onChange={(e) => setEvtTitle(e.target.value)}
-                      style={{ width: '100%', padding: 8, borderRadius: 8, marginBottom: 6 }}
-                    />
-                    <textarea
-                      placeholder="Short event briefing for all citizens..."
-                      value={evtDesc}
-                      onChange={(e) => setEvtDesc(e.target.value)}
-                      rows={2}
-                      style={{ width: '100%', padding: 8, borderRadius: 8, marginBottom: 6 }}
-                    />
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
-                      <select
-                        value={evtCat}
-                        onChange={(e) => setEvtCat(e.target.value as NationalEventCategory)}
-                        style={{ padding: 6, borderRadius: 8 }}
-                      >
-                        <option value="Governance">Governance</option>
-                        <option value="Economy">Economy</option>
-                        <option value="Health">Health</option>
-                        <option value="Disaster">Disaster</option>
-                        <option value="Disinfo">Disinfo</option>
-                        <option value="Diplomacy">Diplomacy</option>
-                      </select>
-                      <select
-                        value={evtZone}
-                        onChange={(e) => setEvtZone(e.target.value as NationZone | '')}
-                        style={{ padding: 6, borderRadius: 8 }}
-                      >
-                        <option value="">Nationwide</option>
-                        <option value="Metro Core">Metro Core</option>
-                        <option value="Trade Hub">Trade Hub</option>
-                        <option value="Agricultural">Agricultural</option>
-                        <option value="Coastal">Coastal</option>
-                        <option value="Upland">Upland</option>
-                      </select>
-                    </div>
-                    <button
-                      className="btn btn-primary"
-                      onClick={async () => {
-                        if (!evtTitle.trim() || !evtDesc.trim()) return;
-                        const preset =
-                          evtCat === 'Disaster'
-                            ? { metrics: { kalikasan_at_kahandaan: -3 }, citizens: { security: -4, finances: -3, health: -2 } }
-                            : evtCat === 'Disinfo'
-                            ? { metrics: { katotohanan_at_diskurso: -3 }, citizens: { trust: -3, discernment: -2 } }
-                            : evtCat === 'Diplomacy'
-                            ? { metrics: { soberanya_at_ugnayang_panlabas: -3 }, citizens: { security: -3, participation: 2 } }
-                            : evtCat === 'Health'
-                            ? { metrics: { kalusugan_at_kapakanan: -3 }, citizens: { health: -4, happiness: -2 } }
-                            : evtCat === 'Economy'
-                            ? { metrics: { kabuhayan_at_ekonomiya: -3 }, citizens: { finances: -4, security: -2 } }
-                            : { metrics: { pamumuno_at_kaban: -2 }, citizens: { scrutiny: 3, trust: -2 } };
-
-                        const nextEvents = await teacherSaveNationalEvent({
-                          id: `evt-${Date.now()}`,
-                          title: evtTitle.trim(),
-                          description: evtDesc.trim(),
-                          category: evtCat,
-                          affected_zone: evtZone,
-                          metric_deltas: preset.metrics,
-                          citizen_deltas: preset.citizens,
-                          is_active: true
-                        });
-                        setNationalEvents(nextEvents);
-                        setEvtTitle('');
-                        setEvtDesc('');
-                      }}
-                    >
-                      Publish Live Event
-                    </button>
                   </div>
 
                   {/* TEACHER SECTION 1: UNLIMITED QUESTS + REVIEW & SCORE SUBMISSIONS */}

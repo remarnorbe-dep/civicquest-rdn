@@ -1170,6 +1170,32 @@ export async function teacherFetchStudentProfiles(): Promise<{
     };
   }
 
+  const normalizeRow = (raw: Partial<TeacherStudentProfile>): TeacherStudentProfile => ({
+    id: String(raw.id || ''),
+    student_code: String(raw.student_code || raw.id || ''),
+    full_name: String(raw.full_name || 'Unnamed Student'),
+    pin_code: String(raw.pin_code || ''),
+    section: String(raw.section || ''),
+    guild: String(raw.guild || 'Independent'),
+    xp: Number(raw.xp || 0),
+    streak: Number(raw.streak || 0),
+    integrity: Number(raw.integrity || 0),
+    malasakit: Number(raw.malasakit || 0),
+    foresight: Number(raw.foresight || 0),
+    lipunan_index: Number(raw.lipunan_index || 0),
+    mamamayan_index: Number(raw.mamamayan_index || 0),
+    nation_score: Number(raw.nation_score || 0),
+    updated_at: raw.updated_at || null,
+    quiz_history: Array.isArray(raw.quiz_history) ? raw.quiz_history : [],
+    quiz_avg_pct:
+      raw.quiz_avg_pct === null || raw.quiz_avg_pct === undefined
+        ? null
+        : Number(raw.quiz_avg_pct),
+    finished_quests: Array.isArray(raw.finished_quests) ? raw.finished_quests : [],
+    special_tasks: Array.isArray(raw.special_tasks) ? raw.special_tasks : [],
+    xp_adjustments: Array.isArray(raw.xp_adjustments) ? raw.xp_adjustments : []
+  });
+
   const clsId = getLocalClassroom().id;
   if (clsId !== 'default') {
     const scoped = await supabase.rpc('get_classroom_student_profiles', {
@@ -1178,9 +1204,10 @@ export async function teacherFetchStudentProfiles(): Promise<{
     if (scoped.error) {
       return { ok: true, rows: [] };
     }
+    const list = Array.isArray(scoped.data) ? scoped.data : [];
     return {
       ok: true,
-      rows: Array.isArray(scoped.data) ? (scoped.data as TeacherStudentProfile[]) : []
+      rows: list.map((r) => normalizeRow(r as Partial<TeacherStudentProfile>))
     };
   }
   const { data, error } = await supabase.rpc('get_teacher_student_profiles');
@@ -1191,7 +1218,10 @@ export async function teacherFetchStudentProfiles(): Promise<{
     return { ok: true, rows: [] };
   }
 
-  return { ok: true, rows: data as TeacherStudentProfile[] };
+  return {
+    ok: true,
+    rows: data.map((r) => normalizeRow(r as Partial<TeacherStudentProfile>))
+  };
 }
 
 export async function teacherReviewQuestSub(

@@ -417,20 +417,3 @@ export async function syncNationWithCloud(studentId: string): Promise<{
 
   return { state, events, leaderboard, latestImpact };
 }
-
-export async function teacherSaveNationalEvent(
-  event: NationalEvent
-): Promise<NationalEvent[]> {
-  const existing = getLocalNationalEvents();
-  const exists = existing.some((e) => e.id === event.id);
-  const updated = exists
-    ? existing.map((e) => (e.id === event.id ? event : e))
-    : [event, ...existing];
-  saveLocalNationalEvents(updated);
-
-  if (isCloudConfigured && supabase && navigator.onLine) {
-    const { error } = await supabase.rpc('save_national_event', { p_event: event });
-    if (error) alert(`National Event sync error: ${error.message}`);
-  }
-  return updated;
-}
