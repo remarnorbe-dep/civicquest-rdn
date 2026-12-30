@@ -3537,7 +3537,7 @@ export default function App() {
                       [
                         ['quests', `Quests (${modules.length})`],
                         ['lessons', 'Lessons'],
-                        ['templates', 'Templates (10)'],
+                        ['templates', 'Templates'],
                         ['quiz', '10-Item Quiz'],
                         ['special', 'Special Tasks'],
                         ['bonus', 'Bonus/Penalties'],
@@ -4173,7 +4173,7 @@ export default function App() {
                         const updated = await teacherSaveLesson({
                           ...lesson,
                           is_unlocked: unlockImmediately,
-                          sort_order: reviewers.length + 1
+                          sort_order: lesson.sort_order ?? reviewers.length + 1
                         });
                         setReviewers(updated);
                       }}
