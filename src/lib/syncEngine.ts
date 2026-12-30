@@ -40,8 +40,98 @@ export const DEFAULT_CLASSROOM: ClassroomInfo = {
   subject: 'Araling Panlipunan / Civic Education',
   teacher_name: 'Teacher RDN',
   guild_names: [...DEFAULT_GUILDS],
-  quiz_timer_sec: 45
+  quiz_timer_sec: 45,
+  is_lifetime_free: true,
+  access_status: 'lifetime',
+  is_locked: false
 };
+
+export function computeClassroomAccess(info: ClassroomInfo): {
+  access_status: 'lifetime' | 'active' | 'trial' | 'locked';
+  access_expires_at: string | null;
+  is_locked: boolean;
+} {
+  if (info.id === 'default' || info.is_lifetime_free) {
+    return { access_status: 'lifetime', access_expires_at: null, is_locked: false };
+  }
+  const now = Date.now();
+  if (info.paid_until) {
+    const paidMs = new Date(info.paid_until).getTime();
+    if (!Number.isNaN(paidMs) && paidMs > now) {
+      return { access_status: 'active', access_expires_at: info.paid_until, is_locked: false };
+    }
+  }
+  if (info.trial_ends_at) {
+    const trialMs = new Date(info.trial_ends_at).getTime();
+    if (!Number.isNaN(trialMs) && trialMs > now) {
+      return { access_status: 'trial', access_expires_at: info.trial_ends_at, is_locked: false };
+    }
+  }
+  // If server explicitly returned billing fields and neither is in the future, it's locked
+  if (info.is_locked === true || info.access_status === 'locked' || info.trial_ends_at || info.paid_until) {
+    return {
+      access_status: 'locked',
+      access_expires_at: info.paid_until || info.trial_ends_at || null,
+      is_locked: true
+    };
+  }
+  // Legacy classroom before supabase_billing_v6.sql is applied
+  return { access_status: 'lifetime', access_expires_at: null, is_locked: false };
+}
+
+export async function refreshClassroomAccess(
+  classroomId?: string
+): Promise<{ ok: boolean; classroom?: ClassroomInfo; error?: string }> {
+  const id = (classroomId || getLocalClassroom().id || 'default').toLowerCase();
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return { ok: false, error: 'Internet connection is required to verify class status.' };
+  }
+  try {
+    const { data, error } = await supabase.rpc('get_classroom_access_status', {
+      p_classroom_id: id
+    });
+    if (error) return { ok: false, error: error.message };
+    const res = data as { ok?: boolean; classroom?: ClassroomInfo; error?: string } | null;
+    if (!res?.ok || !res.classroom) {
+      return { ok: false, error: res?.error || 'Could not load class status.' };
+    }
+    saveLocalClassroom(res.classroom);
+    return { ok: true, classroom: res.classroom };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Status check failed.' };
+  }
+}
+
+export async function redeemAccessCode(
+  classroomId: string,
+  code: string
+): Promise<{ ok: boolean; classroom?: ClassroomInfo; message?: string; error?: string }> {
+  const cleanCode = code.trim().toUpperCase();
+  if (!cleanCode) return { ok: false, error: 'Please enter an unlock code.' };
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return { ok: false, error: 'Internet connection is required to activate an unlock code.' };
+  }
+  try {
+    const { data, error } = await supabase.rpc('redeem_access_code', {
+      p_classroom_id: classroomId,
+      p_code: cleanCode
+    });
+    if (error) return { ok: false, error: error.message };
+    const res = data as {
+      ok?: boolean;
+      classroom?: ClassroomInfo;
+      message?: string;
+      error?: string;
+    } | null;
+    if (!res?.ok || !res.classroom) {
+      return { ok: false, error: res?.error || 'Invalid or already-used unlock code.' };
+    }
+    saveLocalClassroom(res.classroom);
+    return { ok: true, classroom: res.classroom, message: res.message };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Activation failed.' };
+  }
+}
 
 export function getLocalClassroom(): ClassroomInfo {
   try {
@@ -638,6 +728,13 @@ export async function syncWithCloud(): Promise<{
     }
 
     const activeClassroomId = getLocalClassroom().id;
+
+    // 3a. Refresh classroom trial/term lock status (gracefully skipped before v6 SQL)
+    try {
+      await refreshClassroomAccess(activeClassroomId);
+    } catch {
+      // Optional until supabase_billing_v6.sql is applied
+    }
 
     // 3b. Always pull classroom-scoped leaderboard so new/other classes never see other teachers' students
     {

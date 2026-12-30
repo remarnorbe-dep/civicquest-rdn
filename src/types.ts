@@ -8,6 +8,13 @@ export interface ClassroomInfo {
   teacher_name: string;
   guild_names?: string[];
   quiz_timer_sec?: number;
+  trial_ends_at?: string | null;
+  paid_until?: string | null;
+  is_lifetime_free?: boolean;
+  term_label?: string | null;
+  access_status?: 'lifetime' | 'active' | 'trial' | 'locked';
+  access_expires_at?: string | null;
+  is_locked?: boolean;
 }
 
 export interface StudentProfile {

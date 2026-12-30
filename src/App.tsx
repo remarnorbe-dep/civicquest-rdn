@@ -52,6 +52,7 @@ import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
 import { TeacherAnnouncementModal } from './components/TeacherAnnouncementModal';
+import { ClassroomLockModal, TrialStatusBanner } from './components/ClassroomLockModal';
 import { LessonSlideViewer } from './components/LessonSlideViewer';
 import { TeacherLessonEditor } from './components/TeacherLessonEditor';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
@@ -86,6 +87,7 @@ import {
   getCachedLeaderboard,
   getCompletedIds,
   getLocalAnnouncements,
+  computeClassroomAccess,
   getLocalClassroom,
   getLocalGuildNames,
   loginTeacherClassroom,
@@ -660,6 +662,7 @@ export default function App() {
     }
     setNationLeaderboard(getLocalNationLeaderboard());
 
+    setClassroom(getLocalClassroom());
     if (res.newAdjustments.length > 0) {
       setPopupQueue((prev) => [...prev, ...res.newAdjustments]);
     }
@@ -1554,6 +1557,23 @@ export default function App() {
       {showIntroSplash && (
         <CivicQuestSplash onComplete={() => setShowIntroSplash(false)} />
       )}
+      {/* 7-DAY TRIAL / ₱199 TERM LOCK SCREEN */}
+      {computeClassroomAccess(classroom).is_locked && (
+        <ClassroomLockModal
+          classroom={classroom}
+          isTeacher={teacherUnlocked}
+          onClassroomUpdated={(updated) => setClassroom(updated)}
+          onSwitchAccount={() => {
+            logoutLocalStudent();
+            setPinCodeInput('');
+            setStudent(null);
+            setTeacherUnlocked(false);
+            setTeacherOnlySession(false);
+            setClassroom(getLocalClassroom());
+          }}
+        />
+      )}
+
       {/* TEACHER POP-UP ANNOUNCEMENT MODAL (OR TEACHER PREVIEW) */}
       {(previewAnnouncement || (!quizLockActive && announcementQueue.length > 0)) && (
         <TeacherAnnouncementModal
@@ -3418,6 +3438,10 @@ export default function App() {
                 </>
               ) : (
                 <>
+                  <TrialStatusBanner
+                    classroom={classroom}
+                    onClassroomUpdated={(updated) => setClassroom(updated)}
+                  />
                   <div className="row-between" style={{ marginBottom: 10 }}>
                     <div>
                       <div
