@@ -1,7 +1,18 @@
 export type CivicStatKey = 'kaalaman' | 'pagsusuri' | 'pakikiisa' | 'pagkilos';
 
+export interface ClassroomInfo {
+  id: string;
+  class_code: string;
+  class_name: string;
+  subject: string;
+  teacher_name: string;
+  guild_names?: string[];
+  quiz_timer_sec?: number;
+}
+
 export interface StudentProfile {
   id: string;
+  classroom_id?: string;
   student_code?: string;
   full_name: string;
   section: string;

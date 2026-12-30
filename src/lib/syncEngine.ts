@@ -7,6 +7,7 @@ import {
   SEED_WEEKLY_QUIZ
 } from '../data/curriculumSeed';
 import type {
+  ClassroomInfo,
   CurriculumModule,
   PendingSyncItem,
   QuizHistoryItem,
@@ -28,6 +29,144 @@ export const DEFAULT_GUILDS = [
   'Kabataan Pag-asa'
 ];
 
+export const DEFAULT_CLASSROOM: ClassroomInfo = {
+  id: 'default',
+  class_code: 'RDN-DEFAULT',
+  class_name: 'CivicQuest Main Class',
+  subject: 'Araling Panlipunan / Civic Education',
+  teacher_name: 'Teacher RDN',
+  guild_names: [...DEFAULT_GUILDS],
+  quiz_timer_sec: 45
+};
+
+export function getLocalClassroom(): ClassroomInfo {
+  try {
+    const raw = localStorage.getItem(KEYS.CLASSROOM);
+    if (!raw) return DEFAULT_CLASSROOM;
+    const parsed = JSON.parse(raw) as ClassroomInfo;
+    if (!parsed?.id || !parsed?.class_code) return DEFAULT_CLASSROOM;
+    return parsed;
+  } catch {
+    return DEFAULT_CLASSROOM;
+  }
+}
+
+export function saveLocalClassroom(info: ClassroomInfo): void {
+  localStorage.setItem(KEYS.CLASSROOM, JSON.stringify(info));
+  if (Array.isArray(info.guild_names) && info.guild_names.length > 0) {
+    saveLocalGuildNames(info.guild_names);
+  }
+  if (typeof info.quiz_timer_sec === 'number' && info.quiz_timer_sec >= 15) {
+    saveLocalQuizTimer(info.quiz_timer_sec);
+  }
+}
+
+export function clearClassroomContentCache(): void {
+  localStorage.removeItem(KEYS.MODULES);
+  localStorage.removeItem(KEYS.REVIEWERS);
+  localStorage.removeItem(KEYS.QUIZ);
+  localStorage.removeItem(KEYS.QUIZ_ARCHIVE);
+  localStorage.removeItem(KEYS.SPECIAL_TASKS);
+  localStorage.removeItem(KEYS.ANNOUNCEMENTS);
+  localStorage.removeItem(KEYS.LEADERBOARD);
+}
+
+export async function lookupClassroomByCode(
+  classCode: string
+): Promise<{ ok: boolean; classroom?: ClassroomInfo; error?: string }> {
+  const clean = classCode.trim().toUpperCase();
+  if (!clean) return { ok: false, error: 'Enter a Class Code.' };
+  if (clean === 'RDN-DEFAULT' || clean === 'DEFAULT') {
+    return { ok: true, classroom: DEFAULT_CLASSROOM };
+  }
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return { ok: false, error: 'Internet connection is required to verify a Class Code.' };
+  }
+  const { data, error } = await supabase.rpc('lookup_classroom_public', {
+    p_class_code: clean
+  });
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  const res = data as { ok?: boolean; classroom?: ClassroomInfo; error?: string } | null;
+  if (!res?.ok || !res.classroom) {
+    return { ok: false, error: res?.error || 'Class Code not found.' };
+  }
+  return { ok: true, classroom: res.classroom };
+}
+
+export async function registerNewClassroom(params: {
+  classCode: string;
+  className: string;
+  subject: string;
+  teacherName: string;
+  teacherPin: string;
+}): Promise<{ ok: boolean; classroom?: ClassroomInfo; error?: string }> {
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    return { ok: false, error: 'Internet connection is required to create a new classroom.' };
+  }
+  const { data, error } = await supabase.rpc('register_classroom', {
+    p_class_code: params.classCode.trim().toUpperCase(),
+    p_class_name: params.className.trim(),
+    p_subject: params.subject.trim(),
+    p_teacher_name: params.teacherName.trim(),
+    p_teacher_pin: params.teacherPin.trim()
+  });
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  const res = data as { ok?: boolean; classroom?: ClassroomInfo; error?: string } | null;
+  if (!res?.ok || !res.classroom) {
+    return { ok: false, error: res?.error || 'Could not create classroom.' };
+  }
+  clearClassroomContentCache();
+  saveLocalClassroom(res.classroom);
+  return { ok: true, classroom: res.classroom };
+}
+
+export async function loginTeacherClassroom(
+  classCode: string,
+  teacherPin: string
+): Promise<{ ok: boolean; classroom?: ClassroomInfo; error?: string }> {
+  const cleanCode = classCode.trim().toUpperCase();
+  const cleanPin = teacherPin.trim();
+  const defaultPin = (import.meta.env.VITE_TEACHER_PIN as string) || '2026';
+
+  if (!isCloudConfigured || !supabase || !navigator.onLine) {
+    if ((cleanCode === 'RDN-DEFAULT' || cleanCode === 'DEFAULT' || !cleanCode) && cleanPin === defaultPin) {
+      saveLocalClassroom(DEFAULT_CLASSROOM);
+      return { ok: true, classroom: DEFAULT_CLASSROOM };
+    }
+    return { ok: false, error: 'Incorrect PIN (or connect online to sign in to a custom classroom).' };
+  }
+
+  const { data, error } = await supabase.rpc('verify_teacher_login', {
+    p_class_code: cleanCode || 'RDN-DEFAULT',
+    p_teacher_pin: cleanPin
+  });
+
+  if (error) {
+    // Graceful fallback if supabase_multiclass_v4.sql hasn't been executed yet
+    if ((cleanCode === 'RDN-DEFAULT' || cleanCode === 'DEFAULT' || !cleanCode) && cleanPin === defaultPin) {
+      saveLocalClassroom(DEFAULT_CLASSROOM);
+      return { ok: true, classroom: DEFAULT_CLASSROOM };
+    }
+    return { ok: false, error: error.message };
+  }
+
+  const res = data as { ok?: boolean; classroom?: ClassroomInfo; error?: string } | null;
+  if (!res?.ok || !res.classroom) {
+    return { ok: false, error: res?.error || 'Invalid Class Code or Teacher PIN.' };
+  }
+
+  const prev = getLocalClassroom();
+  if (prev.id !== res.classroom.id) {
+    clearClassroomContentCache();
+  }
+  saveLocalClassroom(res.classroom);
+  return { ok: true, classroom: res.classroom };
+}
+
 const KEYS = {
   STUDENT: 'cq_rdn_student_v2',
   MODULES: 'cq_rdn_modules_v2',
@@ -46,7 +185,8 @@ const KEYS = {
   SEEN_ADJUSTMENTS: 'cq_rdn_seen_adjustments_v2',
   QUEUE: 'cq_rdn_sync_queue_v2',
   COMPLETED: 'cq_rdn_completed_ids_v2',
-  LEADERBOARD: 'cq_rdn_leaderboard_v2'
+  LEADERBOARD: 'cq_rdn_leaderboard_v2',
+  CLASSROOM: 'cq_rdn_classroom_v1'
 };
 
 export function getQuizRefId(quiz: WeeklyQuiz): string {
@@ -486,10 +626,19 @@ export async function syncWithCloud(): Promise<{
       }
     }
 
+    const activeClassroomId = getLocalClassroom().id;
+
     // 4. Pull teacher-controlled Modules (Quests) via RPC (bypasses RLS)
-    const { data: remoteModules, error: modErr } = await supabase.rpc(
-      'get_all_modules'
-    );
+    let modRes =
+      activeClassroomId !== 'default'
+        ? await supabase.rpc('get_classroom_modules', {
+            p_classroom_id: activeClassroomId
+          })
+        : await supabase.rpc('get_all_modules');
+    if (modRes.error && activeClassroomId === 'default') {
+      modRes = await supabase.rpc('get_all_modules');
+    }
+    const { data: remoteModules, error: modErr } = modRes;
 
     if (!modErr && Array.isArray(remoteModules)) {
       if (remoteModules.length > 0) {
@@ -502,9 +651,16 @@ export async function syncWithCloud(): Promise<{
     }
 
     // 5. Pull teacher-controlled Lessons via RPC (bypasses RLS)
-    const { data: remoteReviewers, error: revErr } = await supabase.rpc(
-      'get_all_reviewers'
-    );
+    let revRes =
+      activeClassroomId !== 'default'
+        ? await supabase.rpc('get_classroom_lessons', {
+            p_classroom_id: activeClassroomId
+          })
+        : await supabase.rpc('get_all_reviewers');
+    if (revRes.error && activeClassroomId === 'default') {
+      revRes = await supabase.rpc('get_all_reviewers');
+    }
+    const { data: remoteReviewers, error: revErr } = revRes;
 
     if (!revErr && Array.isArray(remoteReviewers)) {
       if (remoteReviewers.length > 0) {
@@ -529,9 +685,16 @@ export async function syncWithCloud(): Promise<{
     }
 
     // 6. Pull teacher-controlled Weekly Quiz via RPC (bypasses RLS)
-    const { data: rpcQuiz, error: rpcQuizErr } = await supabase.rpc(
-      'get_active_quiz'
-    );
+    let quizRes =
+      activeClassroomId !== 'default'
+        ? await supabase.rpc('get_classroom_quiz', {
+            p_classroom_id: activeClassroomId
+          })
+        : await supabase.rpc('get_active_quiz');
+    if (quizRes.error && activeClassroomId === 'default') {
+      quizRes = await supabase.rpc('get_active_quiz');
+    }
+    const { data: rpcQuiz, error: rpcQuizErr } = quizRes;
 
     if (!rpcQuizErr && rpcQuiz && typeof rpcQuiz === 'object') {
       saveLocalQuiz(rpcQuiz as WeeklyQuiz);
@@ -655,12 +818,14 @@ export async function acknowledgeAdjustments(ids: string[]): Promise<void> {
 
 export async function authenticateStudentAccount(params: {
   mode: 'login' | 'register';
+  classroomId?: string;
   studentCode: string;
   pinCode: string;
   fullName?: string;
   section?: string;
   guild?: string;
 }): Promise<{ ok: boolean; error?: string; student?: StudentProfile }> {
+  const classroomId = (params.classroomId || getLocalClassroom().id || 'default').toLowerCase();
   const cleanCode = params.studentCode.trim().toLowerCase();
   const cleanPin = params.pinCode.trim();
 
@@ -693,7 +858,8 @@ export async function authenticateStudentAccount(params: {
     return { ok: true, student: localProfile };
   }
 
-  const { data, error } = await supabase.rpc('authenticate_student', {
+  let rpcRes = await supabase.rpc('authenticate_student_v4', {
+    p_classroom_id: classroomId,
     p_mode: params.mode,
     p_student_code: cleanCode,
     p_pin_code: cleanPin,
@@ -701,6 +867,20 @@ export async function authenticateStudentAccount(params: {
     p_section: params.section || '11-HUMSS',
     p_guild: params.guild || 'Bayanihan Squad'
   });
+
+  if (rpcRes.error && classroomId === 'default') {
+    // Graceful fallback before supabase_multiclass_v4.sql is applied
+    rpcRes = await supabase.rpc('authenticate_student', {
+      p_mode: params.mode,
+      p_student_code: cleanCode,
+      p_pin_code: cleanPin,
+      p_full_name: params.fullName || '',
+      p_section: params.section || '11-HUMSS',
+      p_guild: params.guild || 'Bayanihan Squad'
+    });
+  }
+
+  const { data, error } = rpcRes;
 
   if (error || !data) {
     return { ok: false, error: error?.message || 'Unable to verify account.' };
@@ -943,8 +1123,17 @@ export async function teacherSaveReviewer(
     : [...existing, rev];
   saveLocalReviewers(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
-    const { error } = await supabase.rpc('save_lesson', { p_lesson: rev });
-    if (error) alert(`Lesson server sync error: ${error.message}`);
+    const clsId = getLocalClassroom().id;
+    const v4 = await supabase.rpc('save_classroom_lesson', {
+      p_classroom_id: clsId,
+      p_lesson: rev
+    });
+    if (v4.error && clsId === 'default') {
+      const { error } = await supabase.rpc('save_lesson', { p_lesson: rev });
+      if (error) alert(`Lesson server sync error: ${error.message}`);
+    } else if (v4.error) {
+      alert(`Lesson server sync error: ${v4.error.message}`);
+    }
   }
   return updated;
 }
@@ -957,13 +1146,22 @@ export async function teacherDeleteLesson(
   const updated = getLocalReviewers().filter((r) => r.id !== lessonId);
   saveLocalReviewers(updated);
   if (isCloudConfigured && supabase && navigator.onLine) {
+    const clsId = getLocalClassroom().id;
     try {
-      const { error } = await supabase.rpc('delete_lesson', {
+      const v4 = await supabase.rpc('delete_classroom_lesson', {
+        p_classroom_id: clsId,
         p_lesson_id: lessonId
       });
-      if (error) alert(`Delete lesson server error: ${error.message}`);
+      if (v4.error && clsId === 'default') {
+        const { error } = await supabase.rpc('delete_lesson', {
+          p_lesson_id: lessonId
+        });
+        if (error) alert(`Delete lesson server error: ${error.message}`);
+      } else if (v4.error) {
+        alert(`Delete lesson server error: ${v4.error.message}`);
+      }
     } catch {
-      // Ignore if delete_lesson RPC is not installed yet
+      // Ignore if RPC is not installed yet
     }
   }
   return updated;
@@ -1065,6 +1263,23 @@ export async function teacherSaveWeeklyQuiz(
       archived: archivedList,
       synced: false,
       error: 'Device is offline — saved locally only.'
+    };
+  }
+
+  const clsId = getLocalClassroom().id;
+  if (clsId !== 'default') {
+    const v4 = await supabase.rpc('save_classroom_quiz', {
+      p_classroom_id: clsId,
+      p_quiz: stamped
+    });
+    if (!v4.error) {
+      return { quiz: stamped, archived: archivedList, synced: true };
+    }
+    return {
+      quiz: stamped,
+      archived: archivedList,
+      synced: false,
+      error: v4.error.message || 'Server rejected quiz save.'
     };
   }
 

@@ -56,10 +56,12 @@ import { LessonSlideViewer } from './components/LessonSlideViewer';
 import { TeacherLessonEditor } from './components/TeacherLessonEditor';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
 import { OnboardingTutorial, TUTORIAL_STORAGE_PREFIX } from './components/OnboardingTutorial';
+import { TeacherTemplateLibrary } from './components/TeacherTemplateLibrary';
 import { ChatRdnTab } from './components/ChatRdnTab';
 import type {
   AnnouncementCategory,
   CivicStatKey,
+  ClassroomInfo,
   CurriculumModule,
   ImpactSummary,
   NationLeaderboardRow,
@@ -87,7 +89,12 @@ import {
   getCachedLeaderboard,
   getCompletedIds,
   getLocalAnnouncements,
+  getLocalClassroom,
   getLocalGuildNames,
+  loginTeacherClassroom,
+  lookupClassroomByCode,
+  registerNewClassroom,
+  saveLocalClassroom,
   getLocalModules,
   getLocalQuiz,
   getLocalQuizArchive,
@@ -401,7 +408,16 @@ export default function App() {
   const [hubSubTab, setHubSubTab] = useState<'ranks' | 'teacher'>('ranks');
 
   // Student Registration & Multi-Device Login
-  const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
+  const [classroom, setClassroom] = useState<ClassroomInfo>(() => getLocalClassroom());
+  const [authMode, setAuthMode] = useState<'register' | 'login' | 'teacher'>('register');
+  const [classCodeInput, setClassCodeInput] = useState(() => getLocalClassroom().class_code || 'RDN-DEFAULT');
+  const [classLookupMsg, setClassLookupMsg] = useState('');
+  const [newClassCode, setNewClassCode] = useState('');
+  const [newClassName, setNewClassName] = useState('');
+  const [newClassSubject, setNewClassSubject] = useState('');
+  const [newTeacherName, setNewTeacherName] = useState('');
+  const [newTeacherPin, setNewTeacherPin] = useState('');
+  const [codeCopied, setCodeCopied] = useState(false);
   const [studentCodeInput, setStudentCodeInput] = useState('');
   const [pinCodeInput, setPinCodeInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -482,6 +498,7 @@ export default function App() {
     | 'students'
     | 'guilds'
     | 'broadcast'
+    | 'templates'
   >('quests');
 
   // Teacher Guild Rename State
@@ -1076,12 +1093,13 @@ export default function App() {
             restore your XP across any device.
           </p>
 
-          <div className="grid-2" style={{ marginBottom: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 12 }}>
             <button
               type="button"
               className={`btn ${
                 authMode === 'register' ? 'btn-primary' : 'btn-ghost'
               }`}
+              style={{ fontSize: 11.5, padding: '8px 6px' }}
               onClick={() => setAuthMode('register')}
             >
               New Student
@@ -1091,18 +1109,130 @@ export default function App() {
               className={`btn ${
                 authMode === 'login' ? 'btn-primary' : 'btn-ghost'
               }`}
+              style={{ fontSize: 11.5, padding: '8px 6px' }}
               onClick={() => setAuthMode('login')}
             >
-              Log In (Existing)
+              Log In
+            </button>
+            <button
+              type="button"
+              className={`btn ${
+                authMode === 'teacher' ? 'btn-primary' : 'btn-ghost'
+              }`}
+              style={{ fontSize: 11.5, padding: '8px 6px' }}
+              onClick={() => setAuthMode('teacher')}
+            >
+              Teacher Class
             </button>
           </div>
 
+          {authMode === 'teacher' ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setAuthLoading(true);
+                const res = await registerNewClassroom({
+                  classCode: newClassCode,
+                  className: newClassName,
+                  subject: newClassSubject,
+                  teacherName: newTeacherName,
+                  teacherPin: newTeacherPin
+                });
+                setAuthLoading(false);
+                if (!res.ok || !res.classroom) {
+                  alert(res.error || 'Could not create classroom.');
+                  return;
+                }
+                setClassroom(res.classroom);
+                setClassCodeInput(res.classroom.class_code);
+                setGuildNames(res.classroom.guild_names || guildNames);
+                setAuthMode('register');
+                alert(
+                  `Classroom "${res.classroom.class_name}" created!\nShare Class Code: ${res.classroom.class_code}\nYour students can now register under this class.`
+                );
+              }}
+            >
+              <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 0 }}>
+                Create a separate classroom with its own students, lessons, quizzes, leaderboard, and 10 ready-made subject templates.
+              </p>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                Unique Class Code (Share with students)
+              </label>
+              <input
+                className="input"
+                placeholder="e.g., SANTOS-SCI8"
+                value={newClassCode}
+                onChange={(e) => setNewClassCode(e.target.value.toUpperCase())}
+                required
+              />
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                Class Name / Section
+              </label>
+              <input
+                className="input"
+                placeholder="e.g., Grade 8 - Rizal"
+                value={newClassName}
+                onChange={(e) => setNewClassName(e.target.value)}
+                required
+              />
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                Subject
+              </label>
+              <input
+                className="input"
+                placeholder="e.g., Science / Filipino / AP"
+                value={newClassSubject}
+                onChange={(e) => setNewClassSubject(e.target.value)}
+                required
+              />
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                Teacher Name
+              </label>
+              <input
+                className="input"
+                placeholder="e.g., Ma'am Santos"
+                value={newTeacherName}
+                onChange={(e) => setNewTeacherName(e.target.value)}
+                required
+              />
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                Teacher Hub PIN (min. 4 digits)
+              </label>
+              <input
+                className="input"
+                type="password"
+                inputMode="numeric"
+                maxLength={8}
+                placeholder="Create your private PIN"
+                value={newTeacherPin}
+                onChange={(e) => setNewTeacherPin(e.target.value)}
+                required
+              />
+              <button className="btn btn-accent" type="submit" disabled={authLoading}>
+                <PlusCircle size={16} />{' '}
+                {authLoading ? 'Creating Class...' : 'Create Separate Classroom'}
+              </button>
+            </form>
+          ) : (
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               setAuthLoading(true);
+              const lookup = await lookupClassroomByCode(classCodeInput || 'RDN-DEFAULT');
+              if (!lookup.ok || !lookup.classroom) {
+                setAuthLoading(false);
+                alert(lookup.error || 'Class Code not found.');
+                return;
+              }
+              saveLocalClassroom(lookup.classroom);
+              setClassroom(lookup.classroom);
+              if (lookup.classroom.guild_names?.length) {
+                setGuildNames(lookup.classroom.guild_names);
+              }
+
               const res = await authenticateStudentAccount({
                 mode: authMode,
+                classroomId: lookup.classroom.id,
                 studentCode: studentCodeInput,
                 pinCode: pinCodeInput,
                 fullName: nameInput,
@@ -1124,6 +1254,48 @@ export default function App() {
               await handleSync();
             }}
           >
+            <label style={{ fontSize: 12, fontWeight: 700 }}>
+              Class Code (From Your Teacher)
+            </label>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 4 }}>
+              <input
+                className="input"
+                style={{ marginBottom: 0, flex: 1, textTransform: 'uppercase' }}
+                placeholder="e.g., RDN-DEFAULT or SANTOS-SCI8"
+                value={classCodeInput}
+                onChange={(e) => {
+                  setClassCodeInput(e.target.value.toUpperCase());
+                  setClassLookupMsg('');
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ width: 'auto', padding: '0 12px', fontSize: 12 }}
+                onClick={async () => {
+                  const res = await lookupClassroomByCode(classCodeInput);
+                  if (!res.ok || !res.classroom) {
+                    setClassLookupMsg(res.error || 'Class Code not found.');
+                    return;
+                  }
+                  saveLocalClassroom(res.classroom);
+                  setClassroom(res.classroom);
+                  if (res.classroom.guild_names?.length) {
+                    setGuildNames(res.classroom.guild_names);
+                    setGuildInput(res.classroom.guild_names[0]);
+                  }
+                  setClassLookupMsg(`✓ Joined: ${res.classroom.class_name} (${res.classroom.subject})`);
+                }}
+              >
+                Check
+              </button>
+            </div>
+            {classLookupMsg && (
+              <div style={{ fontSize: 11, color: classLookupMsg.startsWith('✓') ? '#34d399' : '#f87171', marginBottom: 8 }}>
+                {classLookupMsg}
+              </div>
+            )}
+
             <label style={{ fontSize: 12, fontWeight: 700 }}>
               Student ID / LRN (Unique Login ID)
             </label>
@@ -1200,6 +1372,7 @@ export default function App() {
                 : 'Load My Saved Progress'}
             </button>
           </form>
+          )}
         </div>
       </div>
     );
@@ -3003,24 +3176,33 @@ export default function App() {
                 <>
                   <h3>Teacher Command Center</h3>
                   <p style={{ fontSize: 12, color: 'var(--muted)' }}>
-                    Enter Teacher PIN to manage quests, review quest
-                    submissions, edit lessons, weekly quizzes, special tasks,
-                    bonuses/penalties, and CSV gradebook exports. (Default PIN:
-                    2026)
+                    Enter your Class Code and Teacher PIN to manage your class,
+                    students, lessons, 10 subject templates, quizzes, and CSV
+                    gradebook. (Main Class: <code>RDN-DEFAULT</code>, PIN: 2026)
                   </p>
                   <input
                     className="input"
+                    style={{ textTransform: 'uppercase' }}
+                    placeholder="Class Code (e.g. RDN-DEFAULT)"
+                    value={classCodeInput}
+                    onChange={(e) => setClassCodeInput(e.target.value.toUpperCase())}
+                  />
+                  <input
+                    className="input"
                     type="password"
-                    placeholder="Enter PIN"
+                    placeholder="Enter Teacher PIN"
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value)}
                   />
                   <button
                     className="btn btn-primary"
                     onClick={async () => {
-                      const expected =
-                        (import.meta.env.VITE_TEACHER_PIN as string) || '2026';
-                      if (pinInput === expected) {
+                      const res = await loginTeacherClassroom(
+                        classCodeInput || classroom.class_code || 'RDN-DEFAULT',
+                        pinInput
+                      );
+                      if (res.ok && res.classroom) {
+                        setClassroom(res.classroom);
                         setTeacherUnlocked(true);
                         await handleSync();
                         const [qSubs, sSubs] = await Promise.all([
@@ -3030,7 +3212,7 @@ export default function App() {
                         setAllQuestSubs(qSubs);
                         setAllSpecialSubs(sSubs);
                       } else {
-                        alert('Incorrect Teacher PIN');
+                        alert(res.error || 'Incorrect Class Code or Teacher PIN');
                       }
                     }}
                   >
@@ -3051,6 +3233,27 @@ export default function App() {
                         RDN ADMIN VERIFIED
                       </div>
                       <h3 style={{ margin: 0 }}>Teacher Command Center</h3>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
+                        <span className="badge" style={{ color: '#38bdf8', fontSize: 10.5 }}>
+                          {classroom.class_name} • Code: {classroom.class_code}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{ width: 'auto', padding: '2px 7px', fontSize: 10 }}
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(classroom.class_code);
+                              setCodeCopied(true);
+                              setTimeout(() => setCodeCopied(false), 2000);
+                            } catch {
+                              alert(`Class Code: ${classroom.class_code}`);
+                            }
+                          }}
+                        >
+                          <Copy size={10} /> {codeCopied ? 'Copied!' : 'Copy Code'}
+                        </button>
+                      </div>
                     </div>
                     <button
                       className="btn btn-accent"
@@ -3067,6 +3270,7 @@ export default function App() {
                       [
                         ['quests', `Quests (${modules.length})`],
                         ['lessons', 'Lessons'],
+                        ['templates', 'Templates (10)'],
                         ['quiz', '10-Item Quiz'],
                         ['special', 'Special Tasks'],
                         ['bonus', 'Bonus/Penalties'],
@@ -3771,6 +3975,30 @@ export default function App() {
                         </>
                       )}
                     </>
+                  )}
+
+                  {/* TEACHER SECTION: 10 PRE-LOADED SUBJECT TEMPLATES */}
+                  {teacherSection === 'templates' && (
+                    <TeacherTemplateLibrary
+                      onLoadLesson={async (lesson, unlockImmediately) => {
+                        const updated = await teacherSaveLesson({
+                          ...lesson,
+                          is_unlocked: unlockImmediately,
+                          sort_order: reviewers.length + 1
+                        });
+                        setReviewers(updated);
+                      }}
+                      onPublishQuiz={async (tplQuiz) => {
+                        const res = await teacherSaveWeeklyQuiz(tplQuiz, {
+                          archivePrevious: true
+                        });
+                        setQuiz(res.quiz);
+                        if (res.archived) setQuizArchive(res.archived);
+                        setQuizWeekEdit(res.quiz.week_label);
+                        setQuizTitleEdit(res.quiz.title);
+                        setQuizXpPerQEdit(res.quiz.xp_per_question || 10);
+                      }}
+                    />
                   )}
 
                   {/* TEACHER SECTION 2: UNLIMITED INTERACTIVE LESSONS EDITOR */}
