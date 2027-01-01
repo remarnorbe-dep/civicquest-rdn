@@ -465,6 +465,13 @@ export function applyEvaluation(
   };
 }
 
+/** Quiz scores below this lower the Nation Score. */
+export const QUIZ_PASS_RATIO = 0.6;
+/** Share of the full quiz gain that reaches the Nation Score. */
+const QUIZ_GAIN_FACTOR = 0.5;
+/** Points lost per metric at 0% correct. Shrinks to nothing as the score nears passing. */
+const QUIZ_MAX_LOSS = 1.9;
+
 export function applyQuizNationBoost(
   state: NationState,
   correctCount: number,
@@ -477,32 +484,44 @@ export function applyQuizNationBoost(
   }
 
   const ratio = correctCount / totalCount;
+  const passed = ratio >= QUIZ_PASS_RATIO;
   const mastery = ratio >= 0.8;
-  const intelGain = Math.max(1, Math.min(4, Math.round(ratio * 4)));
-  const discGain = Math.max(1, Math.min(3, Math.round(ratio * 3)));
+  const loss = passed
+    ? 0
+    : -round1(QUIZ_MAX_LOSS * ((QUIZ_PASS_RATIO - ratio) / QUIZ_PASS_RATIO));
+  // Passing earns a scaled-down gain; failing costs every metric the same loss.
+  const gain = (full: number) =>
+    passed ? round1(full * QUIZ_GAIN_FACTOR) : loss;
 
   const evalPayload: AiCivicEvaluation = {
     evaluation: {
       suggested_bonus_xp: 0,
       player_stat_deltas: mastery
-        ? { integrity: 2, foresight: 3 }
-        : { foresight: ratio >= 0.5 ? 2 : 1 },
+        ? { integrity: 1, foresight: 2 }
+        : passed
+        ? { foresight: 1 }
+        : {},
       mentor_feedback: mastery
         ? `Strong mastery (${correctCount}/${totalCount}) on "${quizTitle}". Citizens gained sharper Intelligence, Discernment, and Scrutiny.`
-        : `Completed "${quizTitle}" (${correctCount}/${totalCount}). Your Nation earned a baseline Intelligence and Discernment boost.`
+        : passed
+        ? `Completed "${quizTitle}" (${correctCount}/${totalCount}). Your Nation earned a modest Intelligence and Discernment boost.`
+        : `Scored ${correctCount}/${totalCount} on "${quizTitle}". A score of ${Math.round(QUIZ_PASS_RATIO * 100)}% or higher is needed to raise your Nation Score, so your Nation lost ground. Review the lesson and lead again.`
     },
     lipunan_deltas: {
-      edukasyon_at_inobasyon: Math.max(1, Math.round(ratio * 4)) + (mastery ? 2 : 0),
-      katotohanan_at_diskurso: Math.max(1, Math.round(ratio * 3))
+      edukasyon_at_inobasyon: gain(ratio * 4 + (mastery ? 2 : 0)),
+      katotohanan_at_diskurso: gain(ratio * 3)
     },
     citizen_modifiers: {
       global: {
-        intelligence: intelGain,
-        discernment: discGain,
-        scrutiny: mastery ? 2 : 0
+        intelligence: gain(ratio * 4),
+        discernment: gain(ratio * 3),
+        scrutiny: gain(mastery ? 2 : 0)
       },
       by_priority: {
-        Education: { happiness: mastery ? 3 : 1, affinity: mastery ? 2 : 1 }
+        Education: {
+          happiness: gain(mastery ? 3 : 1),
+          affinity: gain(mastery ? 2 : 1)
+        }
       }
     },
     citizen_reactions: [
@@ -511,7 +530,9 @@ export function applyQuizNationBoost(
         zone: 'Metro Core',
         quote: mastery
           ? 'Your strong quiz score raised the bar for critical thinking across classrooms!'
-          : 'Reviewing the civic lessons helps us spot misinformation faster.'
+          : passed
+          ? 'Reviewing the civic lessons helps us spot misinformation faster.'
+          : 'Weak decisions are hurting our schools. We need leaders who know the lesson.'
       }
     ]
   };

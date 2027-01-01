@@ -48,6 +48,12 @@ import {
   RankCrestBadge,
   TileProgressRing
 } from './components/CivicVisuals';
+import {
+  NationQuizGame,
+  NationReveal,
+  NationPreview
+} from './components/NationQuizGame';
+import type { NationRevealData } from './components/NationQuizGame';
 import { NationImpactModal } from './components/NationImpactModal';
 import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
@@ -80,6 +86,7 @@ import type {
 } from './types';
 import { compressImageToDataUrl } from './lib/imageCompressor';
 import { getCivicRank, getLevelProgress } from './lib/progression';
+import { getNationOutcome } from './lib/nationQuizEngine';
 import {
   acknowledgeAdjustments,
   authenticateStudentAccount,
@@ -151,7 +158,8 @@ import {
   getStatMultiplier,
   getUnreadMessageCount,
   markAllCitizenMessagesRead,
-  markCitizenMessageRead
+  markCitizenMessageRead,
+  QUIZ_PASS_RATIO
 } from './lib/nationEngine';
 
 const AI_QUIZ_PROMPT_TEMPLATE = `Generate a JSON quiz for CivicQuest by RDN. Return ONLY valid JSON (no extra commentary) matching this exact format:
@@ -465,6 +473,9 @@ export default function App() {
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [missedTopics, setMissedTopics] = useState<string[]>([]);
+  // Right/wrong result per resolved question. Drives the Nation Quiz map.
+  const [quizAnswers, setQuizAnswers] = useState<boolean[]>([]);
+  const [quizReveal, setQuizReveal] = useState<NationRevealData | null>(null);
   const [quizFinished, setQuizFinished] = useState(false);
   const QUIZ_LOCK_KEY = 'cq_rdn_active_quiz_lock_v1';
   const MAX_TAB_SWITCHES = 2;
@@ -482,7 +493,6 @@ export default function App() {
   const [quizSecondsLeft, setQuizSecondsLeft] = useState<number>(
     () => getLocalQuizTimer()
   );
-  const [quizTimedOut, setQuizTimedOut] = useState(false);
   const [tabSwitchStrikes, setTabSwitchStrikes] = useState(0);
   const [antiCheatNotice, setAntiCheatNotice] = useState('');
   const prevStudentIdRef = useRef<string | null>(null);
@@ -785,6 +795,8 @@ export default function App() {
         deadline: number;
         strikes: number;
         missedTopics?: string[];
+        answers?: boolean[];
+        selectedOpt?: number | null;
       };
       if (saved.studentId !== student.id) return;
       const matchedArchived = quizArchive.find(
@@ -798,6 +810,16 @@ export default function App() {
         setQuizStarted(true);
         setQIndex(saved.qIndex);
         setQuizScore(saved.quizScore);
+        // Locks saved before the Nation Quiz have no answers; rebuild them from the score.
+        setQuizAnswers(
+          Array.isArray(saved.answers)
+            ? saved.answers
+            : Array.from({ length: saved.qIndex }, (_, i) => i < saved.quizScore)
+        );
+        // An already-answered question stays answered after a refresh.
+        const savedPick =
+          typeof saved.selectedOpt === 'number' ? saved.selectedOpt : null;
+        setSelectedOpt(savedPick);
         setMissedTopics(Array.isArray(saved.missedTopics) ? saved.missedTopics : []);
         setTabSwitchStrikes(saved.strikes || 0);
         quizDeadlineRef.current = saved.deadline;
@@ -818,7 +840,9 @@ export default function App() {
       nextScore: number,
       nextDeadline: number,
       nextStrikes: number,
-      nextMissedTopics?: string[]
+      nextMissedTopics: string[],
+      nextAnswers: boolean[],
+      nextSelectedOpt: number | null
     ) => {
       if (!student?.id) return;
       localStorage.setItem(
@@ -830,15 +854,21 @@ export default function App() {
           quizScore: nextScore,
           deadline: nextDeadline,
           strikes: nextStrikes,
-          missedTopics: nextMissedTopics ?? missedTopics
+          missedTopics: nextMissedTopics,
+          answers: nextAnswers,
+          selectedOpt: nextSelectedOpt
         })
       );
     },
-    [student?.id, currentQuizRefId, missedTopics]
+    [student?.id, currentQuizRefId]
   );
 
   const finalizeQuiz = useCallback(
-    (finalScore: number, finalMissedTopics?: string[]) => {
+    (
+      finalScore: number,
+      finalMissedTopics?: string[],
+      revealNotice?: string
+    ) => {
       if (!student) return;
       localStorage.removeItem(QUIZ_LOCK_KEY);
       const total = shuffledQuizQuestions.length;
@@ -881,15 +911,21 @@ export default function App() {
         activePlayQuiz.title
       ).then((updatedNation) => {
         setNationState(updatedNation);
-        if (updatedNation.last_impact_summary) {
-          setImpactModal(updatedNation.last_impact_summary);
-        }
+      });
 
+      // The boost is saved locally before its cloud push, so the impact is ready
+      // now, even offline. The Nation Impact Report opens after the reveal.
+      setQuizReveal({
+        title: activePlayQuiz.title,
+        score: finalScore,
+        total,
+        xpEarned: earned,
+        impact: getLocalNationState(student.id).last_impact_summary,
+        notice: revealNotice
       });
 
       setQuizStarted(false);
       setQuizFinished(true);
-      setQuizTimedOut(false);
     },
     [
       student,
@@ -903,22 +939,29 @@ export default function App() {
   );
 
   const advanceQuestion = useCallback(
-    (currentScoreVal: number, nextMissed?: string[]) => {
+    (
+      currentScoreVal: number,
+      nextMissed?: string[],
+      nextAnswers?: boolean[],
+      nextStrikes?: number
+    ) => {
       const safeIdx = Math.min(qIndex, shuffledQuizQuestions.length - 1);
       if (safeIdx + 1 < shuffledQuizQuestions.length) {
         const nextIdx = safeIdx + 1;
         const nextDeadline = Date.now() + quizTimerSec * 1000;
         setQIndex(nextIdx);
         setSelectedOpt(null);
-        setQuizTimedOut(false);
         quizDeadlineRef.current = nextDeadline;
         setQuizSecondsLeft(quizTimerSec);
         persistQuizLock(
           nextIdx,
           currentScoreVal,
           nextDeadline,
-          tabSwitchStrikes,
-          nextMissed ?? missedTopics
+          // Saved with the new strike, or a sync would reset the count.
+          nextStrikes ?? tabSwitchStrikes,
+          nextMissed ?? missedTopics,
+          nextAnswers ?? quizAnswers,
+          null
         );
       } else {
         finalizeQuiz(currentScoreVal, nextMissed ?? missedTopics);
@@ -931,7 +974,8 @@ export default function App() {
       tabSwitchStrikes,
       persistQuizLock,
       finalizeQuiz,
-      missedTopics
+      missedTopics,
+      quizAnswers
     ]
   );
 
@@ -939,6 +983,7 @@ export default function App() {
     qIndex,
     quizScore,
     missedTopics,
+    quizAnswers,
     selectedOpt,
     tabSwitchStrikes,
     advanceQuestion,
@@ -948,6 +993,7 @@ export default function App() {
     qIndex,
     quizScore,
     missedTopics,
+    quizAnswers,
     selectedOpt,
     tabSwitchStrikes,
     advanceQuestion,
@@ -976,19 +1022,22 @@ export default function App() {
             ? latestQuizRef.current.missedTopics
             : [...latestQuizRef.current.missedTopics, label];
           setMissedTopics(nextMissed);
+          const nextAnswers = [
+            ...latestQuizRef.current.quizAnswers.slice(0, safeIdx),
+            false
+          ];
+          setQuizAnswers(nextAnswers);
           persistQuizLock(
             safeIdx,
             latestQuizRef.current.quizScore,
             quizDeadlineRef.current,
             latestQuizRef.current.tabSwitchStrikes,
-            nextMissed
+            nextMissed,
+            nextAnswers,
+            -1
           );
         }
-        setQuizTimedOut(true);
         setSelectedOpt(-1);
-        setAntiCheatNotice(
-          "Time's up for this question! Tap Next to continue."
-        );
       }
     }, 300);
 
@@ -1006,12 +1055,15 @@ export default function App() {
       );
       const q = shuffledQuizQuestions[safeIdx];
       let nextMissed = latestQuizRef.current.missedTopics;
+      let nextAnswers = latestQuizRef.current.quizAnswers;
       if (q && latestQuizRef.current.selectedOpt === null) {
         const label = `${q.stat_tag}: ${q.question_text.slice(0, 60)}`;
         if (!nextMissed.includes(label)) {
           nextMissed = [...nextMissed, label];
           setMissedTopics(nextMissed);
         }
+        nextAnswers = [...nextAnswers.slice(0, safeIdx), false];
+        setQuizAnswers(nextAnswers);
       }
 
       const nextStrikes =
@@ -1019,12 +1071,12 @@ export default function App() {
       setTabSwitchStrikes(nextStrikes);
 
       if (nextStrikes >= MAX_TAB_SWITCHES) {
-        setAntiCheatNotice(
-          `Tab switch limit reached (${nextStrikes}/${MAX_TAB_SWITCHES}). Quiz auto-submitted.`
-        );
+        const limitNotice = `Tab switch limit reached (${nextStrikes}/${MAX_TAB_SWITCHES}). Quiz auto-submitted.`;
+        setAntiCheatNotice(limitNotice);
         latestQuizRef.current.finalizeQuiz(
           latestQuizRef.current.quizScore,
-          nextMissed
+          nextMissed,
+          limitNotice
         );
       } else {
         setAntiCheatNotice(
@@ -1032,7 +1084,9 @@ export default function App() {
         );
         latestQuizRef.current.advanceQuestion(
           latestQuizRef.current.quizScore,
-          nextMissed
+          nextMissed,
+          nextAnswers,
+          nextStrikes
         );
       }
     };
@@ -1586,6 +1640,7 @@ export default function App() {
       {/* TEACHER POP-UP ANNOUNCEMENT MODAL (OR TEACHER PREVIEW) */}
       {(previewAnnouncement ||
         (!quizLockActive &&
+          !quizReveal &&
           announcementQueue.length > 0 &&
           (!announcementQueue[0].classroom_id ||
             announcementQueue[0].classroom_id.trim().toLowerCase() ===
@@ -2286,8 +2341,16 @@ export default function App() {
                 </p>
               ) : isQuizCompleted || quizFinished ? (
                 <div style={{ textAlign: 'center', padding: '16px 0' }}>
-                  <Award size={44} color="#f59e0b" />
-                  <h3 style={{ margin: '10px 0 6px' }}>Quiz Completed!</h3>
+                  {displayScore !== null ? (
+                    <NationPreview score={displayScore} total={displayTotal} />
+                  ) : (
+                    <Award size={44} color="#f59e0b" />
+                  )}
+                  <h3 style={{ margin: '10px 0 6px' }}>
+                    {displayScore !== null
+                      ? `Your Nation: ${getNationOutcome(displayScore, displayTotal).name}`
+                      : 'Quiz Completed!'}
+                  </h3>
                   {displayScore !== null ? (
                     <>
                       <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>
@@ -2308,17 +2371,39 @@ export default function App() {
                   <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 0 }}>
                     Your score has been recorded. Retakes are disabled for this quiz.
                   </p>
+                  {displayScore !== null && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      style={{ width: '100%', marginTop: 12 }}
+                      onClick={() =>
+                        setQuizReveal({
+                          title: activePlayQuiz.title,
+                          score: displayScore,
+                          total: displayTotal,
+                          xpEarned: displayXp ?? displayScore * xpPerItem
+                        })
+                      }
+                    >
+                      <Globe size={15} /> Visit Your Nation
+                    </button>
+                  )}
                 </div>
               ) : !quizStarted ? (
-                <div style={{ textAlign: 'center', padding: '12px 0' }}>
-                  <Lock size={34} color="#38bdf8" />
-                  <h4 style={{ margin: '10px 0 6px' }}>Exam Mode Ready</h4>
+                <div style={{ textAlign: 'center' }}>
+                  <NationPreview score={null} total={shuffledQuizQuestions.length} />
+                  <h4 style={{ margin: '10px 0 6px', fontSize: 16 }}>Lead the Philippines</h4>
+                  <p style={{ fontSize: 13, lineHeight: 1.5, margin: '0 0 10px' }}>
+                    Correct answers build your nation. Wrong answers bring a
+                    crisis, and your next correct answer repairs it.
+                  </p>
                   <p style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.5, margin: '0 0 14px' }}>
                     • <strong>{shuffledQuizQuestions.length}</strong> randomized questions<br />
                     • <strong>{quizTimerSec} seconds</strong> per question<br />
                     • <strong>Lessons & other tabs lock</strong> until you finish<br />
-                    • Leaving the app/tab skips the current item;{' '}
-                    <strong>{MAX_TAB_SWITCHES} switches auto-submit</strong>
+                    • Leaving or refreshing skips the current item;{' '}
+                    <strong>the {MAX_TAB_SWITCHES}nd time auto-submits</strong><br />
+                    • <strong>Below {Math.round(QUIZ_PASS_RATIO * 100)}%</strong> lowers your Nation Score
                   </p>
                   <button
                     className="btn btn-primary"
@@ -2328,146 +2413,72 @@ export default function App() {
                       setTabSwitchStrikes(0);
                       setQuizScore(0);
                       setMissedTopics([]);
+                      setQuizAnswers([]);
                       setQIndex(0);
                       setSelectedOpt(null);
-                      setQuizTimedOut(false);
                       quizDeadlineRef.current = deadline;
                       setQuizSecondsLeft(quizTimerSec);
                       setQuizStarted(true);
-                      persistQuizLock(0, 0, deadline, 0, []);
+                      persistQuizLock(0, 0, deadline, 0, [], [], null);
                     }}
                   >
-                    Start Locked Quiz
+                    <Lock size={14} /> Start Nation Quiz
                   </button>
                 </div>
               ) : (
                 (() => {
                   const safeIndex = Math.min(qIndex, shuffledQuizQuestions.length - 1);
                   const currentQuestion = shuffledQuizQuestions[safeIndex];
-                  const urgent = quizSecondsLeft <= 10 && selectedOpt === null;
 
                   return (
-                    <>
-                      <div
-                        className="row-between"
-                        style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}
-                      >
-                        <span>
-                          Question {safeIndex + 1} of {shuffledQuizQuestions.length} •{' '}
-                          Score: <strong>{quizScore}</strong>
-                        </span>
-                        <span
-                          className={`badge ${urgent ? 'cq-timer-urgent' : ''}`}
-                          style={{
-                            color: urgent ? 'var(--danger)' : '#38bdf8',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4
-                          }}
-                        >
-                          <Clock size={12} /> {quizSecondsLeft}s
-                        </span>
-                      </div>
-
-                      <div
-                        style={{
-                          height: 5,
-                          borderRadius: 999,
-                          background: 'var(--card-alt)',
-                          overflow: 'hidden',
-                          marginBottom: 10
-                        }}
-                      >
-                        <div
-                          style={{
-                            height: '100%',
-                            width: `${Math.min(100, (quizSecondsLeft / quizTimerSec) * 100)}%`,
-                            background: urgent ? 'var(--danger)' : '#38bdf8',
-                            transition: 'width 0.3s linear'
-                          }}
-                        />
-                      </div>
-
-                      <p style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.4 }}>
-                        {currentQuestion.question_text}
-                      </p>
-
-                      {currentQuestion.options.map((opt, idx) => {
-                        const isPicked = selectedOpt === idx;
-                        const isRight = idx === currentQuestion.correct_index;
-                        let border = 'var(--border)';
-                        if (selectedOpt !== null) {
-                          if (isRight) border = 'var(--success)';
-                          else if (isPicked) border = 'var(--danger)';
+                    <NationQuizGame
+                      weekLabel={activePlayQuiz.week_label}
+                      question={currentQuestion}
+                      questionIndex={safeIndex}
+                      totalQuestions={shuffledQuizQuestions.length}
+                      answers={quizAnswers}
+                      selectedOption={selectedOpt}
+                      score={quizScore}
+                      xpPerItem={xpPerItem}
+                      secondsLeft={quizSecondsLeft}
+                      timerSec={quizTimerSec}
+                      notice={antiCheatNotice}
+                      onDismissNotice={() => setAntiCheatNotice('')}
+                      onLockedExit={() => goToTab('home')}
+                      onNext={() => {
+                        setAntiCheatNotice('');
+                        advanceQuestion(quizScore);
+                      }}
+                      onAnswer={(idx) => {
+                        if (selectedOpt !== null) return;
+                        setSelectedOpt(idx);
+                        const isCorrect = idx === currentQuestion.correct_index;
+                        const nextScore = isCorrect ? quizScore + 1 : quizScore;
+                        if (nextScore !== quizScore) setQuizScore(nextScore);
+                        const nextAnswers = [
+                          ...quizAnswers.slice(0, safeIndex),
+                          isCorrect
+                        ];
+                        setQuizAnswers(nextAnswers);
+                        let nextMissed = missedTopics;
+                        if (!isCorrect) {
+                          const label = `${currentQuestion.stat_tag}: ${currentQuestion.question_text.slice(0, 60)}`;
+                          if (!missedTopics.includes(label)) {
+                            nextMissed = [...missedTopics, label];
+                            setMissedTopics(nextMissed);
+                          }
                         }
-                        return (
-                          <button
-                            key={idx}
-                            onClick={() => {
-                              if (selectedOpt !== null) return;
-                              setSelectedOpt(idx);
-                              const isCorrect = idx === currentQuestion.correct_index;
-                              const nextScore = isCorrect ? quizScore + 1 : quizScore;
-                              if (nextScore !== quizScore) setQuizScore(nextScore);
-                              let nextMissed = missedTopics;
-                              if (!isCorrect) {
-                                const label = `${currentQuestion.stat_tag}: ${currentQuestion.question_text.slice(0, 60)}`;
-                                if (!missedTopics.includes(label)) {
-                                  nextMissed = [...missedTopics, label];
-                                  setMissedTopics(nextMissed);
-                                }
-                              }
-                              persistQuizLock(
-                                safeIndex,
-                                nextScore,
-                                quizDeadlineRef.current,
-                                tabSwitchStrikes,
-                                nextMissed
-                              );
-                            }}
-                            className="tile-btn"
-                            style={{
-                              width: '100%',
-                              marginBottom: 8,
-                              borderColor: border,
-                              borderWidth: 2
-                            }}
-                          >
-                            {opt}
-                          </button>
+                        persistQuizLock(
+                          safeIndex,
+                          nextScore,
+                          quizDeadlineRef.current,
+                          tabSwitchStrikes,
+                          nextMissed,
+                          nextAnswers,
+                          idx
                         );
-                      })}
-
-                      {selectedOpt !== null && (
-                        <div
-                          style={{
-                            background: 'var(--card-alt)',
-                            padding: 10,
-                            borderRadius: 10,
-                            fontSize: 12,
-                            marginBottom: 10
-                          }}
-                        >
-                          {quizTimedOut && (
-                            <div style={{ color: 'var(--danger)', fontWeight: 700, marginBottom: 4 }}>
-                              Time expired — 0 pts for this item.
-                            </div>
-                          )}
-                          <strong>Explanation:</strong> {currentQuestion.explanation}
-                        </div>
-                      )}
-
-                      {selectedOpt !== null && (
-                        <button
-                          className="btn btn-primary"
-                          onClick={() => advanceQuestion(quizScore)}
-                        >
-                          {safeIndex + 1 < shuffledQuizQuestions.length
-                            ? 'Next Question'
-                            : `Finish & Claim +${quizScore * xpPerItem} XP`}
-                        </button>
-                      )}
-                    </>
+                      }}
+                    />
                   );
                 })()
               )}
@@ -5919,6 +5930,15 @@ export default function App() {
             const updated = markAllCitizenMessagesRead(nationState);
             saveLocalNationState(updated);
             setNationState(updated);
+          }}
+        />
+      )}
+      {quizReveal && (
+        <NationReveal
+          data={quizReveal}
+          onContinue={() => {
+            if (quizReveal.impact) setImpactModal(quizReveal.impact);
+            setQuizReveal(null);
           }}
         />
       )}
