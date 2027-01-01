@@ -535,6 +535,14 @@ const FIREWORKS: [number, number, string][] = [
   [84, 292, '#fbbf24']
 ];
 
+/** Each plane crosses (x, y) along its heading in degrees. 9/10 uses two, 10/10 all four. */
+const FLIGHTS = [
+  { x: 125, y: 150, heading: -20, delay: -3.5, rest: 75 },
+  { x: 95, y: 285, heading: 196, delay: -6.5, rest: 30 },
+  { x: 130, y: 75, heading: 24, delay: -5, rest: -75 },
+  { x: 48, y: 180, heading: -72, delay: -7.5, rest: 20 }
+];
+
 // ---------------------------------------------------------------- the map
 
 interface PhilippinesSceneProps {
@@ -733,11 +741,19 @@ export const PhilippinesScene = memo(function PhilippinesScene({
             <path d="M-2 5.5q-5 1 -11 0" stroke="#fff" strokeWidth="1" opacity="0.6" fill="none" />
           </g>
         )}
-        {growth >= 9 && crises.length === 0 && (
-          <g className="nq-plane">
-            <path d="M0 0l9 -2.5 7 -7.5 2.5 0.6 -3.5 7 6 -1.7 2.5 -3 1.8 0.5 -1.3 4 -1.3 4 -1.8 0.5 -2.5 -2 -6 1.7 0 7.8 -2.4 0.6 -4 -7z" fill="#fff" />
-          </g>
-        )}
+        {crises.length === 0 &&
+          FLIGHTS.slice(0, growth >= 10 ? 4 : growth >= 9 ? 2 : 0).map((f) => (
+            <g key={f.heading} transform={`translate(${f.x} ${f.y}) rotate(${f.heading})`}>
+              <g
+                className="nq-plane"
+                style={{ '--rest': `${f.rest}px`, animationDelay: `${f.delay}s` } as CSSProperties}
+              >
+                <path d="M-15 -4.5H-34M-15 4.5H-34" stroke="#fff" strokeWidth="1" strokeLinecap="round" opacity="0.4" />
+                {/* Seen from above, nose toward +x, so rotating to the heading always flies it forward */}
+                <path d="M12 0C12 -1.3 9.5 -1.8 7 -1.8H3L-4 -11H-7L-3.5 -1.8H-8.5L-11.5 -5H-13.5L-12 0 -13.5 5H-11.5L-8.5 1.8H-3.5L-7 11H-4L3 1.8H7C9.5 1.8 12 1.3 12 0Z" fill="#fff" stroke="#1b4b78" strokeWidth="0.5" />
+              </g>
+            </g>
+          ))}
 
         {/* Crises */}
         {has('typhoon') && ruin < 3 && <TyphoonSpiral />}

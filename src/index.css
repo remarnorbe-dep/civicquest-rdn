@@ -2029,7 +2029,8 @@ body {
 .nq-typhoon { animation: nqSpin 2.6s linear infinite reverse; }
 .nq-typhoon-in { animation: nqTyphoonIn 1.3s ease-out; }
 .nq-ferry { animation: nqFerry 15s ease-in-out infinite alternate; }
-.nq-plane { animation: nqPlane 13s linear infinite; }
+/* Without motion, planes rest at --rest along their route */
+.nq-plane { transform: translateX(var(--rest)); animation: nqPlane 14s linear infinite; }
 .nq-cracks { stroke-dasharray: 130; animation: nqCracks 1.3s ease-out 0.3s both; }
 .nq-firework { opacity: 0; animation: nqFirework 2.9s ease-out infinite; }
 
@@ -2116,7 +2117,11 @@ body {
 @keyframes nqRain { to { transform: translate(-34px, 138px); } }
 @keyframes nqTyphoonIn { from { opacity: 0; transform: translate(90px, 50px) scale(0.3); } }
 @keyframes nqFerry { from { transform: translate(20px, 190px); } to { transform: translate(84px, 214px); } }
-@keyframes nqPlane { from { transform: translate(-130px, 250px); } to { transform: translate(380px, 60px); } }
+@keyframes nqPlane {
+  0% { opacity: 0; transform: translateX(-230px); }
+  8%, 92% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(230px); }
+}
 @keyframes nqCracks { from { stroke-dashoffset: 130; } to { stroke-dashoffset: 0; } }
 @keyframes nqFirework { 0% { opacity: 1; transform: scale(0.1); } 28% { opacity: 1; transform: scale(1.1); } 50%, 100% { opacity: 0; transform: scale(1.35); } }
 
