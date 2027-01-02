@@ -24,7 +24,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-1',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 1',
       title: 'Aralin 1: Patakarang Piskal at Pagbubuwis',
       key_terms: 'Patakarang Piskal, Expansionary, Contractionary, Direct Tax, Indirect Tax, VAT, Excise Tax, BIR, BOC',
@@ -399,7 +399,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-2',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 2',
       title: 'Aralin 2: Patakarang Pananalapi (BSP)',
       key_terms: 'Patakarang Pananalapi, BSP, Money Supply, Interest Rate, Open Market Operations, Reserve Requirement Ratio, Rediscounting Rate',
@@ -791,7 +791,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-3',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 3',
       title: 'Aralin 3: Pag-iimpok, Pamumuhunan & Financial Literacy',
       key_terms: 'Pag-iimpok, Pamumuhunan, Financial Literacy, Interes, Implasyon, Investment Scam, Bangko',
@@ -1156,7 +1156,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-4',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 4',
       title: 'Aralin 4: Pambansang Kaunlaran & AmBisyon Natin 2040',
       key_terms: 'Economic Growth, Economic Development, GDP, GNI, HDI, AmBisyon Natin 2040, Matatag, Maginhawa, Panatag, PDP',
@@ -1540,7 +1540,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-5',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 5',
       title: 'Aralin 5: Sektor ng Agrikultura',
       key_terms: 'Agrikultura, Paghahalaman, Paghahayupan, Pangingisda, Paggugubat, Repormang Agraryo, Farm-to-Market Roads, Crop Insurance',
@@ -1956,7 +1956,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-6',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 6',
       title: 'Aralin 6: Sektor ng Industriya',
       key_terms: 'Industriya, Pagmimina, Pagmamanupaktura, Konstruksiyon, Utilities, MSMEs, Finished Goods, Value-Added',
@@ -2351,7 +2351,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-7',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 7',
       title: 'Aralin 7: Sektor ng Paglilingkod (Service Sector)',
       key_terms: 'Sektor ng Paglilingkod, Kalakalan, Pananalapi, Real Estate, Turismo, IT-BPM, Labor Code, TESDA',
@@ -2726,7 +2726,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-8',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 8',
       title: 'Aralin 8: Impormal na Sektor (Underground Economy)',
       key_terms: 'Impormal na Sektor, Underground Economy, Di-Rehistrado, Street Vendor, Habal-habal, Social Protection',
@@ -3151,7 +3151,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-9',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 9',
       title: 'Aralin 9: Mga Programa para sa Impormal na Sektor',
       key_terms: 'BMBE Law, Microfinance, Livelihood Program, Social Protection, Pagsasapormal, SSS, PhilHealth, Negosyo Center',
@@ -3549,7 +3549,7 @@ export const AP9_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap9-10',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 10',
       title: 'Aralin 10: Ugnayan at Patakarang Panlabas',
       key_terms: 'Kalakalang Panlabas, Export, Import, Taripa, Kota (Quota), Balance of Trade, WTO, ASEAN, APEC, RCEP',

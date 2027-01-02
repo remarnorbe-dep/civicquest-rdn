@@ -107,7 +107,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
   const learningObjectives = String(body.learningObjectives || '').trim().slice(0, 600);
   const keyConcepts = String(body.keyConcepts || '').trim().slice(0, 500);
   const weekLabel = String(body.weekLabel || 'Week 1').trim().slice(0, 40);
-  const quarter = body.quarter === 2 ? 2 : 1;
+  const period = body.quarter === 3 ? 'Term 3' : body.quarter === 2 ? 'Quarter 2' : 'Quarter 1';
 
   if (!topic || !learningObjectives) {
     return res.status(400).json({
@@ -183,7 +183,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
   ].join('\n');
 
   const userPrompt = [
-    `Quarter: ${quarter} (${weekLabel})`,
+    `Grading period: ${period} (${weekLabel})`,
     `Topic: ${topic}`,
     `Learning Objectives: ${learningObjectives}`,
     keyConcepts ? `Important Concepts to Include: ${keyConcepts}` : ''

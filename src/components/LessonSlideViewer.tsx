@@ -15,6 +15,7 @@ import {
   SplitSquareHorizontal
 } from 'lucide-react';
 import type { LessonFlashcard, LessonSlide, ReviewerTopic } from '../types';
+import { periodLabel } from '../lib/gradingPeriod';
 import { collectGlossary, slideToSpeech, splitByGlossary, youtubeId } from '../lib/lessonText';
 import { FlashcardsSlide, ScenarioSlide, SorterSlide } from './LessonInteractiveSlides';
 import { GlossaryPopup, GlossaryText, ReadAloudButton, SlideVideo } from './LessonSlideTools';
@@ -45,7 +46,7 @@ export function buildFallbackSlides(lesson: ReviewerTopic): LessonSlide[] {
       id: `${lesson.id}-overview`,
       template: 'concept',
       title: lesson.title,
-      subtitle: `Q${lesson.quarter} • ${lesson.week_label}`,
+      subtitle: `${periodLabel(lesson.quarter)} • ${lesson.week_label}`,
       bullets: lesson.key_terms
         ? lesson.key_terms
             .split(',')
@@ -63,7 +64,7 @@ export function buildFallbackSlides(lesson: ReviewerTopic): LessonSlide[] {
       id: `${lesson.id}-part-${i}`,
       template: 'concept',
       title: i === 0 ? 'Key Ideas' : `Key Ideas (Part ${Math.floor(i / chunkSize) + 1})`,
-      subtitle: `Q${lesson.quarter} • ${lesson.week_label}`,
+      subtitle: `${periodLabel(lesson.quarter)} • ${lesson.week_label}`,
       bullets: lines.slice(i, i + chunkSize)
     });
   }
@@ -73,7 +74,7 @@ export function buildFallbackSlides(lesson: ReviewerTopic): LessonSlide[] {
       id: `${lesson.id}-empty`,
       template: 'callout',
       title: lesson.title,
-      subtitle: `Q${lesson.quarter} • ${lesson.week_label}`,
+      subtitle: `${periodLabel(lesson.quarter)} • ${lesson.week_label}`,
       callout_text: lesson.content || 'No lesson content added yet.'
     });
   }
@@ -227,7 +228,7 @@ export function LessonSlideViewer({
 
       <div className="row-between" style={{ marginBottom: 6 }}>
         <span className="badge" style={{ color: '#38bdf8' }}>
-          Q{lesson.quarter} • {lesson.week_label}
+          {periodLabel(lesson.quarter)} • {lesson.week_label}
         </span>
         <ReadAloudButton key={slide.id} text={slideToSpeech(slide)} />
       </div>

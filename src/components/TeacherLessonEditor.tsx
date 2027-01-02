@@ -20,6 +20,7 @@ import type {
 } from '../types';
 import { compressImageToDataUrl } from '../lib/imageCompressor';
 import { youtubeId } from '../lib/lessonText';
+import type { GradingPeriod } from '../lib/gradingPeriod';
 import { LessonSlideViewer } from './LessonSlideViewer';
 
 interface Props {
@@ -531,16 +532,17 @@ export function TeacherLessonEditor({ initialLesson, onSave, onCancel }: Props) 
       {/* Lesson Metadata */}
       <div className="grid-2">
         <div>
-          <label style={{ fontSize: 11.5 }}>Quarter</label>
+          <label style={{ fontSize: 11.5 }}>Quarter / Term</label>
           <select
             className="select"
             value={draft.quarter}
             onChange={(e) =>
-              setDraft({ ...draft, quarter: Number(e.target.value) as 1 | 2 })
+              setDraft({ ...draft, quarter: Number(e.target.value) as GradingPeriod })
             }
           >
             <option value={1}>Quarter 1</option>
             <option value={2}>Quarter 2</option>
+            <option value={3}>Term 3</option>
           </select>
         </div>
         <div>

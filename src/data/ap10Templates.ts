@@ -19,7 +19,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-1',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 1',
       title: 'Konsepto at Ligal na Pananaw ng Pagkamamamayan',
       key_terms: 'Pagkamamamayan, Jus Sanguinis, Jus Soli, Naturalisasyon, Expatriation, Dual Citizenship',
@@ -405,7 +405,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-2',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 2',
       title: 'Lumawak na Pananaw at Katangian ng Aktibong Mamamayan',
       key_terms: 'Lumawak na Pananaw, Aktibong Mamamayan, Bolunterismo, Kabutihang Panlahat, Mapanagutang Pagpapasya',
@@ -771,7 +771,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-3',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 3',
       title: 'Konsepto, Batayan, at Uri ng Karapatang Pantao',
       key_terms: 'Karapatang Pantao, UDHR, Bill of Rights, Natural Rights, Constitutional Rights, Statutory Rights',
@@ -1136,7 +1136,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-4',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 4',
       title: 'Pangangalaga sa Karapatang Pantao sa Mga Isyung Panlipunan',
       key_terms: 'Human Rights Advocacy, CHR, Human Rights Defenders, Katarungang Panlipunan, Accountability, Rule of Law',
@@ -1507,7 +1507,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-5',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 5',
       title: 'Mga Isyu sa Pagkakakilanlan, Pagkamamamayan, at Globalisasyon',
       key_terms: 'Globalisasyon, Global Citizenship, Statelessness, OFWs, Brain Drain, Kultural na Pagkakakilanlan',
@@ -1878,7 +1878,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-6',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 6',
       title: 'Mga Hamon sa Pagkamamamayan sa Makabagong Panahon',
       key_terms: 'Digital Citizenship, Misinformation, Disinformation, Political Apathy, Media and Information Literacy',
@@ -2239,7 +2239,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-7',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 7',
       title: 'Politikal na Pakikilahok ng Mamamayan',
       key_terms: 'Pagboto (Suffrage), Matalinong Pagboto, Inisyatiba, Referendum, Partidong Politikal, Petisyon',
@@ -2583,7 +2583,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-8',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 8',
       title: 'Papel ng Civil Society, NGOs, at People’s Organizations',
       key_terms: 'Civil Society, NGOs, People’s Organizations (POs), Grassroots Mobilization, Advocacy, Fiscalizing',
@@ -2951,7 +2951,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-9',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 9',
       title: 'Konsepto at Prinsipyo ng Mabuting Pamamahala (Good Governance)',
       key_terms: 'Good Governance, Transparency, Accountability, Rule of Law, Responsiveness, Equity, Efficiency',
@@ -3301,7 +3301,7 @@ export const AP10_TEMPLATES: SubjectLessonTemplate[] = [
     lesson: {
       id: 'tpl-lesson-ap10-10',
       module_id: 'template',
-      quarter: 2,
+      quarter: 3,
       week_label: 'Linggo 10',
       title: 'Papel ng Mamamayan sa Pagpapanatili ng Mabuting Pamamahala',
       key_terms: 'Katiwalian (Corruption), Participatory Governance, FOI, Whistleblowing, Civic Vigilance',

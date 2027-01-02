@@ -1,3 +1,5 @@
+import type { GradingPeriod } from './lib/gradingPeriod';
+
 export type CivicStatKey = 'kaalaman' | 'pagsusuri' | 'pakikiisa' | 'pagkilos';
 
 export interface ClassroomInfo {
@@ -35,7 +37,7 @@ export interface StudentProfile {
 
 export interface CurriculumModule {
   id: string;
-  quarter: 1 | 2;
+  quarter: GradingPeriod;
   week_label: string;
   title: string;
   summary: string;
@@ -135,7 +137,7 @@ export interface LessonSlide {
 export interface ReviewerTopic {
   id: string;
   module_id: string;
-  quarter: 1 | 2;
+  quarter: GradingPeriod;
   week_label: string;
   title: string;
   key_terms: string;

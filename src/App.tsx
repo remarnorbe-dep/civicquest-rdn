@@ -86,6 +86,8 @@ import type {
 } from './types';
 import { compressImageToDataUrl } from './lib/imageCompressor';
 import { getCivicRank, getLevelProgress } from './lib/progression';
+import { periodLabel } from './lib/gradingPeriod';
+import type { GradingPeriod } from './lib/gradingPeriod';
 import { getNationOutcome } from './lib/nationQuizEngine';
 import {
   acknowledgeAdjustments,
@@ -2014,7 +2016,7 @@ export default function App() {
             <div className="card active-quest-card dashboard-entrance dashboard-entrance-3" data-tour="active-quest">
               <div className="row-between">
                 <span className="badge" style={{ color: '#60a5fa' }}>
-                  GAWAIN • Q{nextQuest.quarter} ({nextQuest.week_label})
+                  GAWAIN • {periodLabel(nextQuest.quarter)} ({nextQuest.week_label})
                 </span>
                 <span
                   className="tabular-nums"
@@ -2228,7 +2230,7 @@ export default function App() {
                 >
                   <div className="row-between">
                     <span className="badge">
-                      Q{lesson.quarter} • {lesson.week_label}
+                      {periodLabel(lesson.quarter)} • {lesson.week_label}
                     </span>
                     {lesson.is_unlocked ? (
                       <span
@@ -2669,7 +2671,7 @@ export default function App() {
                 </button>
                 <div className="row-between">
                   <span className="badge">
-                    Quarter {activeModule.quarter} • {activeModule.week_label}
+                    {periodLabel(activeModule.quarter)} • {activeModule.week_label}
                   </span>
                   <span className="badge" style={{ color: '#f59e0b' }}>
                     +{activeModule.xp_reward} XP on Submit
@@ -2786,7 +2788,7 @@ export default function App() {
                   >
                     <div className="row-between">
                       <span className="badge">
-                        Q{m.quarter} • {m.week_label}
+                        {periodLabel(m.quarter)} • {m.week_label}
                       </span>
                       {m.is_unlocked ? (
                         <span
@@ -3679,19 +3681,20 @@ export default function App() {
 
                             <div className="grid-2">
                               <div>
-                                <label style={{ fontSize: 12 }}>Quarter</label>
+                                <label style={{ fontSize: 12 }}>Quarter / Term</label>
                                 <select
                                   className="select"
                                   value={editingModule.quarter}
                                   onChange={(e) =>
                                     setEditingModule({
                                       ...editingModule,
-                                      quarter: Number(e.target.value) as 1 | 2
+                                      quarter: Number(e.target.value) as GradingPeriod
                                     })
                                   }
                                 >
                                   <option value={1}>Quarter 1</option>
                                   <option value={2}>Quarter 2</option>
+                                  <option value={3}>Term 3</option>
                                 </select>
                               </div>
                               <div>
@@ -3913,7 +3916,7 @@ export default function App() {
                                 <div className="row-between">
                                   <div style={{ fontSize: 12 }}>
                                     <strong>
-                                      Q{m.quarter} {m.week_label}:
+                                      {periodLabel(m.quarter)} {m.week_label}:
                                     </strong>{' '}
                                     {m.title}{' '}
                                     {m.allow_image && (
@@ -4281,7 +4284,7 @@ export default function App() {
                                 </span>
                               </div>
                               <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                                Q{lesson.quarter} • {lesson.week_label}
+                                {periodLabel(lesson.quarter)} • {lesson.week_label}
                               </div>
                               <div
                                 style={{
