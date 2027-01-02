@@ -83,8 +83,8 @@ export const TEACHER_ONBOARDING_STEPS: TourStep[] = [
   },
   {
     target: 'teacher-tab-templates',
-    title: '10 Pre-Loaded Templates',
-    body: 'Unlock any of the 10 ready-made subject lesson and matching quiz templates, then edit and customize them to fit your class.',
+    title: 'AP 9 & AP 10 Templates',
+    body: 'Load any of the 20 ready-made Araling Panlipunan 9 and 10 lessons with matching 10-item quizzes, then edit and customize them to fit your class.',
     accent: '#c084fc'
   },
   {

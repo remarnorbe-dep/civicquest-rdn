@@ -1382,7 +1382,7 @@ export default function App() {
                   }}
                 >
                   <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 0 }}>
-                    Create a separate classroom with its own students, lessons, quizzes, leaderboard, and 10 ready-made subject templates.
+                    Create a separate classroom with its own students, lessons, quizzes, leaderboard, and 20 ready-made Araling Panlipunan 9 and 10 lessons with quizzes.
                   </p>
                   <label style={{ fontSize: 12, fontWeight: 700 }}>
                     Unique Class Code (Share with students)
@@ -3422,7 +3422,7 @@ export default function App() {
                   <h3>Teacher Command Center</h3>
                   <p style={{ fontSize: 12, color: 'var(--muted)' }}>
                     Enter your Class Code and Teacher PIN to manage your class,
-                    students, lessons, 10 subject templates, quizzes, and CSV
+                    students, lessons, AP 9 and AP 10 templates, quizzes, and CSV
                     gradebook. (Main Class: <code>RDN-DEFAULT</code>, PIN: 2026)
                   </p>
                   <input
@@ -4197,7 +4197,7 @@ export default function App() {
                     </>
                   )}
 
-                  {/* TEACHER SECTION: 10 PRE-LOADED SUBJECT TEMPLATES */}
+                  {/* TEACHER SECTION: PRE-LOADED AP 9 & AP 10 TEMPLATES */}
                   {teacherSection === 'templates' && (
                     <TeacherTemplateLibrary
                       onLoadLesson={async (lesson, unlockImmediately) => {

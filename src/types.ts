@@ -52,7 +52,14 @@ export type LessonSlideTemplate =
   | 'organizer'
   | 'steps'
   | 'comparison'
-  | 'callout';
+  | 'callout'
+  | 'flashcards'
+  | 'sorter'
+  | 'scenario'
+  | 'hotspot'
+  | 'timeline'
+  | 'beforeafter'
+  | 'venn';
 
 export interface LessonSlideOrganizerNode {
   label: string;
@@ -62,6 +69,37 @@ export interface LessonSlideOrganizerNode {
 export interface LessonSlideComparisonSide {
   heading: string;
   points: string[];
+}
+
+export interface LessonFlashcard {
+  front: string;
+  back: string;
+}
+
+export interface LessonSorterItem {
+  text: string;
+  bucket: number; // index into sorter_buckets
+  why?: string;
+}
+
+export interface LessonScenarioChoice {
+  text: string;
+  feedback: string;
+  is_best?: boolean;
+}
+
+export interface LessonHotspot {
+  x: number; // percent from the left edge of the picture
+  y: number; // percent from the top edge
+  label: string;
+  detail: string;
+}
+
+export interface LessonTimelineEvent {
+  when: string; // a year, a stage, or a level such as "12%"
+  title: string;
+  detail: string;
+  value?: string; // optional amount drawn as a bar, e.g. "₱4,000"
 }
 
 export interface LessonSlide {
@@ -75,6 +113,21 @@ export interface LessonSlide {
   comparison_left?: LessonSlideComparisonSide;
   comparison_right?: LessonSlideComparisonSide;
   callout_text?: string;
+  flashcards?: LessonFlashcard[];
+  sorter_buckets?: string[];
+  sorter_items?: LessonSorterItem[];
+  scenario_text?: string;
+  scenario_choices?: LessonScenarioChoice[];
+  glossary?: LessonFlashcard[]; // extra pop-up words, not shown as cards
+  reveal?: boolean; // 'steps' only: show one step per tap
+  comparison_both?: string[]; // 'venn' only: the shared middle
+  hotspots?: LessonHotspot[]; // points on image_data
+  timeline_events?: LessonTimelineEvent[];
+  before_image?: string | null;
+  after_image?: string | null;
+  before_label?: string;
+  after_label?: string;
+  video_url?: string; // YouTube link, allowed on any slide
   image_data?: string | null;
   image_caption?: string;
 }

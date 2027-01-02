@@ -1,14 +1,30 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
   GitBranch,
+  Hourglass,
+  Layers,
   Lightbulb,
   ListOrdered,
+  MapPin,
+  MessageCircleQuestion,
+  Shapes,
   Sparkles,
-  Scale
+  Scale,
+  SplitSquareHorizontal
 } from 'lucide-react';
-import type { LessonSlide, ReviewerTopic } from '../types';
+import type { LessonFlashcard, LessonSlide, ReviewerTopic } from '../types';
+import { collectGlossary, slideToSpeech, splitByGlossary, youtubeId } from '../lib/lessonText';
+import { FlashcardsSlide, ScenarioSlide, SorterSlide } from './LessonInteractiveSlides';
+import { GlossaryPopup, GlossaryText, ReadAloudButton, SlideVideo } from './LessonSlideTools';
+import {
+  BeforeAfterSlide,
+  HotspotSlide,
+  RevealSteps,
+  TimelineSlide,
+  VennSlide
+} from './LessonVisualSlides';
 
 interface Props {
   lesson: ReviewerTopic;
@@ -94,6 +110,55 @@ function SlideTemplateBadge({ template }: { template: LessonSlide['template'] })
       </span>
     );
   }
+  if (template === 'hotspot') {
+    return (
+      <span className="badge" style={{ color: '#f87171', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <MapPin size={11} /> Tuklasin
+      </span>
+    );
+  }
+  if (template === 'timeline') {
+    return (
+      <span className="badge" style={{ color: '#fbbf24', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <Hourglass size={11} /> Slider
+      </span>
+    );
+  }
+  if (template === 'beforeafter') {
+    return (
+      <span className="badge" style={{ color: '#a3e635', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <SplitSquareHorizontal size={11} /> Bago at Pagkatapos
+      </span>
+    );
+  }
+  if (template === 'venn') {
+    return (
+      <span className="badge" style={{ color: '#67e8f9', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <Scale size={11} /> Venn Diagram
+      </span>
+    );
+  }
+  if (template === 'flashcards') {
+    return (
+      <span className="badge" style={{ color: '#22d3ee', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <Layers size={11} /> Flashcards
+      </span>
+    );
+  }
+  if (template === 'sorter') {
+    return (
+      <span className="badge" style={{ color: '#f472b6', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <Shapes size={11} /> Sorting Game
+      </span>
+    );
+  }
+  if (template === 'scenario') {
+    return (
+      <span className="badge" style={{ color: '#fb923c', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <MessageCircleQuestion size={11} /> Ikaw ang Magpasya
+      </span>
+    );
+  }
   return (
     <span className="badge" style={{ color: '#60a5fa', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
       <Sparkles size={11} /> Concept
@@ -119,8 +184,21 @@ export function LessonSlideViewer({
   const safeIndex = Math.min(index, Math.max(0, slides.length - 1));
   const slide = slides[safeIndex];
 
-  const goPrev = () => setIndex((i) => Math.max(0, i - 1));
-  const goNext = () => setIndex((i) => Math.min(slides.length - 1, i + 1));
+  const glossary = useMemo(() => collectGlossary(slides), [slides]);
+  const [openTerm, setOpenTerm] = useState<LessonFlashcard | null>(null);
+  const closeTerm = useCallback(() => setOpenTerm(null), []);
+  const videoId = youtubeId(slide.video_url);
+
+  const goTo = (target: number) => {
+    setOpenTerm(null);
+    setIndex(Math.min(slides.length - 1, Math.max(0, target)));
+  };
+  const goPrev = () => goTo(safeIndex - 1);
+  const goNext = () => goTo(safeIndex + 1);
+
+  const renderText = (text: string) => (
+    <GlossaryText parts={splitByGlossary(text, glossary)} onTerm={setOpenTerm} />
+  );
 
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -151,6 +229,7 @@ export function LessonSlideViewer({
         <span className="badge" style={{ color: '#38bdf8' }}>
           Q{lesson.quarter} • {lesson.week_label}
         </span>
+        <ReadAloudButton key={slide.id} text={slideToSpeech(slide)} />
       </div>
 
       <h3 style={{ margin: '6px 0 4px', fontSize: 16.5 }}>{lesson.title}</h3>
@@ -260,8 +339,10 @@ export function LessonSlideViewer({
           </h4>
         </div>
 
+        {videoId && <SlideVideo key={`video-${slide.id}`} videoId={videoId} title={slide.title} />}
+
         {/* Optional Slide Image (or cover image on slide 1) */}
-        {(slide.image_data || (safeIndex === 0 && lesson.cover_image)) && (
+        {slide.template !== 'hotspot' && (slide.image_data || (safeIndex === 0 && lesson.cover_image)) && (
           <figure style={{ margin: 0 }}>
             <img
               src={slide.image_data || lesson.cover_image || ''}
@@ -318,7 +399,7 @@ export function LessonSlideViewer({
                     flexShrink: 0
                   }}
                 />
-                <span>{b}</span>
+                <span>{renderText(b)}</span>
               </div>
             ))}
           </div>
@@ -380,7 +461,7 @@ export function LessonSlideViewer({
                     {node.label}
                   </div>
                   <div style={{ fontSize: 11.5, color: '#e2e8f0', lineHeight: 1.35 }}>
-                    {node.detail}
+                    {renderText(node.detail)}
                   </div>
                 </div>
               ))}
@@ -389,7 +470,10 @@ export function LessonSlideViewer({
         )}
 
         {/* Template: Step-by-Step Flow */}
-        {slide.template === 'steps' && (slide.bullets || []).length > 0 && (
+        {slide.template === 'steps' && slide.reveal && (
+          <RevealSteps key={slide.id} steps={slide.bullets || []} renderText={renderText} />
+        )}
+        {slide.template === 'steps' && !slide.reveal && (slide.bullets || []).length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
             {(slide.bullets || []).map((step, i) => (
               <div
@@ -423,7 +507,7 @@ export function LessonSlideViewer({
                 >
                   {i + 1}
                 </span>
-                <span>{step}</span>
+                <span>{renderText(step)}</span>
               </div>
             ))}
           </div>
@@ -460,13 +544,30 @@ export function LessonSlideViewer({
                 <ul style={{ margin: 0, paddingLeft: 14, fontSize: 11.8, lineHeight: 1.45, color: '#e2e8f0' }}>
                   {(side?.points || []).map((pt, pIdx) => (
                     <li key={pIdx} style={{ marginBottom: 4 }}>
-                      {pt}
+                      {renderText(pt)}
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
+        )}
+
+        {/* Interactive practice slides. Keyed by slide so each one starts fresh. */}
+        {slide.template === 'flashcards' && <FlashcardsSlide key={slide.id} slide={slide} />}
+        {slide.template === 'sorter' && <SorterSlide key={slide.id} slide={slide} />}
+        {slide.template === 'scenario' && <ScenarioSlide key={slide.id} slide={slide} />}
+        {slide.template === 'hotspot' && (
+          <HotspotSlide key={slide.id} slide={slide} renderText={renderText} />
+        )}
+        {slide.template === 'timeline' && (
+          <TimelineSlide key={slide.id} slide={slide} renderText={renderText} />
+        )}
+        {slide.template === 'beforeafter' && (
+          <BeforeAfterSlide key={slide.id} slide={slide} renderText={renderText} />
+        )}
+        {slide.template === 'venn' && (
+          <VennSlide key={slide.id} slide={slide} renderText={renderText} />
         )}
 
         {/* Template: Key Takeaway Callout */}
@@ -506,7 +607,7 @@ export function LessonSlideViewer({
                 color: '#ecfdf5'
               }}
             >
-              {slide.callout_text || (slide.bullets || []).join(' ')}
+              {renderText(slide.callout_text || (slide.bullets || []).join(' '))}
             </p>
           </div>
         )}
@@ -533,7 +634,7 @@ export function LessonSlideViewer({
               key={s.id}
               type="button"
               aria-label={`Go to slide ${i + 1}`}
-              onClick={() => setIndex(i)}
+              onClick={() => goTo(i)}
               style={{
                 width: i === safeIndex ? 18 : 8,
                 height: 8,
@@ -562,6 +663,8 @@ export function LessonSlideViewer({
       <div style={{ textAlign: 'center', fontSize: 10.5, color: 'var(--muted)', marginTop: 6 }}>
         Swipe left or right to flip slides
       </div>
+
+      {openTerm && <GlossaryPopup entry={openTerm} onClose={closeTerm} />}
     </div>
   );
 }

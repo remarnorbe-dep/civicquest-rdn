@@ -157,7 +157,7 @@ export const TeacherTemplateLibrary: React.FC<TeacherTemplateLibraryProps> = ({
           <Layers size={16} /> Pre-Loaded Subject Packs ({subjects.length} Subjects • {SUBJECT_TEMPLATES.length} Lessons)
         </div>
         <p style={{ fontSize: 11.5, color: 'var(--muted)', margin: '0 0 10px' }}>
-          Browse by subject to load a full lesson pack (such as Grade 9 Araling Panlipunan with 10 complete lessons) or add individual lessons with matching 5-item quizzes.
+          Load a full 10-lesson pack for Araling Panlipunan 9 or 10, or add single lessons. Every lesson comes with a matching 10-item quiz.
         </p>
 
         <div style={{ position: 'relative', marginBottom: 8 }}>
@@ -297,7 +297,7 @@ export const TeacherTemplateLibrary: React.FC<TeacherTemplateLibraryProps> = ({
                 className="badge"
                 style={{ color: tpl.accent, fontSize: 10.5 }}
               >
-                {tpl.subject} • {tpl.gradeLevel}
+                {tpl.subject}
               </span>
               <span style={{ fontSize: 10.5, color: 'var(--muted)' }}>
                 {tpl.lesson.slides?.length || 0} slides • {tpl.quiz.questions.length} quiz items
