@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   GitBranch,
@@ -12,7 +13,8 @@ import {
   Shapes,
   Sparkles,
   Scale,
-  SplitSquareHorizontal
+  SplitSquareHorizontal,
+  Trophy
 } from 'lucide-react';
 import type { LessonFlashcard, LessonSlide, ReviewerTopic } from '../types';
 import { periodLabel } from '../lib/gradingPeriod';
@@ -31,6 +33,8 @@ interface Props {
   lesson: ReviewerTopic;
   onBack?: () => void;
   backLabel?: string;
+  /** Left out in teacher previews, where finishing a lesson earns nothing */
+  reward?: { xp: number; claimed: boolean; onClaim: () => void };
 }
 
 export function buildFallbackSlides(lesson: ReviewerTopic): LessonSlide[] {
@@ -170,7 +174,8 @@ function SlideTemplateBadge({ template }: { template: LessonSlide['template'] })
 export function LessonSlideViewer({
   lesson,
   onBack,
-  backLabel = '← Back to All Lessons'
+  backLabel = '← Back to All Lessons',
+  reward
 }: Props) {
   const slides = useMemo(
     () =>
@@ -181,6 +186,7 @@ export function LessonSlideViewer({
   );
 
   const [index, setIndex] = useState(0);
+  const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([0]));
   const touchStartX = useRef<number | null>(null);
   const safeIndex = Math.min(index, Math.max(0, slides.length - 1));
   const slide = slides[safeIndex];
@@ -192,8 +198,11 @@ export function LessonSlideViewer({
 
   const goTo = (target: number) => {
     setOpenTerm(null);
-    setIndex(Math.min(slides.length - 1, Math.max(0, target)));
+    const next = Math.min(slides.length - 1, Math.max(0, target));
+    setIndex(next);
+    setSeen((prev) => (prev.has(next) ? prev : new Set(prev).add(next)));
   };
+  const unseen = slides.findIndex((_, i) => !seen.has(i));
   const goPrev = () => goTo(safeIndex - 1);
   const goNext = () => goTo(safeIndex + 1);
 
@@ -613,6 +622,28 @@ export function LessonSlideViewer({
           </div>
         )}
       </div>
+
+      {reward && safeIndex === slides.length - 1 && (
+        <div className={`lesson-reward ${reward.claimed ? 'lesson-reward-done' : ''}`} aria-live="polite">
+          {reward.claimed ? (
+            <>
+              <CheckCircle2 size={20} />
+              <div>
+                <strong>Natapos mo na ang araling ito!</strong>
+                <span>+{reward.xp} XP ang nakuha mo. Isang beses lang ito bawat aralin.</span>
+              </div>
+            </>
+          ) : unseen >= 0 ? (
+            <button type="button" className="btn btn-ghost" onClick={() => goTo(unseen)}>
+              Tingnan muna ang slide {unseen + 1} para makuha ang +{reward.xp} XP
+            </button>
+          ) : (
+            <button type="button" className="btn btn-accent" onClick={reward.onClaim}>
+              <Trophy size={16} /> Tapusin ang Aralin (+{reward.xp} XP)
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Controls: Prev / Dots / Next */}
       <div

@@ -205,7 +205,7 @@ export interface XpAdjustment {
 export interface PendingSyncItem {
   client_sync_id: string;
   student_id: string;
-  activity_type: 'quiz' | 'task';
+  activity_type: 'quiz' | 'task' | 'lesson';
   reference_id: string;
   score: number;
   xp_earned: number;

@@ -562,6 +562,14 @@ export function markCompletedId(id: string): void {
   localStorage.setItem(KEYS.COMPLETED, JSON.stringify(Array.from(set)));
 }
 
+/** Fixed XP for finishing a lesson. Each lesson pays once per student. */
+export const LESSON_XP = 100;
+
+/** Prefixed so a lesson can never share a completed ID with a quest or quiz. */
+export function getLessonRefId(lessonId: string): string {
+  return `lesson:${lessonId}`;
+}
+
 export function getCachedLeaderboard(): StudentProfile[] {
   const raw = localStorage.getItem(KEYS.LEADERBOARD);
   return raw ? JSON.parse(raw) : [];
@@ -683,20 +691,44 @@ export async function syncWithCloud(): Promise<{
       }
 
       // 3. Atomically sync student XP, queued submissions & pull leaderboard
-      const { data: syncData, error: syncErr } = await supabase.rpc(
+      let sent = queue;
+      let { data: syncData, error: syncErr } = await supabase.rpc(
         'sync_student_progress',
         {
           p_student: student,
-          p_submissions: queue
+          p_submissions: sent
         }
       );
+
+      // If the database does not accept lesson records yet, still save the rest
+      // (supabase_lesson_xp_v8.sql adds them). Lessons stay queued and retry later.
+      if (
+        (syncErr || (syncData && !syncData.ok)) &&
+        queue.some((q) => q.activity_type === 'lesson')
+      ) {
+        sent = queue.filter((q) => q.activity_type !== 'lesson');
+        ({ data: syncData, error: syncErr } = await supabase.rpc(
+          'sync_student_progress',
+          {
+            p_student: student,
+            p_submissions: sent
+          }
+        ));
+      }
 
       if (syncErr) {
         syncWarning = syncErr.message;
       } else if (syncData && !syncData.ok) {
         syncWarning = syncData.error || 'Failed to sync student progress.';
       } else if (syncData?.ok) {
-        localStorage.setItem(KEYS.QUEUE, JSON.stringify([]));
+        // Remove only what was sent, so work finished during the sync is kept.
+        const sentIds = new Set(sent.map((q) => q.client_sync_id));
+        localStorage.setItem(
+          KEYS.QUEUE,
+          JSON.stringify(
+            getPendingQueue().filter((q) => !sentIds.has(q.client_sync_id))
+          )
+        );
 
         if (Array.isArray(syncData.completed_ids)) {
           const mergedIds = new Set([
@@ -711,7 +743,9 @@ export async function syncWithCloud(): Promise<{
 
         if (Array.isArray(syncData.quiz_history)) {
           const mergedHistory = mergeQuizHistory(
-            syncData.quiz_history as QuizHistoryItem[]
+            (syncData.quiz_history as QuizHistoryItem[]).filter(
+              (item) => !item.reference_id.startsWith('lesson:')
+            )
           );
           for (const item of mergedHistory) {
             saveQuizScore(item.reference_id, item.score);

@@ -110,6 +110,8 @@ import {
   getLocalReviewers,
   getLocalSpecialTasks,
   getLocalStudent,
+  getLessonRefId,
+  LESSON_XP,
   getLocalQuizTimer,
   getQuizHistory,
   getQuizRefId,
@@ -706,7 +708,7 @@ export default function App() {
   function rewardStudent(
     xpGain: number,
     stat: CivicStatKey,
-    activityType: 'quiz' | 'task',
+    activityType: 'quiz' | 'task' | 'lesson',
     referenceId: string,
     score = 0,
     responseText?: string,
@@ -724,7 +726,11 @@ export default function App() {
     setStudent(updated);
 
     enqueueAction({
-      client_sync_id: `${student.id}-${referenceId}-${Date.now()}`,
+      // A lesson keeps one fixed ID, so a repeat can't be saved as a second record.
+      client_sync_id:
+        activityType === 'lesson'
+          ? `${student.id}-${referenceId}`
+          : `${student.id}-${referenceId}-${Date.now()}`,
       student_id: student.id,
       activity_type: activityType,
       reference_id: referenceId,
@@ -739,6 +745,24 @@ export default function App() {
     });
     setPendingCount(getPendingQueue().length);
     if (navigator.onLine) handleSync();
+  }
+
+  function completeLesson(lesson: ReviewerTopic) {
+    const refId = getLessonRefId(lesson.id);
+    if (!student || getCompletedIds().includes(refId)) return;
+    markCompletedId(refId);
+    setCompletedIds(getCompletedIds());
+    rewardStudent(
+      LESSON_XP,
+      'kaalaman',
+      'lesson',
+      refId,
+      0,
+      undefined,
+      undefined,
+      undefined,
+      lesson.title
+    );
   }
 
   async function handlePhotoPick(
@@ -2244,6 +2268,15 @@ export default function App() {
             <LessonSlideViewer
               lesson={activeLesson}
               onBack={() => setActiveLesson(null)}
+              reward={
+                activeLesson.slides?.length || activeLesson.content?.trim()
+                  ? {
+                      xp: LESSON_XP,
+                      claimed: completedIds.includes(getLessonRefId(activeLesson.id)),
+                      onClaim: () => completeLesson(activeLesson)
+                    }
+                  : undefined
+              }
             />
           ) : (
             <>
@@ -2253,6 +2286,7 @@ export default function App() {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>
                   I-swipe ang bawat slide para makita ang mga concept map, larawan, at mahahalagang punto.
+                  Tapusin ang aralin para makakuha ng <strong style={{ color: '#fbbf24' }}>+{LESSON_XP} XP</strong>.
                 </div>
               </div>
               {reviewers.map((lesson) => (
@@ -2269,11 +2303,15 @@ export default function App() {
                       <span
                         style={{
                           fontSize: 12,
-                          color: '#38bdf8',
+                          color: completedIds.includes(getLessonRefId(lesson.id))
+                            ? '#34d399'
+                            : '#fbbf24',
                           fontWeight: 700
                         }}
                       >
-                        Available
+                        {completedIds.includes(getLessonRefId(lesson.id))
+                          ? `✓ Tapos na (+${LESSON_XP} XP)`
+                          : `+${LESSON_XP} XP`}
                       </span>
                     ) : (
                       <span style={{ fontSize: 12, color: 'var(--muted)' }}>

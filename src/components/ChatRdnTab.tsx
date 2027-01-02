@@ -67,6 +67,24 @@ function saveChatHistory(studentId: string, messages: ChatRdnMessage[]): void {
   );
 }
 
+/** Turns the light Markdown Gemini replies with into bold, italics and bullets. */
+function renderReply(text: string): React.ReactNode[] {
+  return text
+    .replace(/^[ \t]*[*-][ \t]+/gm, '• ')
+    .replace(/^#{1,6}[ \t]+(.+)$/gm, (_, title: string) => `**${title.replace(/\*\*/g, '')}**`)
+    .replace(/\*{3,}/g, '**')
+    .split(/(\*\*[^\n]+?\*\*|\*[^\s*](?:[^*\n]*[^\s*])?\*|`[^`\n]+`)/g)
+    .map((part, i) => {
+      // Odd parts are the matched markers; even parts are the text between them.
+      if (i % 2 === 0) return part.replace(/\*\*/g, '');
+      if (part.startsWith('**')) {
+        return <strong key={i}>{part.slice(2, -2).replace(/\*/g, '')}</strong>;
+      }
+      if (part.startsWith('*')) return <em key={i}>{part.slice(1, -1)}</em>;
+      return part.slice(1, -1);
+    });
+}
+
 interface ChatRdnTabProps {
   studentId: string;
   isOnline: boolean;
@@ -357,7 +375,7 @@ export const ChatRdnTab: React.FC<ChatRdnTabProps> = ({
                   whiteSpace: 'pre-line'
                 }}
               >
-                {m.text}
+                {m.role === 'assistant' ? renderReply(m.text) : m.text}
               </div>
             ))
           )}
