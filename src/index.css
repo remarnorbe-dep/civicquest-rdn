@@ -2262,3 +2262,61 @@ body {
 .lx-video-start small { display: block; font-size: 11px; font-weight: 500; color: #fecaca; }
 .lx-video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; }
 @media (prefers-reduced-motion: reduce) { .lx-pin span, .lx-event, .lx-step { animation: none; } }
+
+/* ================= SIGN-UP NOTICES ================= */
+.privacy-notice,
+.price-notice {
+  margin: 2px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  background: var(--card-alt);
+  color: #dbe4f0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.privacy-notice-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #38bdf8;
+  font-weight: 800;
+}
+
+.privacy-notice p {
+  margin: 4px 0;
+}
+
+.privacy-notice summary {
+  padding: 4px 0;
+  color: #93c5fd;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.privacy-notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.privacy-notice li {
+  margin-bottom: 6px;
+}
+
+.price-notice {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.price-notice strong:first-child {
+  display: block;
+  color: #fbbf24;
+  font-size: 14px;
+}
+
+.field-hint {
+  margin: -6px 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}

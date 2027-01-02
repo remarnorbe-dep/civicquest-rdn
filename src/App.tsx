@@ -59,6 +59,7 @@ import { NationPanel } from './components/NationPanel';
 import { TeacherStudentsTab } from './components/TeacherStudentsTab';
 import { TeacherAnnouncementModal } from './components/TeacherAnnouncementModal';
 import { ClassroomLockModal, TrialStatusBanner } from './components/ClassroomLockModal';
+import { PrivacyNotice } from './components/PrivacyNotice';
 import { LessonSlideViewer } from './components/LessonSlideViewer';
 import { TeacherLessonEditor } from './components/TeacherLessonEditor';
 import { MamamayanInboxModal } from './components/MamamayanInboxModal';
@@ -413,7 +414,7 @@ export default function App() {
   // Student Registration & Multi-Device Login
   const [classroom, setClassroom] = useState<ClassroomInfo>(() => getLocalClassroom());
   const [authMode, setAuthMode] = useState<'register' | 'login' | 'teacher'>('register');
-  const [classCodeInput, setClassCodeInput] = useState(() => getLocalClassroom().class_code || 'RDN-DEFAULT');
+  const [classCodeInput, setClassCodeInput] = useState('');
   const [classLookupMsg, setClassLookupMsg] = useState('');
   const [newClassCode, setNewClassCode] = useState('');
   const [newTeacherName, setNewTeacherName] = useState('');
@@ -437,7 +438,7 @@ export default function App() {
       '1. Open the app link above.',
       '2. Tap "New Student".',
       `3. Enter Class Code: ${classCode} (tap "Check").`,
-      '4. Enter your Student ID / LRN and create a 4-digit PIN.',
+      '4. Enter the Student ID your teacher gave you (not your LRN) and create a 4-digit PIN.',
       '5. Enter your Full Name, Grade & Section, and choose your Group.',
       '6. Tap "Create Protected Account".'
     ].join('\n');
@@ -446,7 +447,7 @@ export default function App() {
   const [pinCodeInput, setPinCodeInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [nameInput, setNameInput] = useState('');
-  const [sectionInput, setSectionInput] = useState('11-HUMSS');
+  const [sectionInput, setSectionInput] = useState('');
   const [guildNames, setGuildNames] = useState<string[]>(() =>
     getLocalGuildNames()
   );
@@ -1201,7 +1202,7 @@ export default function App() {
             </h1>
           </div>
           <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 0 }}>
-            Log in with your Student ID / LRN and 4-digit PIN to save and
+            Log in with your Student ID and 4-digit PIN to save and
             restore your XP across any device.
           </p>
 
@@ -1264,7 +1265,7 @@ export default function App() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     setAuthLoading(true);
-                    const targetCode = (classCodeInput || classroom.class_code || 'RDN-DEFAULT').trim().toUpperCase();
+                    const targetCode = classCodeInput.trim().toUpperCase();
                     const res = await loginTeacherClassroom(targetCode, teacherLoginPin);
                     if (!res.ok || !res.classroom) {
                       setAuthLoading(false);
@@ -1275,7 +1276,7 @@ export default function App() {
                     setTeacherAnnouncements([]);
                     setPreviewAnnouncement(null);
                     setClassroom(res.classroom);
-                    setClassCodeInput(res.classroom.class_code);
+                    setClassCodeInput('');
                     if (res.classroom.guild_names?.length) {
                       setGuildNames(res.classroom.guild_names);
                     }
@@ -1311,7 +1312,7 @@ export default function App() {
                   <input
                     className="input"
                     style={{ textTransform: 'uppercase' }}
-                    placeholder="e.g., SANTOS-SCI8 or RDN-DEFAULT"
+                    placeholder="e.g., SANTOS-SCI8"
                     value={classCodeInput}
                     onChange={(e) => setClassCodeInput(e.target.value.toUpperCase())}
                     required
@@ -1356,7 +1357,7 @@ export default function App() {
                     setTeacherAnnouncements([]);
                     setPreviewAnnouncement(null);
                     setClassroom(res.classroom);
-                    setClassCodeInput(res.classroom.class_code);
+                    setClassCodeInput('');
                     setGuildNames(res.classroom.guild_names || guildNames);
                     const teacherAcct = await ensureTeacherAppAccount(
                       res.classroom,
@@ -1386,6 +1387,11 @@ export default function App() {
                   <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 0 }}>
                     Create a separate classroom with its own students, lessons, quizzes, leaderboard, and 20 ready-made Araling Panlipunan 9 and 10 lessons with quizzes.
                   </p>
+                  <div className="price-notice">
+                    <strong>Free for 7 days, then ₱199 per term</strong>
+                    One payment per class code through GCash or Maya, with no
+                    auto-debit. You don&apos;t need to pay to create your class.
+                  </div>
                   <label style={{ fontSize: 12, fontWeight: 700 }}>
                     Unique Class Code (Share with students)
                   </label>
@@ -1422,6 +1428,7 @@ export default function App() {
                     onChange={(e) => setNewTeacherPin(e.target.value)}
                     required
                   />
+                  <PrivacyNotice audience="teacher" />
                   <button className="btn btn-accent" type="submit" disabled={authLoading}>
                     <PlusCircle size={16} />{' '}
                     {authLoading ? 'Creating Class...' : 'Create Separate Classroom'}
@@ -1433,8 +1440,16 @@ export default function App() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              if (!classCodeInput.trim()) {
+                setClassLookupMsg('Enter the Class Code your teacher gave you.');
+                return;
+              }
+              if (authMode === 'register' && !sectionInput.trim()) {
+                alert('Enter your Grade & Section.');
+                return;
+              }
               setAuthLoading(true);
-              const lookup = await lookupClassroomByCode(classCodeInput || 'RDN-DEFAULT');
+              const lookup = await lookupClassroomByCode(classCodeInput);
               if (!lookup.ok || !lookup.classroom) {
                 setAuthLoading(false);
                 alert(lookup.error || 'Class Code not found.');
@@ -1452,7 +1467,7 @@ export default function App() {
                 studentCode: studentCodeInput,
                 pinCode: pinCodeInput,
                 fullName: nameInput,
-                section: sectionInput,
+                section: sectionInput.trim(),
                 guild: guildInput
               });
               setAuthLoading(false);
@@ -1460,6 +1475,13 @@ export default function App() {
                 alert(res.error || 'Authentication failed.');
                 return;
               }
+              // Leave nothing behind for the next person on a shared device.
+              setClassCodeInput('');
+              setClassLookupMsg('');
+              setStudentCodeInput('');
+              setPinCodeInput('');
+              setNameInput('');
+              setSectionInput('');
               setStudent(res.student);
               setCompletedIds(getCompletedIds());
               setSavedQuizScores(getSavedQuizScores());
@@ -1477,12 +1499,13 @@ export default function App() {
               <input
                 className="input"
                 style={{ marginBottom: 0, flex: 1, textTransform: 'uppercase' }}
-                placeholder="e.g., RDN-DEFAULT or SANTOS-SCI8"
+                placeholder="e.g., SANTOS-SCI8"
                 value={classCodeInput}
                 onChange={(e) => {
                   setClassCodeInput(e.target.value.toUpperCase());
                   setClassLookupMsg('');
                 }}
+                required
               />
               <button
                 type="button"
@@ -1513,15 +1536,22 @@ export default function App() {
             )}
 
             <label style={{ fontSize: 12, fontWeight: 700 }}>
-              Student ID / LRN (Unique Login ID)
+              {authMode === 'register'
+                ? 'Student ID (Made-Up, Not Your LRN)'
+                : 'Student ID'}
             </label>
             <input
               className="input"
-              placeholder="e.g., 108912345678 or jdelacruz"
+              placeholder="e.g., SCI8-01"
               value={studentCodeInput}
               onChange={(e) => setStudentCodeInput(e.target.value)}
               required
             />
+            <p className="field-hint">
+              {authMode === 'register'
+                ? 'Use the ID your teacher gave you. You will need it to log in.'
+                : 'Use the same ID you signed up with, even if it was your LRN.'}
+            </p>
 
             <label style={{ fontSize: 12, fontWeight: 700 }}>
               Secret 4-Digit PIN (Protects Your Account)
@@ -1554,6 +1584,7 @@ export default function App() {
                 </label>
                 <input
                   className="input"
+                  placeholder="e.g., 9-Rizal"
                   value={sectionInput}
                   onChange={(e) => setSectionInput(e.target.value)}
                   required
@@ -1574,6 +1605,8 @@ export default function App() {
                 </select>
               </>
             )}
+
+            <PrivacyNotice audience={authMode === 'register' ? 'student' : 'login'} />
 
             <button
               className="btn btn-accent"
@@ -3425,12 +3458,12 @@ export default function App() {
                   <p style={{ fontSize: 12, color: 'var(--muted)' }}>
                     Enter your Class Code and Teacher PIN to manage your class,
                     students, lessons, AP 9 and AP 10 templates, quizzes, and CSV
-                    gradebook. (Main Class: <code>RDN-DEFAULT</code>, PIN: 2026)
+                    gradebook.
                   </p>
                   <input
                     className="input"
                     style={{ textTransform: 'uppercase' }}
-                    placeholder="Class Code (e.g. RDN-DEFAULT)"
+                    placeholder={`Class Code (blank = ${classroom.class_code})`}
                     value={classCodeInput}
                     onChange={(e) => setClassCodeInput(e.target.value.toUpperCase())}
                   />
